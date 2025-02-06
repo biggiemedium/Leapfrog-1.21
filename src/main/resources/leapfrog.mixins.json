@@ -1,0 +1,22 @@
+{
+	"required": true,
+	"package": "dev.px.leapfrog.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"MixinMinecraftClient",
+      "Input.MixinKeyboard",
+		"GUI.MixinScreen",
+		"GUI.MixinSplashOverlay",
+		"GUI.MixinTitleScreen",
+		"GUI.MixinGameOverlayRenderer",
+		"Render.MixinGameRenderer",
+		"Render.MixinParticleRenderer",
+		"Entity.MixinClientPlayerEntity",
+		"Entity.MixinAbstractClientPlayerEntity",
+		"Network.MixinPlayerListEntry"
+
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

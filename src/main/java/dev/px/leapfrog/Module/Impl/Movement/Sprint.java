@@ -1,0 +1,14 @@
+package dev.px.leapfrog.Module.Impl.Movement;
+
+import dev.px.leapfrog.Module.api.Type;
+import dev.px.leapfrog.Module.Module;
+
+@Module.ModuleInterface(name = "Sprint", type = Type.Movement)
+public class Sprint extends Module {
+
+    public Sprint() {
+
+    }
+
+
+}

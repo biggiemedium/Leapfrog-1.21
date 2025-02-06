@@ -1,0 +1,45 @@
+package dev.px.leapfrog.UI.GUI.CSGOGUI;
+
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+
+public class CSGOGUI extends Screen {
+
+    private MasterContainer master;
+
+    public CSGOGUI(Text title) {
+        super(title);
+        this.master = new MasterContainer(new Vec2d(25, 25));
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.master.init();
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        this.master.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        this.master.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        this.master.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}

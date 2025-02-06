@@ -1,0 +1,31 @@
+package dev.px.leapfrog.Manager.Client;
+
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Game.KeyPressEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
+import dev.px.leapfrog.Util.Global;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+
+public class EventManager implements Global {
+
+    public EventManager() {
+        Leapfrog.EVENT_BUS.register(this);
+    }
+
+    @Subscribe
+    public void onKeyPress(KeyPressEvent event) {
+        for(Module m : Leapfrog.MODULE.getAllModules()) {
+            if(m.getKeybind().getValue().getBind() == event.getKey()) {
+                m.toggle();
+            }
+        }
+
+        if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
+            mc.setScreen(new CSGOGUI(Text.of("CSGO")));
+        }
+    }
+
+}

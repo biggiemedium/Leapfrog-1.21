@@ -1,0 +1,65 @@
+package dev.px.leapfrog.Module.Impl.Combat;
+
+import com.google.common.eventbus.Subscribe;
+import com.mojang.authlib.GameProfile;
+import dev.px.leapfrog.Event.Event;
+import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Module.api.Type;
+import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Util.Release.Development;
+import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.entity.Entity;
+
+import java.util.UUID;
+
+@Development
+@Module.ModuleInterface(name = "Test Module", type = Type.Combat, description = "Test module for development", keyBind = 71)
+public class TestModule extends Module {
+
+    public TestModule() {
+
+    }
+
+    private BooleanSetting testSetting = new BooleanSetting("Test Setting", this, false);
+    private BooleanSetting visibleSetting = new BooleanSetting("Visible Setting", this, false, () -> testSetting.getValue());
+
+    private OtherClientPlayerEntity fakePlayer;
+
+    @Subscribe
+    public void onSlowdown(PlayerMotionEvent event) {
+        if(mc.player == null) return;
+        if(event.getStage() == Event.Stage.Pre) {
+            if(mc.player.horizontalCollision) {
+                if(mc.player.age % 3 == 0) {
+                    event.setOnGround(true);
+                    mc.player.jump();
+                }
+            }
+        } else {
+            event.setOnGround(mc.player.isOnGround());
+        }
+    }
+
+    @Override
+    public void enable() {
+        LOGGER.info("Module Enabled");
+        super.enable();
+        if(isNullCheck()) return;
+        fakePlayer = new OtherClientPlayerEntity(mc.world, new GameProfile(UUID.fromString("66123666-6666-6666-6666-666666666600"), "Barnaby"));
+        fakePlayer.copyPositionAndRotation(mc.player);
+        mc.world.addEntity(fakePlayer);
+
+    }
+
+    @Override
+    public void disable() {
+        super.disable();
+        if (fakePlayer == null) return;
+        fakePlayer.kill();
+        fakePlayer.setRemoved(Entity.RemovalReason.KILLED);
+        fakePlayer.onRemoved();
+        fakePlayer = null;
+    }
+}
