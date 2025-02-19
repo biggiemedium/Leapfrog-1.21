@@ -3,6 +3,7 @@ package dev.px.leapfrog.Manager.Client;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Command.Command;
 import dev.px.leapfrog.Command.impl.ToggleCommand;
+import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
@@ -12,17 +13,19 @@ import java.util.Optional;
 
 public class CommandManager extends ArrayList<Command> {
 
+    private static final String COMMAND_PREFIX = ".";
+
     public CommandManager() {
         register(new ToggleCommand());
     }
 
     public void register(Command command) {
         if (command == null) {
-            throw new IllegalArgumentException("Module cannot be null.");
+            throw new IllegalArgumentException("Command cannot be null.");
         }
 
         if (this.stream().anyMatch(m -> m.getName().equalsIgnoreCase(command.getName()))) {
-            throw new IllegalArgumentException("Module already registered: " + command.getName());
+            throw new IllegalArgumentException("Command already registered: " + command.getName());
         }
 
         if (Leapfrog.RELEASE == Release.RELEASE) {
@@ -61,4 +64,14 @@ public class CommandManager extends ArrayList<Command> {
         }
         return false;
     }
+
+    @Subscribe
+    public void onChat(ChatSendEvent event) {
+        String message = event.getMessage().getString();
+        if (message.startsWith(COMMAND_PREFIX)) {
+            event.cancel();
+            executeCommand(message);
+        }
+    }
+
 }

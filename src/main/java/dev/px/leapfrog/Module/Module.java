@@ -6,6 +6,7 @@ import dev.px.leapfrog.Setting.Impl.BindSetting;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Interfaces.Feature;
 import net.minecraft.network.packet.Packet;
 
 import java.lang.annotation.ElementType;
@@ -15,7 +16,7 @@ import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Module implements Comparable<Module>, Global {
+public class Module implements Comparable<Module>, Global, Feature {
 
     protected String name;
     protected String description;

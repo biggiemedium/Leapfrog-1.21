@@ -13,6 +13,8 @@ import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.nanovg.NanoVGGL2;
+import org.lwjgl.nanovg.NanoVGGL3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,34 +45,17 @@ public abstract class MixinMinecraftClient {
         Leapfrog.LEAPFROG.initClient();
     }
 
+    @Inject(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MinecraftClient;inGameHud:Lnet/minecraft/client/gui/hud/InGameHud;"))
+    public void mixin$initializeGame(CallbackInfo ci) {
+        long cx = NanoVGGL3.nvgCreate(NanoVGGL3.NVG_ANTIALIAS);
+
+    }
 
     @Inject(method = "getWindowTitle", at = @At("RETURN"), cancellable = true)
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
-        cir.setReturnValue("LeapFrog Client");
+        cir.setReturnValue(Leapfrog.NAME + " | V" + Leapfrog.VERSION);
     }
 
 
-    /*
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/SplashOverlay;init(Lnet/minecraft/client/MinecraftClient;)V"))
-    public void changeSplashInit(MinecraftClient client) {
-        SplashScreen.init(client);
-    }
-
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MinecraftClient;setOverlay(Lnet/minecraft/client/gui/screen/Overlay;)V"))
-    public void setOverlay(MinecraftClient instance, Overlay overlay) {
-        this.setOverlay(new SplashOverlay(this, resourceReload, (error) -> {
-            Util.ifPresentOrElse(error, (throwable) -> {
-                this.handleResourceReloadException(throwable, loadingContext);
-            }, () -> {
-                if (SharedConstants.isDevelopment) {
-                    this.checkGameData();
-                }
-
-                this.resourceReloadLogger.finish();
-                this.onFinishedLoading(loadingContext);
-            });
-        }, false));
-    }
-
-     */
+    
 }

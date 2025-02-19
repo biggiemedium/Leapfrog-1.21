@@ -4,16 +4,24 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"MixinMinecraftClient",
-      "Input.MixinKeyboard",
+      	"Input.MixinKeyboard",
 		"GUI.MixinScreen",
 		"GUI.MixinSplashOverlay",
 		"GUI.MixinTitleScreen",
 		"GUI.MixinGameOverlayRenderer",
+		"GUI.Chat.MixinChatScreen",
+		"GUI.Chat.MixinChatHUD",
 		"Render.MixinGameRenderer",
 		"Render.MixinParticleRenderer",
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",
-		"Network.MixinPlayerListEntry"
+		"Network.MixinPlayerListEntry",
+		"Network.MixinClientCommonNetworkHandler",
+		"Network.MixinClientConnection",
+		"Network.MixinClientPlayNetworkHandler",
+		"Accessor.IMixinNativeImage",
+		"Accessor.IMixinMinecraftClient",
+		"Accessor.IMixinPlayerClient"
 
 	],
 	"injectors": {

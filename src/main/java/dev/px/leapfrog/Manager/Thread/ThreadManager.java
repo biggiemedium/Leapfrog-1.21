@@ -9,7 +9,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 
 public class ThreadManager extends LinkedBlockingQueue<Runnable> {
 
-    private final ThreadGroup threadGroup = new ThreadGroup("ModThreadGroup");
+    private final ThreadGroup threadGroup = new ThreadGroup(Leapfrog.NAME + "ThreadGroup");
 
     public ThreadManager() {
         super();

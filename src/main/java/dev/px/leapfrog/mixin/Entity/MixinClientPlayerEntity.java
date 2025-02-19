@@ -2,6 +2,7 @@ package dev.px.leapfrog.mixin.Entity;
 
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
+import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
@@ -24,6 +25,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -80,6 +82,16 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     public MixinClientPlayerEntity(ClientWorld world, GameProfile profile) {
         super(world, profile);
+    }
+
+    @Inject(method = "sendMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
+    public void onGlobalChat(Text message, CallbackInfo ci) {
+        ChatSendEvent event = new ChatSendEvent(message, ChatSendEvent.SendType.CHAT);
+        Leapfrog.EVENT_BUS.post(event);
+
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)

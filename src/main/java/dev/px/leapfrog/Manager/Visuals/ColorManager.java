@@ -37,13 +37,6 @@ public class ColorManager extends ArrayList<AccentColor> {
                 .orElse(null);
     }
 
-    public AccentColor getAccentColorByClass(Class<AccentColor> modClass) {
-        return this.stream()
-                .filter(color -> color.getClass().equals(modClass))
-                .findFirst()
-                .orElse(null);
-    }
-
     public ArrayList<AccentColor> getColors() {
         return this;
     }

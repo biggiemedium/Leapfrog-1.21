@@ -5,9 +5,7 @@ import dev.px.leapfrog.Util.Global;
 
 import java.util.ArrayList;
 
-public class SocialManager extends ArrayList<Friend>  implements Global {
-
-    private ArrayList<Friend> friends = new ArrayList<>();
+public class SocialManager extends ArrayList<Friend> implements Global {
 
     public SocialManager() {
 

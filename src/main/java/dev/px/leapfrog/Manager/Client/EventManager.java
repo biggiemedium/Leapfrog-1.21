@@ -7,6 +7,7 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.text.Text;
+import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
 import org.lwjgl.glfw.GLFW;
 
 public class EventManager implements Global {
@@ -27,5 +28,4 @@ public class EventManager implements Global {
             mc.setScreen(new CSGOGUI(Text.of("CSGO")));
         }
     }
-
 }

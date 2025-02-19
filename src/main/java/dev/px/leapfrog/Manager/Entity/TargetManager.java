@@ -57,9 +57,8 @@ public class TargetManager extends ConcurrentLinkedQueue<LivingEntity> implement
             this.clear();
             this.addAll(targets);
 
-        } catch (Exception ignored) {
-
-            ignored.printStackTrace();
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
         }
     }
 

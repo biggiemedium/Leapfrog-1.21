@@ -14,6 +14,10 @@ public class ToggleCommand extends Command {
 
     @Override
     public void execute(String[] regex) {
+        if(regex.length == 0) {
+            return;
+        }
+
 
     }
 

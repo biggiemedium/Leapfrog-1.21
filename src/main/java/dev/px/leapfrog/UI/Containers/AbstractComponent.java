@@ -7,12 +7,16 @@ import net.minecraft.client.gui.DrawContext;
 public abstract class AbstractComponent implements Global {
 
     public Vec2d position;
-    public int width, height;
+    public Vec2d size;
 
     public AbstractComponent(Vec2d position, int width, int height) {
         this.position = position;
-        this.width = width;
-        this.height = height;
+        this.size = new Vec2d(width, height);
+    }
+
+    public AbstractComponent(Vec2d position, Vec2d size) {
+        this.position = position;
+        this.size = size;
     }
 
     public abstract void draw(DrawContext context, double mouseX, double mouseY, float delta);
@@ -21,7 +25,7 @@ public abstract class AbstractComponent implements Global {
 
 
     public boolean isHovered(double mouseX, double mouseY) {
-        return mouseX >= this.position.x && mouseX <= this.position.x + width && mouseY >= this.position.y && mouseY <= this.position.y + height;
+        return mouseX >= this.position.x && mouseX <= this.position.x + size.x && mouseY >= this.position.y && mouseY <= this.position.y + size.y;
     }
 
     public Vec2d getPosition() {
@@ -32,19 +36,11 @@ public abstract class AbstractComponent implements Global {
         this.position = position;
     }
 
-    public int getWidth() {
-        return width;
+    public Vec2d getSize() {
+        return size;
     }
 
-    public void setWidth(int width) {
-        this.width = width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public void setHeight(int height) {
-        this.height = height;
+    public void setSize(Vec2d size) {
+        this.size = size;
     }
 }

@@ -6,9 +6,12 @@ import dev.px.leapfrog.Manager.Entity.*;
 import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
+import dev.px.leapfrog.Util.Render.NanoVG.NanoVGWrapper;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
+import org.lwjgl.nanovg.NanoVG;
+import org.lwjgl.nanovg.NanoVGGL3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,6 +25,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static EventBus EVENT_BUS = new EventBus();
 	public static Leapfrog LEAPFROG = new Leapfrog();
 	public static Release RELEASE = Release.DEVELOPMENT;
+	public static long nanoVGContext = 0;
 
 	public static ThreadManager THREAD;
 	public static ModuleManager MODULE;
@@ -32,16 +36,21 @@ public class Leapfrog implements ClientModInitializer {
 	public static TargetManager TARGET;
 	public static CapeManager CAPE;
 	public static CommandManager COMMAND;
+	public static FontManager FONT;
+	public static NanoVGManager NANOVG;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
 		EVENT_BUS.register(this);
+		nanoVGContext = NanoVGGL3.nnvgCreate(NanoVGGL3.NVG_ANTIALIAS | NanoVGGL3.NVG_STENCIL_STROKES);
 
 		THREAD = new ThreadManager();
 		LOGGER.info("ThreadManager initialized successfully.");
 
 		DISCORD = new DiscordManager();
 		LOGGER.info("DiscordManager initialized successfully.");
+
+		FONT = new FontManager();
 
 		MODULE = new ModuleManager();
 		LOGGER.info("ModuleManager initialized successfully.");
@@ -64,8 +73,19 @@ public class Leapfrog implements ClientModInitializer {
 		COMMAND = new CommandManager();
 		LOGGER.info("CommandManager initialized successfully.");
 
+		//NANOVG = new NanoVGManager();
+
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
+
+
+	}
+
+	public static void onShutdownHook() {
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+
+			NANOVG.cleanup();
+		}));
 	}
 
 	// Should've used MCP...
