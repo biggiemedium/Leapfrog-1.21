@@ -1,12 +1,13 @@
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Components;
 
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util.Render.Animation.Direction;
-import dev.px.leapfrog.Util.Render.Animation.Impl.SmoothStepAnimation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -17,7 +18,7 @@ public class ModuleButton extends AbstractComponent {
 
     private static final float CORNER_RADIUS = 4f;
     private static final float TEXT_PADDING = 5f;
-    private static final float TOGGLE_SQUARE_SIZE = 15f;
+    private static final float TOGGLE_SQUARE_SIZE = 18f;
     private static final float TOGGLE_SQUARE_PADDING = 10f;
 
     private final Module module;
@@ -28,14 +29,28 @@ public class ModuleButton extends AbstractComponent {
         super(position, size);
         this.module = module;
         this.handler = handler;
-        this.toggleAnimation = new SmoothStepAnimation(200, 1);
+        this.toggleAnimation = new Animation(200, module.isToggled(), Easing.LINEAR);
     }
 
     @Override
     public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
         boolean isHovered = isHovered(mouseX, mouseY);
-        boolean isEnabled = module.isToggled();
-        toggleAnimation.setDirection(isEnabled ? Direction.FORWARDS : Direction.BACKWARDS);
+        toggleAnimation.setState(module.isToggled());
+        // Draw background with white outline if hovered
+
+            RenderUtil.drawRectShader(
+                    context.getMatrices(),
+                    (float) getPosition().x - 1f,
+                    (float) getPosition().y - 1f,
+                    (float) getSize().x + 2f,
+                    (float) getSize().y + 2f,
+                    CORNER_RADIUS,
+                    255,
+                    isHovered ? ColorUtil.getClientColorInterpolation()[0] : Color.WHITE,
+                    isHovered ? ColorUtil.getClientColorInterpolation()[1] : Color.WHITE,
+                    isHovered ? ColorUtil.getClientColorInterpolation()[2] : Color.WHITE,
+                    isHovered ? ColorUtil.getClientColorInterpolation()[3] : Color.WHITE
+            );
 
         RenderUtil.drawRectShader(
                 context.getMatrices(),
@@ -45,33 +60,33 @@ public class ModuleButton extends AbstractComponent {
                 (float) getSize().y,
                 CORNER_RADIUS,
                 255,
-                new Color(27, 27, 27)
+                new Color(30, 30, 30)
         );
-
 
         float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
         float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
-        float animatedSize = TOGGLE_SQUARE_SIZE * (float) toggleAnimation.getValue();
 
         RenderUtil.drawRectShaderClientColor(
                 context.getMatrices(),
-                indicatorX + (TOGGLE_SQUARE_SIZE - animatedSize) / 2,
-                indicatorY + (TOGGLE_SQUARE_SIZE - animatedSize) / 2,
-                animatedSize,
-                animatedSize,
-                2f,
+                indicatorX,
+                indicatorY,
+                (TOGGLE_SQUARE_SIZE) * (float) toggleAnimation.getAnimationFactor(),
+                (TOGGLE_SQUARE_SIZE) * (float) toggleAnimation.getAnimationFactor(),
+                CORNER_RADIUS,
                 255
         );
 
-        FontUtil.regular22.drawString(context.getMatrices(), module.getName(), getPosition().x + 5, getPosition().y + 3, new Color(255, 255, 255).getRGB());
-        FontUtil.regular18.drawString(context.getMatrices(), module.getDescription(), getPosition().x + 5, getPosition().y + 3 + FontUtil.regular18.getFontHeight(module.getName()), new Color(106, 106, 106));
+        FontUtil.regular18.drawString(context.getMatrices(), module.getName() + (isHovered ? " <" : ""), getPosition().x + TEXT_PADDING, getPosition().y + TEXT_PADDING, new Color(255, 255, 255).getRGB());
+        FontUtil.regular12.drawString(context.getMatrices(), module.getDescription(), getPosition().x + TEXT_PADDING, getPosition().y + (getSize().y - FontUtil.regular14.getFontHeight(module.getName())), new Color(107, 106, 106).getRGB());
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (isHovered(mouseX, mouseY)) {
             switch (button) {
-                case 0 -> module.toggle();
+                case 0 -> {
+                    module.toggle();
+                }
                 case 1 -> {
 
                 }

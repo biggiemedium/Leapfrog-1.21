@@ -3,6 +3,7 @@ package dev.px.leapfrog.UI.GUI.CSGOGUI.Containers;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
+import dev.px.leapfrog.UI.Containers.AlignmentType;
 import dev.px.leapfrog.UI.Containers.Container;
 import dev.px.leapfrog.UI.Containers.VBox;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.CategoryButton;
@@ -17,23 +18,22 @@ import java.awt.*;
 public class CategoryContainer extends Container implements IComponent {
 
     public final Color backgroundColor;
-    private final String titleText;
     public CategoryButton selectedButton;
 
     // To make my life easier
-    private static final float TITLE_SPACING = 45f;
+    private static final float TITLE_START_Y = 12;
+    private static final float VBOX_START_Y = 45f;
     private static final float BUTTON_HEIGHT = 14;
-    private static final float SIDE_PADDING = 10;
+    private static final float SIDE_PADDING = 5;
 
     public CategoryContainer(Vec2d position, Vec2d size, Color backgroundColor) {
         super(position, size);
         this.backgroundColor = backgroundColor;
-        this.titleText = Leapfrog.NAME + " V" + Leapfrog.VERSION;
         initCategories();
     }
 
     public void initCategories() {
-        float startY = (float) getPosition().y + TITLE_SPACING;
+        float startY = (float) getPosition().y + VBOX_START_Y;
         float buttonX = (float) getPosition().x + SIDE_PADDING;
 
         VBox buttonArray = new VBox(
@@ -44,10 +44,10 @@ public class CategoryContainer extends Container implements IComponent {
         );
 
         for(Type t : Type.values()) {
-            buttonArray.addButton(buttonX, t.name());
+            buttonArray.addButton(buttonX, t.name(), AlignmentType.LEFT);
         }
 
-        buttonArray.addButton(buttonX, "Theme");
+        buttonArray.addButton(buttonX, "Theme", AlignmentType.LEFT);
 
         getAbstractComponents().addAll(buttonArray.getButtons());
 
@@ -79,18 +79,28 @@ public class CategoryContainer extends Container implements IComponent {
                             (float) button.getPosition().y - 2,
                             (float) button.getSize().x + 4,
                             (float) button.getSize().y + 4,
-                            4.0f,
+                            5.0f,
                             230);
                 }
                 button.draw(context, mouseX, mouseY, delta);
             }
         }
 
-        FontUtil.regular22.drawStringWithClientColor(
+        // Title above buttons
+        FontUtil.regular_bold22.drawStringWithClientColor(
                 context.getMatrices(),
-                titleText,
-                (float) (getPosition().x + (getSize().x / 2) - (FontUtil.regular22.getStringWidth(titleText) / 2)),
-                (float) getPosition().y + 5,
+                Leapfrog.NAME,
+                (float) (getPosition().x + (getSize().x / 2) - (FontUtil.regular_bold22.getStringWidth(Leapfrog.NAME) / 2)),
+                (float) getPosition().y + TITLE_START_Y,
+                255,
+                true
+        );
+
+        FontUtil.regular_bold16.drawStringWithClientColor(
+                context.getMatrices(),
+                "V" + Leapfrog.VERSION,
+                (float) (getPosition().x + (getSize().x / 2) + (FontUtil.regular_bold22.getStringWidth(Leapfrog.NAME) / 2)) - FontUtil.regular_bold16.getStringWidth("V" + Leapfrog.VERSION) / 2,
+                (float) getPosition().y + TITLE_START_Y + FontUtil.regular_bold22.getFontHeight(Leapfrog.NAME) - 3,
                 255,
                 true
         );
@@ -128,5 +138,13 @@ public class CategoryContainer extends Container implements IComponent {
                     component.getPosition().y + offset.y
             ));
         }
+    }
+
+    public Color getBackgroundColor() {
+        return backgroundColor;
+    }
+
+    public CategoryButton getSelectedButton() {
+        return selectedButton;
     }
 }

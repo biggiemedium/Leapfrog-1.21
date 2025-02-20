@@ -23,12 +23,12 @@ public class VBox {
         this.offset = offset;
     }
 
-    public void addButton(float x, String text) {
+    public void addButton(float x, String text, AlignmentType align) {
         CategoryButton button = new CategoryButton(
                 new Vec2d(x, currentY),
                 new Vec2d(buttonWidth, buttonHeight),
                 text,
-                AlignmentType.CENTRE
+                align
         );
         buttons.add(button);
         currentY += buttonHeight + offset;

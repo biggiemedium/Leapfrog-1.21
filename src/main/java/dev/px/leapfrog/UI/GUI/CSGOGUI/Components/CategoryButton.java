@@ -21,10 +21,10 @@ public class CategoryButton extends AbstractComponent {
 
     @Override
     public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
-        FontUtil.regular_bold22.drawString(
+        FontUtil.regular_bold20.drawString(
                 context.getMatrices(),
                 text,
-                calculateTextX(5),
+                calculateTextX(15),
                 calculateTextY(),
                 -1);
 

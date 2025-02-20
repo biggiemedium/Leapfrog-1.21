@@ -9,8 +9,8 @@ import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
 
+import java.awt.*;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.Map;
 
 public class MainDisplayContainer extends Container implements IComponent {
@@ -19,12 +19,14 @@ public class MainDisplayContainer extends Container implements IComponent {
     private final CategoryContainer categoryContainer;
     private final Map<String, DisplayHandler> displayHandlers;
     private boolean initialized;
+    private Color backgroundColor;
 
-    public MainDisplayContainer(Vec2d position, Vec2d size, CategoryContainer categoryContainer) {
+    public MainDisplayContainer(Vec2d position, Vec2d size, CategoryContainer categoryContainer, Color backgroundColor) {
         super(position, size);
         this.categoryContainer = categoryContainer;
         this.displayHandlers = new HashMap<>();
         this.initialized = false;
+        this.backgroundColor = backgroundColor;
     }
 
     public void initHandlers() {
@@ -73,7 +75,7 @@ public class MainDisplayContainer extends Container implements IComponent {
                 (float) getSize().y,
                 4f,
                 255,
-                categoryContainer.backgroundColor
+                this.backgroundColor
         );
 
         // Render current handler
@@ -82,8 +84,8 @@ public class MainDisplayContainer extends Container implements IComponent {
             context.enableScissor(
                     (int) getPosition().x,
                     (int) getPosition().y,
-                    (int) getSize().x,
-                    (int) getSize().y
+                    (int) (getPosition().x + getSize().x),
+                    (int) (getPosition().y + getSize().y)
             );
 
             currentHandler.render(context, mouseX, mouseY, delta);

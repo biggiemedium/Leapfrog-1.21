@@ -8,14 +8,18 @@ import dev.px.leapfrog.UI.Containers.Scroll;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.ModuleButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
 import net.minecraft.client.gui.DrawContext;
 
 import java.util.LinkedList;
 
 public class ModuleDisplayHandler extends DisplayHandler {
 
-    private static final float MODULE_HEIGHT = 20f;
-    private static final float MODULE_SPACING = 5f;
+    private static final float MODULE_HEIGHT = 25f;
+    private static final float MODULE_SPACING = 6f;
+    private static final float START_Y_OFFSET = 5f;
+    private static final float SIDE_PADDING = 2f;
     private static final float SCROLL_SPEED = 8f;
 
     private final Type moduleType;
@@ -23,23 +27,27 @@ public class ModuleDisplayHandler extends DisplayHandler {
     private final Scroll scroll;
     private Module selectedModule;
     private double contentHeight;
+    private SettingDisplayHandler settingsDisplay;
+    private Animation transitionAnimation;
 
     public ModuleDisplayHandler(Vec2d position, Vec2d size, Type moduleType) {
         super(position, size);
         this.moduleType = moduleType;
         this.modules = new LinkedList<>();
         this.scroll = new Scroll();
+        this.transitionAnimation = new Animation(300f, false, Easing.SINE_IN_OUT);
         initModules();
     }
 
     public void initModules() {
         modules.clear();
-        double currentY = getPosition().y;
+        double currentY = getPosition().y + START_Y_OFFSET;
+        float moduleWidth = (float) getSize().x - 2 * SIDE_PADDING;
 
         for (Module module : Leapfrog.MODULE.getModuleByType(moduleType)) {
             ModuleButton button = new ModuleButton(
-                    new Vec2d(getPosition().x, currentY),
-                    new Vec2d(getSize().x, MODULE_HEIGHT),
+                    new Vec2d(getPosition().x + SIDE_PADDING, currentY),
+                    new Vec2d(moduleWidth, MODULE_HEIGHT),
                     module,
                     this
             );
@@ -52,15 +60,18 @@ public class ModuleDisplayHandler extends DisplayHandler {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Push matrix for scroll transformation
-        context.getMatrices().push();
-        context.getMatrices().translate(0, scroll.getScrollAmount(), 0);
+    public void render(DrawContext context, float mouseX, float mouseY, float delta) {
+        if (transitionAnimation.getState()) {
+            transitionAnimation.setState(true);
+        }
 
-        // Render visible modules
+        float transitionOffset = (float) (getSize().x * transitionAnimation.getAnimationFactor());
+
+        context.getMatrices().push();
+        context.getMatrices().translate(-transitionOffset, scroll.getScrollAmount(), 0);
+
         double scrolledY = getPosition().y - scroll.getScrollAmount();
         for (AbstractComponent component : modules) {
-            // Only render if module is in view
             if (component.getPosition().y + MODULE_HEIGHT >= scrolledY &&
                     component.getPosition().y <= scrolledY + getSize().y) {
                 component.draw(context, mouseX, mouseY - scroll.getScrollAmount(), delta);
@@ -68,11 +79,17 @@ public class ModuleDisplayHandler extends DisplayHandler {
         }
 
         context.getMatrices().pop();
+
+        if (settingsDisplay != null) {
+            context.getMatrices().push();
+            context.getMatrices().translate(getSize().x - transitionOffset, 0, 0);
+            settingsDisplay.render(context, mouseX - transitionOffset, mouseY, delta);
+            context.getMatrices().pop();
+        }
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        // Adjust mouse Y for scroll
         double adjustedY = mouseY - scroll.getScrollAmount();
 
         for (AbstractComponent component : modules) {
@@ -130,6 +147,9 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
     public void setSelectedModule(Module module) {
         this.selectedModule = module;
+        this.settingsDisplay = new SettingDisplayHandler(new Vec2d(getPosition().x, getPosition().y), getSize(), module);
+        this.transitionAnimation.setState(true);
+        this.transitionAnimation.resetToDefault();
     }
 
     public Module getSelectedModule() {

@@ -12,7 +12,7 @@ public abstract class DisplayHandler {
         this.size = size;
     }
 
-    public abstract void render(DrawContext context, int mouseX, int mouseY, float delta);
+    public abstract void render(DrawContext context, float mouseX, float mouseY, float delta);
     public abstract void mouseClicked(double mouseX, double mouseY, int button);
     public abstract void mouseReleased(double mouseX, double mouseY, int button);
     public abstract void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount);

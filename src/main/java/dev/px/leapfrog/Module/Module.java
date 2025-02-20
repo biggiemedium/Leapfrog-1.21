@@ -146,7 +146,7 @@ public class Module implements Comparable<Module>, Global, Feature {
 
         String name();
 
-        String description() default "";
+        String description() default "No description...";
 
         int keyBind() default -1;
 
