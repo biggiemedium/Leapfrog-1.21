@@ -1,7 +1,6 @@
-package dev.px.leapfrog.UI.Hud;
+package dev.px.leapfrog.UI.Hud.API;
 
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Interfaces.Toggleable;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
 import java.lang.annotation.ElementType;

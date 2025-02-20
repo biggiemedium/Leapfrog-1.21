@@ -4,6 +4,7 @@ import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.Container;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ThemeDisplayHandler;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
@@ -38,10 +39,8 @@ public class MainDisplayContainer extends Container implements IComponent {
             displayHandlers.put(type.name(), handler);
         }
 
-        // Add theme handler
-       // displayHandlers.put("Theme", new ThemeDisplayHandler(getPosition(), getSize()));
+         displayHandlers.put("Theme", new ThemeDisplayHandler(getPosition(), getSize()));
 
-        // Set initial handler based on selected category
         updateCurrentHandler();
         initialized = true;
     }

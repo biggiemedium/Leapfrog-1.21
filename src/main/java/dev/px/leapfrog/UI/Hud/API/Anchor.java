@@ -1,4 +1,4 @@
-package dev.px.leapfrog.UI.Hud;
+package dev.px.leapfrog.UI.Hud.API;
 
 public enum Anchor {
     TOP_LEFT,

@@ -5,7 +5,7 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
 import dev.px.leapfrog.UI.Containers.Scroll;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.ModuleButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Module.ModuleButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
@@ -27,7 +27,6 @@ public class ModuleDisplayHandler extends DisplayHandler {
     private final Scroll scroll;
     private Module selectedModule;
     private double contentHeight;
-    private SettingDisplayHandler settingsDisplay;
     private Animation transitionAnimation;
 
     public ModuleDisplayHandler(Vec2d position, Vec2d size, Type moduleType) {
@@ -55,37 +54,39 @@ public class ModuleDisplayHandler extends DisplayHandler {
             currentY += MODULE_HEIGHT + MODULE_SPACING;
         }
 
+        updateContentHeight();
+    }
+
+    private void updateContentHeight() {
+        double currentY = getPosition().y + START_Y_OFFSET;
+        for (AbstractComponent component : modules) {
+            if (component instanceof ModuleButton moduleButton) {
+                currentY += moduleButton.getCurrentHeight() + MODULE_SPACING;
+            }
+        }
         contentHeight = currentY - getPosition().y;
         scroll.setMaxScroll(Math.min(0, -(contentHeight - getSize().y)));
     }
 
     @Override
     public void render(DrawContext context, float mouseX, float mouseY, float delta) {
-        if (transitionAnimation.getState()) {
-            transitionAnimation.setState(true);
-        }
-
-        float transitionOffset = (float) (getSize().x * transitionAnimation.getAnimationFactor());
-
         context.getMatrices().push();
-        context.getMatrices().translate(-transitionOffset, scroll.getScrollAmount(), 0);
+        context.getMatrices().translate(0, scroll.getScrollAmount(), 0);
 
-        double scrolledY = getPosition().y - scroll.getScrollAmount();
+        double currentY = getPosition().y - scroll.getScrollAmount();
         for (AbstractComponent component : modules) {
-            if (component.getPosition().y + MODULE_HEIGHT >= scrolledY &&
-                    component.getPosition().y <= scrolledY + getSize().y) {
-                component.draw(context, mouseX, mouseY - scroll.getScrollAmount(), delta);
+            if (component instanceof ModuleButton moduleButton) {
+                float buttonHeight = moduleButton.getCurrentHeight();
+                if (moduleButton.getPosition().y + buttonHeight >= currentY &&
+                        moduleButton.getPosition().y <= currentY + getSize().y) {
+                    moduleButton.draw(context, mouseX, mouseY - scroll.getScrollAmount(), delta);
+                }
+                currentY += buttonHeight + MODULE_SPACING;
             }
         }
 
         context.getMatrices().pop();
-
-        if (settingsDisplay != null) {
-            context.getMatrices().push();
-            context.getMatrices().translate(getSize().x - transitionOffset, 0, 0);
-            settingsDisplay.render(context, mouseX - transitionOffset, mouseY, delta);
-            context.getMatrices().pop();
-        }
+        updateContentHeight();
     }
 
     @Override
@@ -147,7 +148,6 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
     public void setSelectedModule(Module module) {
         this.selectedModule = module;
-        this.settingsDisplay = new SettingDisplayHandler(new Vec2d(getPosition().x, getPosition().y), getSize(), module);
         this.transitionAnimation.setState(true);
         this.transitionAnimation.resetToDefault();
     }

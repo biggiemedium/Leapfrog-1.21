@@ -53,7 +53,7 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "getWindowTitle", at = @At("RETURN"), cancellable = true)
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
-        cir.setReturnValue(Leapfrog.NAME + " | V" + Leapfrog.VERSION);
+        cir.setReturnValue(Leapfrog.NAME + " | v" + Leapfrog.VERSION);
     }
 
 

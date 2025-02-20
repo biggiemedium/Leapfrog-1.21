@@ -19,12 +19,14 @@ public class CategoryContainer extends Container implements IComponent {
 
     public final Color backgroundColor;
     public CategoryButton selectedButton;
+    private CategoryButton HUDButton;
 
     // To make my life easier
     private static final float TITLE_START_Y = 12;
     private static final float VBOX_START_Y = 45f;
     private static final float BUTTON_HEIGHT = 14;
     private static final float SIDE_PADDING = 5;
+    private static final float HUD_BUTTON_PADDING = 10;
 
     public CategoryContainer(Vec2d position, Vec2d size, Color backgroundColor) {
         super(position, size);
@@ -54,8 +56,11 @@ public class CategoryContainer extends Container implements IComponent {
         if (!getAbstractComponents().isEmpty()) {
             selectedButton = (CategoryButton) getAbstractComponents().getFirst();
         }
-    }
 
+        float hudButtonY = (float) getPosition().y + (float) getSize().y - BUTTON_HEIGHT - HUD_BUTTON_PADDING;
+        this.HUDButton = new CategoryButton(new Vec2d(buttonX, hudButtonY), new Vec2d((float) getSize().x - (SIDE_PADDING * 2), BUTTON_HEIGHT), "HUD Editor", AlignmentType.CENTRE);
+        getAbstractComponents().add(HUDButton);
+    }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -86,6 +91,18 @@ public class CategoryContainer extends Container implements IComponent {
             }
         }
 
+        // Outline HUD button with client color rounded rect
+        RenderUtil.drawRectShaderClientColor(
+                context.getMatrices(),
+                (float) HUDButton.getPosition().x - 2,
+                (float) HUDButton.getPosition().y - 2,
+                (float) HUDButton.getSize().x + 4,
+                (float) HUDButton.getSize().y + 4,
+                5.0f,
+                230);
+
+        HUDButton.draw(context, mouseX, mouseY, delta);
+
         // Title above buttons
         FontUtil.regular_bold22.drawStringWithClientColor(
                 context.getMatrices(),
@@ -110,7 +127,12 @@ public class CategoryContainer extends Container implements IComponent {
     public void mouseClicked(double mouseX, double mouseY, int button) {
         for(AbstractComponent component : getAbstractComponents()) {
             if(component instanceof CategoryButton categoryButton && categoryButton.isHovered(mouseX, mouseY)) {
-                selectedButton = categoryButton;
+                if (categoryButton == HUDButton) {
+                    // Display HUD editor class
+                    displayHUDEditor();
+                } else {
+                    selectedButton = categoryButton;
+                }
                 break;
             }
         }
@@ -138,6 +160,10 @@ public class CategoryContainer extends Container implements IComponent {
                     component.getPosition().y + offset.y
             ));
         }
+    }
+
+    public void displayHUDEditor() {
+        // Logic to display the HUD editor class goes here
     }
 
     public Color getBackgroundColor() {

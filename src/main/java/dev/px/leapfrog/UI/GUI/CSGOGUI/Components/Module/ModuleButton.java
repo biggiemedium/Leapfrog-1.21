@@ -1,0 +1,233 @@
+package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Module;
+
+import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.UI.Containers.AbstractComponent;
+import dev.px.leapfrog.UI.Containers.ComponentList;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.BooleanButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
+import dev.px.leapfrog.Util.Render.Font.FontUtil;
+import dev.px.leapfrog.Util.Render.RenderUtil;
+import it.unimi.dsi.fastutil.booleans.BooleanSet;
+import net.minecraft.client.gui.DrawContext;
+
+import java.awt.*;
+
+public class ModuleButton extends AbstractComponent {
+
+    private static final float CORNER_RADIUS = 4f;
+    private static final float TEXT_PADDING = 5f;
+    private static final float TOGGLE_SQUARE_SIZE = 18f;
+    private static final float TOGGLE_SQUARE_PADDING = 10f;
+    private static final float SETTINGS_PADDING = 5f;
+
+    // Settings
+    private static final float BOOLEAN_BUTTON_HEIGHT = 12f;
+    private static final float SETTINGS_SPACING = 4f;
+
+    private final Module module;
+    private final ModuleDisplayHandler handler;
+    private Animation toggleAnimation;
+    private Animation expandAnimation;
+    private boolean expanded;
+    private float totalSettingsHeight;
+
+    private ComponentList<SettingButton<?>> settings;
+
+    public ModuleButton(Vec2d position, Vec2d size, Module module, ModuleDisplayHandler handler) {
+        super(position, size);
+        this.module = module;
+        this.handler = handler;
+        this.toggleAnimation = new Animation(200, module.isToggled(), Easing.LINEAR);
+        this.expandAnimation = new Animation(200, false, Easing.CUBIC_OUT);
+        this.expanded = false;
+        this.settings = new ComponentList<>();
+        this.totalSettingsHeight = 0;
+        initSettings();
+    }
+
+    private void initSettings() {
+        settings.getComponents().clear();
+        float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
+
+        for(Setting<?> s : this.module.getSettings()) {
+            if(s instanceof BooleanSetting) {
+                BooleanButton button = new BooleanButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), BOOLEAN_BUTTON_HEIGHT),
+                        ((BooleanSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += BOOLEAN_BUTTON_HEIGHT + SETTINGS_SPACING;
+            }
+        }
+
+        totalSettingsHeight = currentY - (float) (getPosition().y + getSize().y);
+    }
+
+    @Override
+    public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
+        boolean isHovered = isHovered2(mouseX, mouseY);
+        toggleAnimation.setState(module.isToggled());
+
+        float currentHeight = (float) (getSize().y + (totalSettingsHeight * expandAnimation.getAnimationFactor()));
+
+        // Draw background with white outline if hovered
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                (float) getPosition().x - 1f,
+                (float) getPosition().y - 1f,
+                (float) getSize().x + 2f,
+                currentHeight + 2f,
+                CORNER_RADIUS,
+                255,
+                isHovered ? ColorUtil.getClientColorInterpolation()[0] : Color.WHITE,
+                isHovered ? ColorUtil.getClientColorInterpolation()[1] : Color.WHITE,
+                isHovered ? ColorUtil.getClientColorInterpolation()[2] : Color.WHITE,
+                isHovered ? ColorUtil.getClientColorInterpolation()[3] : Color.WHITE
+        );
+
+        // Main module background
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                (float) getPosition().x,
+                (float) getPosition().y,
+                (float) getSize().x,
+                currentHeight,
+                CORNER_RADIUS,
+                255,
+                new Color(30, 30, 30)
+        );
+
+
+        float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
+        float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
+
+        RenderUtil.drawRectShaderClientColor(
+                context.getMatrices(),
+                indicatorX,
+                indicatorY,
+                (TOGGLE_SQUARE_SIZE) * (float) toggleAnimation.getAnimationFactor(),
+                (TOGGLE_SQUARE_SIZE) * (float) toggleAnimation.getAnimationFactor(),
+                CORNER_RADIUS,
+                255
+        );
+
+
+        FontUtil.regular18.drawString(
+                context.getMatrices(),
+                module.getName() + (isHovered ? "<" : ""),
+                getPosition().x + TEXT_PADDING,
+                getPosition().y + TEXT_PADDING,
+                new Color(255, 255, 255).getRGB()
+        );
+
+        FontUtil.regular12.drawString(
+                context.getMatrices(),
+                module.getDescription(),
+                getPosition().x + TEXT_PADDING,
+                getPosition().y + (getSize().y - FontUtil.regular14.getFontHeight(module.getName())),
+                new Color(107, 106, 106).getRGB()
+        );
+
+        // Draw settings if expanded
+        if (expandAnimation.getAnimationFactor() > 0) {
+            for (SettingButton<?> setting : settings.getComponents()) {
+                setting.draw(context, mouseX, mouseY, delta);
+            }
+        }
+    }
+
+    @Override
+    public void mouseClicked(double mouseX, double mouseY, int button) {
+        // Check if mouse is within the main module button area
+        boolean mainButtonHovered = mouseX >= getPosition().x &&
+                mouseX <= getPosition().x + getSize().x &&
+                mouseY >= getPosition().y &&
+                mouseY <= getPosition().y + getSize().y;
+
+        if (mainButtonHovered) {
+            if (button == 0) {
+                module.toggle();
+            } else if (button == 1) {
+                expanded = !expanded;
+                expandAnimation.setState(expanded);
+            }
+            return;
+        }
+
+        // Handle settings clicks if expanded
+        if (expanded && expandAnimation.getAnimationFactor() > 0.5) {
+            float settingsY = (float) (getPosition().y + getSize().y);
+            float totalHeight = settingsY + totalSettingsHeight;
+
+            if (mouseY >= settingsY && mouseY <= totalHeight &&
+                    mouseX >= getPosition().x && mouseX <= getPosition().x + getSize().x) {
+
+                for (SettingButton<?> setting : settings.getComponents()) {
+                    if (mouseY >= setting.getPosition().y &&
+                            mouseY <= setting.getPosition().y + setting.getSize().y) {
+                        setting.mouseClicked(mouseX, mouseY, button);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void mouseReleased(double mouseX, double mouseY, int button) {
+        if (expanded) {
+            for (SettingButton<?> setting : settings.getComponents()) {
+                setting.mouseReleased(mouseX, mouseY, button);
+            }
+        }
+    }
+
+    private void updateSettingsPositions() {
+        float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
+        for (SettingButton<?> setting : settings.getComponents()) {
+            setting.setPosition(new Vec2d(
+                    getPosition().x + SETTINGS_PADDING,
+                    currentY
+            ));
+            currentY += setting.getSize().y + SETTINGS_SPACING;
+        }
+    }
+
+    @Override
+    public void setPosition(Vec2d position) {
+        Vec2d oldPos = this.position;
+        super.setPosition(position);
+
+        // Only update settings positions if the position actually changed
+        if (!oldPos.equals(position)) {
+            updateSettingsPositions();
+        }
+    }
+
+    public boolean isHovered2(double mouseX, double mouseY) {
+        return mouseX >= getPosition().x &&
+                mouseX <= getPosition().x + getSize().x &&
+                mouseY >= getPosition().y &&
+                mouseY <= getPosition().y + getSize().y;
+    }
+
+    public boolean isExpanded() {
+        return expanded;
+    }
+
+    public float getCurrentHeight() {
+        return (float) (getSize().y + (totalSettingsHeight * expandAnimation.getAnimationFactor()));
+    }
+
+    public Module getModule() {
+        return module;
+    }
+}
