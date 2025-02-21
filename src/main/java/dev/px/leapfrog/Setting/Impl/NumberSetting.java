@@ -7,7 +7,12 @@ import dev.px.leapfrog.Module.Module;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-
+/**
+ * @author Hazsi
+ * @since 10/10/2022
+ *
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
+ */
 public class NumberSetting extends Setting<Number> {
 
     private final Number min;
@@ -55,4 +60,15 @@ public class NumberSetting extends Setting<Number> {
         return null;
     }
 
+    public Number getMin() {
+        return min;
+    }
+
+    public Number getMax() {
+        return max;
+    }
+
+    public Number getDecimalPlaces() {
+        return decimalPlaces;
+    }
 }

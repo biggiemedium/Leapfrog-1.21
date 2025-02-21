@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  * @author Hazsi
  * @since 10/10/2022
  *
- * Yes im skidding im too lazy to write my own what are you going to do
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
  */
 public abstract class Setting<T> {
 
@@ -112,6 +112,5 @@ public abstract class Setting<T> {
         this.defaultValue = defaultValue;
     }
 
-    // Abstract method to be implemented by subclasses
     public abstract List<Setting<?>> getSubValues();
 }

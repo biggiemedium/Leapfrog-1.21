@@ -34,7 +34,6 @@ public class Module implements Comparable<Module>, Global, Feature {
             this.type = moduleInfo.type();
             this.toggled = moduleInfo.toggled();
             this.keybind.setValue(new Bind(getModule().keyBind()));
-            this.settings.add(keybind);
         } else {
             throw new RuntimeException("No ModuleInterface annotation in class " + this.getClass().getName());
         }

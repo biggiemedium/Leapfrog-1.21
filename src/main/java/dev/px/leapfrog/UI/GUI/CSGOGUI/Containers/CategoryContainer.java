@@ -168,7 +168,7 @@ public class CategoryContainer extends Container implements IComponent {
     }
 
     public void displayHUDEditor() {
-        Global.mc.setScreen(new HUDScreen(Text.of("HUD")));
+        Global.mc.setScreen(new HUDScreen());
     }
 
     public Color getBackgroundColor() {

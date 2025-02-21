@@ -7,6 +7,12 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import dev.px.leapfrog.Module.Module;
 
+/**
+ * @author Hazsi
+ * @since 10/10/2022
+ *
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
+ */
 public class BooleanSetting extends Setting<Boolean> {
 
     private final Mode<?> mode;

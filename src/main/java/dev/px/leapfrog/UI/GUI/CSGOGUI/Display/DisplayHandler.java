@@ -16,6 +16,7 @@ public abstract class DisplayHandler {
     public abstract void mouseClicked(double mouseX, double mouseY, int button);
     public abstract void mouseReleased(double mouseX, double mouseY, int button);
     public abstract void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount);
+    public abstract void onPress(int keyCode, int scanCode, int modifiers);
 
     public Vec2d getPosition() {
         return position;

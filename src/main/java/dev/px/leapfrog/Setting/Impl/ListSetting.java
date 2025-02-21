@@ -10,6 +10,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+/**
+ * @author Hazsi
+ * @since 10/10/2022
+ *
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
+ */
 public class ListSetting<T> extends Setting<T> {
 
     private final List<T> modes = new ArrayList<>();

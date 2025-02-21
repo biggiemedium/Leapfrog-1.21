@@ -1,8 +1,9 @@
-package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting;
+
+package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl;
 
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
-import dev.px.leapfrog.Util.Math.Vector.Mutable.Vec2D;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;

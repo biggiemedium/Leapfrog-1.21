@@ -22,7 +22,9 @@ public abstract class AbstractComponent implements Global {
     public abstract void draw(DrawContext context, double mouseX, double mouseY, float delta);
     public abstract void mouseClicked(double mouseX, double mouseY, int button);
     public abstract void mouseReleased(double mouseX, double mouseY, int button);
+    public void onPress(int keyCode, int scanCode, int modifiers) {
 
+    }
 
     public boolean isHovered(double mouseX, double mouseY) {
         return mouseX >= this.position.x && mouseX <= this.position.x + size.x && mouseY >= this.position.y && mouseY <= this.position.y + size.y;

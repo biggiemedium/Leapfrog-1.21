@@ -59,6 +59,11 @@ public class ThemeDisplayHandler extends DisplayHandler implements IScroll {
     }
 
     @Override
+    public void onPress(int keyCode, int scanCode, int modifiers) {
+
+    }
+
+    @Override
     public void setPosition(Vec2d position) {
         super.setPosition(position);
         if (hbox != null) {

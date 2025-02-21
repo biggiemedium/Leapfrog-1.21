@@ -16,8 +16,8 @@ public class CSGOGUI extends Screen implements Global {
 
     private MasterContainer master;
 
-    public CSGOGUI(Text title) {
-        super(title);
+    public CSGOGUI() {
+        super(Text.literal("CSGO GUI"));
         this.master = new MasterContainer(new Vec2d(25, 25));
     }
 
@@ -45,6 +45,11 @@ public class CSGOGUI extends Screen implements Global {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        this.master.onPress(keyCode, scanCode, modifiers);
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {

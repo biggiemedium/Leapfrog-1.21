@@ -1,11 +1,17 @@
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Module;
 
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Setting.Impl.BindSetting;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.BoundNumberSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
 import dev.px.leapfrog.UI.Containers.ComponentList;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.BooleanButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.BetweenNumberSliderButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.BooleanButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.KeyBindButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.NumberSliderButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
@@ -14,7 +20,6 @@ import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
-import it.unimi.dsi.fastutil.booleans.BooleanSet;
 import net.minecraft.client.gui.DrawContext;
 
 import java.awt.*;
@@ -29,6 +34,9 @@ public class ModuleButton extends AbstractComponent {
 
     // Settings
     private static final float BOOLEAN_BUTTON_HEIGHT = 12f;
+    private static final float SLIDER_BUTTON_HEIGHT = 12f;
+    private static final float BETWEEN_SLIDER_BUTTON_HEIGHT = 18f;
+    private static final float KEY_BUTTON_HEIGHT = 12f;
     private static final float SETTINGS_SPACING = 4f;
 
     private final Module module;
@@ -65,10 +73,48 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += BOOLEAN_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if(s instanceof NumberSetting) {
+                NumberSliderButton button = new NumberSliderButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), SLIDER_BUTTON_HEIGHT),
+                        ((NumberSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += SLIDER_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if(s instanceof BindSetting) {
+                KeyBindButton button = new KeyBindButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), KEY_BUTTON_HEIGHT),
+                        ((BindSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += KEY_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if(s instanceof BoundNumberSetting) {
+                BetweenNumberSliderButton button = new BetweenNumberSliderButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), BETWEEN_SLIDER_BUTTON_HEIGHT),
+                        ((BoundNumberSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += BETWEEN_SLIDER_BUTTON_HEIGHT + SETTINGS_SPACING;
             }
         }
 
-        totalSettingsHeight = currentY - (float) (getPosition().y + getSize().y);
+        updateSettingsHeight();
+    }
+
+    private void updateSettingsHeight() {
+        float height = 0;
+        for (SettingButton<?> setting : settings.getComponents()) {
+            if (isSettingVisible(setting.setting)) {
+                height += setting.getSize().y + SETTINGS_SPACING;
+            }
+        }
+        totalSettingsHeight = height;
+    }
+
+    private boolean isSettingVisible(Setting<?> setting) {
+        return setting.getHideIf() == null || !setting.getHideIf().getAsBoolean();
     }
 
     @Override
@@ -105,7 +151,6 @@ public class ModuleButton extends AbstractComponent {
                 new Color(30, 30, 30)
         );
 
-
         float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
         float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
 
@@ -135,12 +180,22 @@ public class ModuleButton extends AbstractComponent {
                 new Color(107, 106, 106).getRGB()
         );
 
-
         if (expandAnimation.getAnimationFactor() > 0) {
+            float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
+
             for (SettingButton<?> setting : settings.getComponents()) {
-                setting.draw(context, mouseX, mouseY, delta);
+                if (isSettingVisible(setting.setting)) {
+                    setting.setPosition(new Vec2d(
+                            setting.getPosition().x,
+                            currentY
+                    ));
+                    setting.draw(context, mouseX, mouseY, delta);
+                    currentY += setting.getSize().y + SETTINGS_SPACING;
+                }
             }
         }
+
+        updateSettingsHeight();
     }
 
     @Override
@@ -153,6 +208,8 @@ public class ModuleButton extends AbstractComponent {
                     mouseX >= getPosition().x && mouseX <= getPosition().x + getSize().x) {
 
                 for (SettingButton<?> setting : settings.getComponents()) {
+                    if (!isSettingVisible(setting.setting)) continue;
+
                     if (mouseY >= setting.getPosition().y &&
                             mouseY <= setting.getPosition().y + setting.getSize().y &&
                             mouseX >= setting.getPosition().x &&
@@ -169,6 +226,7 @@ public class ModuleButton extends AbstractComponent {
                 mouseX <= getPosition().x + getSize().x &&
                 mouseY >= getPosition().y &&
                 mouseY <= getPosition().y + getSize().y;
+
         if (mainButtonHovered) {
             if (button == 0) {
                 module.toggle();
@@ -180,12 +238,24 @@ public class ModuleButton extends AbstractComponent {
         }
     }
 
-
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         if (expanded) {
             for (SettingButton<?> setting : settings.getComponents()) {
-                setting.mouseReleased(mouseX, mouseY, button);
+                if (isSettingVisible(setting.setting)) {
+                    setting.mouseReleased(mouseX, mouseY, button);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onPress(int keyCode, int scanCode, int modifiers) {
+        if (expanded) {
+            for (SettingButton<?> setting : settings.getComponents()) {
+                if (isSettingVisible(setting.setting)) {
+                    setting.onPress(keyCode, scanCode, modifiers);
+                }
             }
         }
     }
@@ -193,12 +263,15 @@ public class ModuleButton extends AbstractComponent {
     private void updateSettingsPositions() {
         float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
         for (SettingButton<?> setting : settings.getComponents()) {
-            setting.setPosition(new Vec2d(
-                    getPosition().x + SETTINGS_PADDING,
-                    currentY
-            ));
-            currentY += setting.getSize().y + SETTINGS_SPACING;
+            if (isSettingVisible(setting.setting)) {
+                setting.setPosition(new Vec2d(
+                        getPosition().x + SETTINGS_PADDING,
+                        currentY
+                ));
+                currentY += setting.getSize().y + SETTINGS_SPACING;
+            }
         }
+        updateSettingsHeight();
     }
 
     @Override

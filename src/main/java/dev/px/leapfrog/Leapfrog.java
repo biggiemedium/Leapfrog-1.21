@@ -37,6 +37,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static FontManager FONT;
 	public static NanoVGManager NANOVG;
 	public static ElementManager ELEMENT;
+	public static HoleManager HOLE;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -75,6 +76,8 @@ public class Leapfrog implements ClientModInitializer {
 		//NANOVG = new NanoVGManager();
 
 		ELEMENT = new ElementManager();
+
+		HOLE = new HoleManager();
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

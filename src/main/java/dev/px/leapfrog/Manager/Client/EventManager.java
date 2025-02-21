@@ -25,7 +25,7 @@ public class EventManager implements Global {
         }
 
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
-            mc.setScreen(new CSGOGUI(Text.of("CSGO")));
+            mc.setScreen(new CSGOGUI());
         }
     }
 }

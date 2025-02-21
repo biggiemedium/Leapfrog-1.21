@@ -7,6 +7,8 @@ import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.BoundNumberSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Util.Release.Development;
 import net.minecraft.client.network.OtherClientPlayerEntity;
@@ -24,7 +26,8 @@ public class TestModule extends Module {
 
     private BooleanSetting testSetting = new BooleanSetting("Test Setting", this, false);
     private BooleanSetting visibleSetting = new BooleanSetting("Visible Setting", this, false, () -> testSetting.getValue());
-
+    private NumberSetting numberSetting = new NumberSetting("Test", this, 5, 0, 10, 0, () -> visibleSetting.getValue());
+    private BoundNumberSetting boundNumber = new BoundNumberSetting("Bound Number", this, 2, 4, 0, 10, 1, () -> testSetting.getValue());
     private OtherClientPlayerEntity fakePlayer;
 
     @Subscribe

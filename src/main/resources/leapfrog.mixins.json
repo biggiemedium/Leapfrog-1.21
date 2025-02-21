@@ -21,7 +21,8 @@
 		"Network.MixinClientPlayNetworkHandler",
 		"Accessor.IMixinNativeImage",
 		"Accessor.IMixinMinecraftClient",
-		"Accessor.IMixinPlayerClient"
+		"Accessor.IMixinPlayerClient",
+		"World.MixinClientWorld"
 
 	],
 	"injectors": {

@@ -1,3 +1,4 @@
+
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Containers;
 
 import dev.px.leapfrog.Module.api.Type;
@@ -6,6 +7,7 @@ import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ThemeDisplayHandler;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
+import dev.px.leapfrog.Util.Interfaces.IKey;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -14,7 +16,7 @@ import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;
 
-public class MainDisplayContainer extends Container implements IComponent {
+public class MainDisplayContainer extends Container implements IComponent, IKey {
 
     private DisplayHandler currentHandler;
     private final CategoryContainer categoryContainer;
@@ -128,5 +130,12 @@ public class MainDisplayContainer extends Container implements IComponent {
     private boolean isMouseWithinBounds(double mouseX, double mouseY) {
         return mouseX >= getPosition().x && mouseX <= getPosition().x + getSize().x &&
                 mouseY >= getPosition().y && mouseY <= getPosition().y + getSize().y;
+    }
+
+    @Override
+    public void onPress(int keyCode, int scanCode, int modifiers) {
+        if(currentHandler != null) {
+            currentHandler.onPress(keyCode, scanCode, modifiers);
+        }
     }
 }

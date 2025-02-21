@@ -6,6 +6,7 @@ import dev.px.leapfrog.UI.GUI.CSGOGUI.Containers.CategoryContainer;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Containers.MainDisplayContainer;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Containers.TextDisplayContainer;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
+import dev.px.leapfrog.Util.Interfaces.IKey;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
@@ -20,7 +21,7 @@ import java.awt.*;
  * This will be used for CSGO GUI's
  *
  */
-public class MasterContainer implements IComponent, IScroll {
+public class MasterContainer implements IComponent, IScroll, IKey {
 
     private static final float PADDING = 9f;
     private static final float CATEGORY_WIDTH = 80f;
@@ -106,7 +107,7 @@ public class MasterContainer implements IComponent, IScroll {
                 }
             }
             case 1 -> {
-                // Handle right-click if needed
+
             }
         }
     }
@@ -117,6 +118,12 @@ public class MasterContainer implements IComponent, IScroll {
 
         ((CategoryContainer) categoryContainer).mouseReleased(mouseX, mouseY, button);
         ((MainDisplayContainer) mainDisplayContainer).mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void onPress(int keyCode, int scanCode, int modifiers) {
+        ((MainDisplayContainer) mainDisplayContainer).onPress(keyCode, scanCode, modifiers);
+
     }
 
     @Override

@@ -34,4 +34,9 @@ public abstract class SettingButton<T> extends AbstractComponent implements IScr
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 
     }
+
+    @Override
+    public void onPress(int keyCode, int scanCode, int modifiers) {
+
+    }
 }

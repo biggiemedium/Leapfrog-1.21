@@ -7,6 +7,12 @@ import dev.px.leapfrog.Util.Interfaces.Toggleable;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @author Hazsi
+ * @since 10/10/2022
+ *
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
+ */
 public abstract class Mode<T> implements Global, Toggleable {
 
     private final String name;

@@ -7,6 +7,12 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 
+/**
+ * @author Hazsi
+ * @since 10/10/2022
+ *
+ * Yes im skidding im too lazy to write my own setting system what are you going to do
+ */
 public class BoundNumberSetting extends Setting<Number> {
 
     private final Number min;
@@ -99,4 +105,24 @@ public class BoundNumberSetting extends Setting<Number> {
         };
     }
 
+
+    public void setSecondValue(Number secondValue) {
+        this.secondValue = secondValue;
+    }
+
+    public Number getMin() {
+        return min;
+    }
+
+    public Number getMax() {
+        return max;
+    }
+
+    public Number getDecimalPlaces() {
+        return decimalPlaces;
+    }
+
+    public Number getSecondValue() {
+        return secondValue;
+    }
 }
