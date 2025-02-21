@@ -39,7 +39,7 @@ public class MainDisplayContainer extends Container implements IComponent {
             displayHandlers.put(type.name(), handler);
         }
 
-         displayHandlers.put("Theme", new ThemeDisplayHandler(getPosition(), getSize()));
+        displayHandlers.put("Theme", new ThemeDisplayHandler(getPosition(), getSize()));
 
         updateCurrentHandler();
         initialized = true;

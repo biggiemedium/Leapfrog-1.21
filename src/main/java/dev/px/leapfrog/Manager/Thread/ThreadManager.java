@@ -1,79 +1,133 @@
 package dev.px.leapfrog.Manager.Thread;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Thread.Impl.ComputeThreadManager;
+import dev.px.leapfrog.Manager.Thread.Impl.NetworkThreadManager;
+import dev.px.leapfrog.Util.Thread.LeapfrogThreadFactory;
+import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.Executors;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
-public class ThreadManager extends LinkedBlockingQueue<Runnable> {
+/**
+ * @author biggiemedium
+ * @created 2025-02-21
+ */
+public class ThreadManager {
 
-    private final ThreadGroup threadGroup = new ThreadGroup(Leapfrog.NAME + "ThreadGroup");
+    private final ThreadGroup mainThreadGroup;
+    private final ThreadPoolExecutor mainPool;
+    private final ScheduledExecutorService scheduledPool;
+    private final ConcurrentLinkedQueue<Future<?>> activeTasks;
+
+    private final NetworkThreadManager networkManager;
+    private final ComputeThreadManager computeManager;
+
+    private static final int CORE_POOL_SIZE = Runtime.getRuntime().availableProcessors();
+    private static final int MAX_POOL_SIZE = CORE_POOL_SIZE * 2;
+    private static final long KEEP_ALIVE_TIME = 60L;
 
     public ThreadManager() {
-        super();
+        this.mainThreadGroup = new ThreadGroup(Leapfrog.NAME + "ThreadGroup");
+        this.activeTasks = new ConcurrentLinkedQueue<>();
+
+        this.mainPool = new ThreadPoolExecutor(
+                CORE_POOL_SIZE,
+                MAX_POOL_SIZE,
+                KEEP_ALIVE_TIME,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                new LeapfrogThreadFactory(mainThreadGroup)
+        );
+
+        this.scheduledPool = Executors.newScheduledThreadPool(
+                CORE_POOL_SIZE,
+                new LeapfrogThreadFactory(mainThreadGroup, Thread.NORM_PRIORITY + 2)
+        );
+
+        this.networkManager = new NetworkThreadManager(mainThreadGroup);
+        this.computeManager = new ComputeThreadManager(mainThreadGroup);
     }
 
     /**
-     * Adds a new task to the queue and starts a thread to handle it.
-     *
-     * @param task The task to execute.
+     * Submits a task for execution
+     * @param task The task to execute
+     * @return Future representing the task
      */
-    public void addTask(Runnable task) {
-        if (task == null) {
-            throw new IllegalArgumentException("Task cannot be null.");
+    public Future<?> submit(@NotNull Runnable task) {
+        Future<?> future = mainPool.submit(task);
+        activeTasks.add(future);
+        return future;
+    }
+
+    /**
+     * Submits a task with a result
+     * @param task The task to execute
+     * @return Future representing the task and its result
+     */
+    public <T> Future<T> submit(@NotNull Callable<T> task) {
+        Future<T> future = mainPool.submit(task);
+        activeTasks.add(future);
+        return future;
+    }
+
+    /**
+     * Schedules a task for repeated execution
+     * @param task The task to execute
+     * @param initialDelay Initial delay before first execution
+     * @param period Period between executions
+     * @param timeUnit Time unit for delay and period
+     * @return ScheduledFuture representing the periodic task
+     */
+    public ScheduledFuture<?> scheduleAtFixedRate(@NotNull Runnable task,
+                                                  long initialDelay,
+                                                  long period,
+                                                  @NotNull TimeUnit timeUnit) {
+        return scheduledPool.scheduleAtFixedRate(task, initialDelay, period, timeUnit);
+    }
+
+    /**
+     * Executes a task asynchronously with a callback
+     * @param task The task to execute
+     * @param callback Callback to execute when task completes
+     */
+    public <T> Future<T> submitAsync(@NotNull Callable<T> task, @NotNull Consumer<T> callback) {
+        return mainPool.submit(() -> {
+            T result = task.call();
+            callback.accept(result);
+            return result;
+        });
+    }
+
+    /**
+     * Cancels all active tasks
+     */
+    public void cancelAllTasks() {
+        activeTasks.removeIf(future -> {
+            future.cancel(true);
+            return true;
+        });
+    }
+
+    /**
+     * Shuts down all thread pools and managers
+     */
+    public void shutdown() {
+        cancelAllTasks();
+        mainPool.shutdown();
+        scheduledPool.shutdown();
+        networkManager.shutdown();
+        computeManager.shutdown();
+
+        try {
+            mainPool.awaitTermination(5, TimeUnit.SECONDS);
+            scheduledPool.awaitTermination(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Leapfrog.LOGGER.error("Error shutting down thread pools", e);
+            Thread.currentThread().interrupt();
         }
-        this.add(task);
-        executeTask(task);
     }
 
-    /**
-     * Executes a task by creating a new thread.
-     *
-     * @param task The task to execute.
-     */
-    private void executeTask(Runnable task) {
-        Thread thread = new Thread(threadGroup, task, Leapfrog.NAME + System.nanoTime());
-        thread.setDaemon(true); // Daemon threads to prevent blocking the application from exiting.
-        thread.start();
-    }
-
-    /**
-     * Cancels a task if it is still in the queue.
-     *
-     * @param task The task to cancel.
-     * @return True if the task was in the queue and removed, false otherwise.
-     */
-    public boolean cancelTask(Runnable task) {
-        return this.remove(task);
-    }
-
-    /**
-     * Checks if a specific task is still in the queue.
-     *
-     * @param task The task to check.
-     * @return True if the task is in the queue, false otherwise.
-     */
-    public boolean isTaskQueued(Runnable task) {
-        return this.contains(task);
-    }
-
-    /**
-     * Shuts down all threads in the thread group.
-     */
-    public void shutdownAll() {
-        this.threadGroup.interrupt();
-        this.clear();
-    }
-
-    /**
-     * Returns the number of currently active threads in the group.
-     *
-     * @return The number of active threads.
-     */
-    public int getActiveThreadCount() {
-        return threadGroup.activeCount();
-    }
-
+    public NetworkThreadManager getNetworkManager() { return networkManager; }
+    public ComputeThreadManager getComputeManager() { return computeManager; }
 }

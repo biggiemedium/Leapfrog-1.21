@@ -93,7 +93,7 @@ public class ModuleButton extends AbstractComponent {
                 isHovered ? ColorUtil.getClientColorInterpolation()[3] : Color.WHITE
         );
 
-        // Main module background
+        // Main background
         RenderUtil.drawRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
@@ -119,10 +119,9 @@ public class ModuleButton extends AbstractComponent {
                 255
         );
 
-
         FontUtil.regular18.drawString(
                 context.getMatrices(),
-                module.getName() + (isHovered ? "<" : ""),
+                module.getName() + (isHovered ? " <" : ""),
                 getPosition().x + TEXT_PADDING,
                 getPosition().y + TEXT_PADDING,
                 new Color(255, 255, 255).getRGB()
@@ -136,7 +135,7 @@ public class ModuleButton extends AbstractComponent {
                 new Color(107, 106, 106).getRGB()
         );
 
-        // Draw settings if expanded
+
         if (expandAnimation.getAnimationFactor() > 0) {
             for (SettingButton<?> setting : settings.getComponents()) {
                 setting.draw(context, mouseX, mouseY, delta);
@@ -146,40 +145,41 @@ public class ModuleButton extends AbstractComponent {
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        // Check if mouse is within the main module button area
-        boolean mainButtonHovered = mouseX >= getPosition().x &&
-                mouseX <= getPosition().x + getSize().x &&
-                mouseY >= getPosition().y &&
-                mouseY <= getPosition().y + getSize().y;
+        if (expanded && expandAnimation.getAnimationFactor() > 0.1) {
+            double settingsStartY = getPosition().y + getSize().y;
+            double settingsEndY = settingsStartY + (totalSettingsHeight * expandAnimation.getAnimationFactor());
 
-        if (mainButtonHovered) {
-            if (button == 0) {
-                module.toggle();
-            } else if (button == 1) {
-                expanded = !expanded;
-                expandAnimation.setState(expanded);
-            }
-            return;
-        }
-
-        // Handle settings clicks if expanded
-        if (expanded && expandAnimation.getAnimationFactor() > 0.5) {
-            float settingsY = (float) (getPosition().y + getSize().y);
-            float totalHeight = settingsY + totalSettingsHeight;
-
-            if (mouseY >= settingsY && mouseY <= totalHeight &&
+            if (mouseY >= settingsStartY && mouseY <= settingsEndY &&
                     mouseX >= getPosition().x && mouseX <= getPosition().x + getSize().x) {
 
                 for (SettingButton<?> setting : settings.getComponents()) {
                     if (mouseY >= setting.getPosition().y &&
-                            mouseY <= setting.getPosition().y + setting.getSize().y) {
+                            mouseY <= setting.getPosition().y + setting.getSize().y &&
+                            mouseX >= setting.getPosition().x &&
+                            mouseX <= setting.getPosition().x + setting.getSize().x) {
+
                         setting.mouseClicked(mouseX, mouseY, button);
-                        break;
+                        return;
                     }
                 }
             }
         }
+
+        boolean mainButtonHovered = mouseX >= getPosition().x &&
+                mouseX <= getPosition().x + getSize().x &&
+                mouseY >= getPosition().y &&
+                mouseY <= getPosition().y + getSize().y;
+        if (mainButtonHovered) {
+            if (button == 0) {
+                module.toggle();
+                toggleAnimation.setState(module.isToggled());
+            } else if (button == 1) {
+                expanded = !expanded;
+                expandAnimation.setState(expanded);
+            }
+        }
     }
+
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
@@ -206,7 +206,6 @@ public class ModuleButton extends AbstractComponent {
         Vec2d oldPos = this.position;
         super.setPosition(position);
 
-        // Only update settings positions if the position actually changed
         if (!oldPos.equals(position)) {
             updateSettingsPositions();
         }

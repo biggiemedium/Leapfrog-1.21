@@ -40,6 +40,10 @@ public class TestModule extends Module {
         } else {
             event.setOnGround(mc.player.isOnGround());
         }
+
+        if(testSetting.getValue()) {
+            LOGGER.info("ITS ON");
+        }
     }
 
     @Override

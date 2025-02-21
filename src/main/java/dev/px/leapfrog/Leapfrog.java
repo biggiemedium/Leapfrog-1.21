@@ -2,15 +2,13 @@ package dev.px.leapfrog;
 
 import com.google.common.eventbus.EventBus;
 import dev.px.leapfrog.Manager.Client.*;
-import dev.px.leapfrog.Manager.Entity.*;
+import dev.px.leapfrog.Manager.Game.*;
 import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
-import dev.px.leapfrog.Util.Render.NanoVG.NanoVGWrapper;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
-import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +36,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static CommandManager COMMAND;
 	public static FontManager FONT;
 	public static NanoVGManager NANOVG;
+	public static ElementManager ELEMENT;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -75,6 +74,8 @@ public class Leapfrog implements ClientModInitializer {
 
 		//NANOVG = new NanoVGManager();
 
+		ELEMENT = new ElementManager();
+
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
 
@@ -83,7 +84,7 @@ public class Leapfrog implements ClientModInitializer {
 
 	public static void onShutdownHook() {
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-
+			THREAD.shutdown();
 			NANOVG.cleanup();
 		}));
 	}

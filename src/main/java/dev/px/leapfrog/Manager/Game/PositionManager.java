@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Manager.Entity;
+package dev.px.leapfrog.Manager.Game;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;

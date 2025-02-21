@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Manager.Entity;
+package dev.px.leapfrog.Manager.Game;
 
 import dev.px.leapfrog.Util.Entity.Friend;
 import dev.px.leapfrog.Util.Global;

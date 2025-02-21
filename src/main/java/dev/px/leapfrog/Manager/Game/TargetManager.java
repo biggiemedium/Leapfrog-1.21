@@ -1,16 +1,13 @@
-package dev.px.leapfrog.Manager.Entity;
+package dev.px.leapfrog.Manager.Game;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Entity.PlayerUtil;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**

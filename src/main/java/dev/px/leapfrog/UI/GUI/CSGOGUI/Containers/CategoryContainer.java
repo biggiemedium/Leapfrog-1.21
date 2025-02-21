@@ -7,11 +7,14 @@ import dev.px.leapfrog.UI.Containers.AlignmentType;
 import dev.px.leapfrog.UI.Containers.Container;
 import dev.px.leapfrog.UI.Containers.VBox;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.CategoryButton;
+import dev.px.leapfrog.UI.Hud.HUDScreen;
+import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 import java.awt.*;
 
@@ -64,6 +67,8 @@ public class CategoryContainer extends Container implements IComponent {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+
+
         RenderUtil.drawRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
@@ -163,7 +168,7 @@ public class CategoryContainer extends Container implements IComponent {
     }
 
     public void displayHUDEditor() {
-        // Logic to display the HUD editor class goes here
+        Global.mc.setScreen(new HUDScreen(Text.of("HUD")));
     }
 
     public Color getBackgroundColor() {

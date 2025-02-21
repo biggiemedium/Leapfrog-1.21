@@ -5,6 +5,7 @@ import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Math.Vector.Mutable.Vec2D;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -15,7 +16,7 @@ public class BooleanButton extends SettingButton<Boolean> {
 
     private static final float CORNER_RADIUS = 4f;
     private static final float TEXT_PADDING = 5f;
-    private static final float TOGGLE_SQUARE_SIZE = 10f; // Make sure this isn't too small
+    private static final float TOGGLE_SQUARE_SIZE = 10f;
     private static final float TOGGLE_SQUARE_PADDING = 5f;
 
     private final Animation toggleAnimation;
@@ -28,9 +29,10 @@ public class BooleanButton extends SettingButton<Boolean> {
     @Override
     public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
         boolean isHovered = isHovered2(mouseX, mouseY);
-        toggleAnimation.setState(setting.getValue().booleanValue());
+        boolean isEnabled = setting.getValue();
+        toggleAnimation.setState(isEnabled);
 
-        // Draw hover outline first (if hovered)
+        // Draw hover effect
         if (isHovered) {
             RenderUtil.drawRectShader(
                     context.getMatrices(),
@@ -56,38 +58,27 @@ public class BooleanButton extends SettingButton<Boolean> {
                 new Color(30, 30, 30)
         );
 
-        // Draw toggle indicator - adjusted size and position
-        float indicatorSize = TOGGLE_SQUARE_SIZE * (float) toggleAnimation.getAnimationFactor();
-        float centerOffset = (TOGGLE_SQUARE_SIZE - indicatorSize) / 2;
-        float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING + centerOffset);
-        float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2 + centerOffset);
+        // Draw toggle indicator
+        float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
+        float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
 
-        // Draw base square (always visible)
-        RenderUtil.drawRectShader(
-                context.getMatrices(),
-                indicatorX - centerOffset,
-                indicatorY - centerOffset,
-                TOGGLE_SQUARE_SIZE,
-                TOGGLE_SQUARE_SIZE,
-                CORNER_RADIUS,
-                255,
-                new Color(40, 40, 40)
-        );
-
-        // Draw animated client-colored square
-        if (setting.getValue() || toggleAnimation.getAnimationFactor() > 0) {
-            RenderUtil.drawRectShaderClientColor(
+        if (isEnabled) {
+            float indicatorSize = TOGGLE_SQUARE_SIZE * (float) toggleAnimation.getAnimationFactor();
+            RenderUtil.drawRectShader(
                     context.getMatrices(),
                     indicatorX,
                     indicatorY,
                     indicatorSize,
                     indicatorSize,
-                    2f,
-                    255
-            );
+                    CORNER_RADIUS,
+                    255,
+                    ColorUtil.getClientColorInterpolation()[0],
+                    ColorUtil.getClientColorInterpolation()[1],
+                    ColorUtil.getClientColorInterpolation()[2],
+                    ColorUtil.getClientColorInterpolation()[3]);
         }
 
-        // Draw setting name
+        // Draw text
         String settingName = setting.getName();
         FontUtil.regular_bold16.drawString(
                 context.getMatrices(),
@@ -100,14 +91,20 @@ public class BooleanButton extends SettingButton<Boolean> {
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (isHovered2(mouseX, mouseY) && button == 0) {
+        if (button == 0 && isHovered2(mouseX, mouseY)) {
             setting.setValue(!setting.getValue());
+            LOGGER.info("Boolean setting toggled to: " + setting.getValue().toString());
         }
+
+        if (button == 0) {
+            LOGGER.info("BUTTON 0 PRESSED");
+        }
+
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        // Not needed for this implementation
+
     }
 
     private boolean isHovered2(double mouseX, double mouseY) {

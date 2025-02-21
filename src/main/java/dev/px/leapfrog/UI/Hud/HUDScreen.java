@@ -5,7 +5,7 @@ import net.minecraft.text.Text;
 
 public class HUDScreen extends Screen {
 
-    protected HUDScreen(Text title) {
+    public HUDScreen(Text title) {
         super(title);
     }
 
