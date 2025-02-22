@@ -1,17 +1,12 @@
 package dev.px.leapfrog.Setting;
 
-
-import dev.px.leapfrog.Module.Module;
-
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * @author Hazsi
- * @since 10/10/2022
- *
- * Yes im skidding im too lazy to write my own setting system what are you going to do
+ * @author Hazsi, modified by biggiemedium
+ * @since 2025-02-22
  */
 public abstract class Setting<T> {
 
@@ -19,28 +14,26 @@ public abstract class Setting<T> {
     private BooleanSupplier hideIf;
     private T value;
     private boolean visible;
-    private Module parent;
+    private SettingHolder parent;
     private Consumer<T> valueChangeConsumer;
     private T defaultValue;
 
-    public Setting(final String name, final dev.px.leapfrog.Module.Module parent, final T defaultValue) {
+    public Setting(final String name, final SettingHolder parent, final T defaultValue) {
         this(name, parent, defaultValue, null);
     }
-
 
     public Setting(final String name, final Mode<?> parent, final T defaultValue) {
         this(name, parent, defaultValue, null);
     }
 
-    public Setting(final String name, final dev.px.leapfrog.Module.Module parent, final T defaultValue, final BooleanSupplier hideIf) {
+    public Setting(final String name, final SettingHolder parent, final T defaultValue, final BooleanSupplier hideIf) {
         this.name = name;
         this.hideIf = hideIf;
         this.parent = parent;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
-        parent.getSettings().add(this);
+        parent.create(this);
     }
-
 
     public Setting(final String name, final Mode<?> parent, final T defaultValue, final BooleanSupplier hideIf) {
         this.name = name;
@@ -88,11 +81,11 @@ public abstract class Setting<T> {
         this.visible = visible;
     }
 
-    public dev.px.leapfrog.Module.Module getParent() {
+    public SettingHolder getParent() {
         return parent;
     }
 
-    public void setParent(dev.px.leapfrog.Module.Module parent) {
+    public void setParent(SettingHolder parent) {
         this.parent = parent;
     }
 

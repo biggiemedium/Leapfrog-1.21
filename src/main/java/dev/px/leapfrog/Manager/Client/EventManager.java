@@ -18,9 +18,12 @@ public class EventManager implements Global {
 
     @Subscribe
     public void onKeyPress(KeyPressEvent event) {
-        for(Module m : Leapfrog.MODULE.getAllModules()) {
-            if(m.getKeybind().getValue().getBind() == event.getKey()) {
-                m.toggle();
+
+        if(mc.currentScreen == null) {
+            for (Module m : Leapfrog.MODULE.getAllModules()) {
+                if (m.getKeybind().getValue().getBind() == event.getKey()) {
+                    m.toggle();
+                }
             }
         }
 

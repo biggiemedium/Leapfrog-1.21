@@ -19,6 +19,8 @@ public class HUDScreen extends Screen {
     private static final int BUTTON_HEIGHT = 20;
     private static final float BUTTON_RADIUS = 5.0f;
     private static final float BUTTON_ALPHA = 1.0f;
+    private static final float SNAP_LINE_WIDTH = 1.0f;
+    private static final int SNAP_LINE_COLOR = 0x4FFFFFFF; // Semi-transparent white
     private int buttonX;
     private int buttonY;
 
@@ -37,6 +39,10 @@ public class HUDScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         MatrixStack matrices = context.getMatrices();
         matrices.push();
+
+        // Draw center snap lines
+        drawCenterLines(matrices);
+
         RenderUtil.drawRectShaderClientColor(
                 matrices,
                 buttonX,
@@ -47,19 +53,45 @@ public class HUDScreen extends Screen {
                 255 * BUTTON_ALPHA
         );
 
-        // Center the text
         String text = "GUI";
         float textWidth = FontUtil.regular_bold24.getStringWidth(text);
         float textHeight = FontUtil.regular_bold24.getFontHeight(text);
+
+        float textX = buttonX + (BUTTON_WIDTH - textWidth) / 2;
+        float textY = buttonY + (BUTTON_HEIGHT - textHeight) / 2;
+
         FontUtil.regular_bold24.drawString(
                 context.getMatrices(),
                 text,
-                buttonX + (BUTTON_WIDTH - textWidth) / 2,
-                buttonY + (BUTTON_HEIGHT - textHeight) / 2,
+                Math.round(textX),
+                Math.round(textY),
                 -1
         );
 
         matrices.pop();
+    }
+
+    private void drawCenterLines(MatrixStack matrices) {
+        // Draw horizontal center line
+        RenderUtil.drawLine(
+                matrices,
+                0,
+                this.height / 2.0f,
+                this.width,
+                this.height / 2.0f,
+                SNAP_LINE_WIDTH,
+                SNAP_LINE_COLOR
+        );
+
+        RenderUtil.drawLine(
+                matrices,
+                this.width / 2.0f,
+                0,
+                this.width / 2.0f,
+                this.height,
+                SNAP_LINE_WIDTH,
+                SNAP_LINE_COLOR
+        );
     }
 
     @Override
@@ -98,5 +130,4 @@ public class HUDScreen extends Screen {
     public boolean shouldCloseOnEsc() {
         return true;
     }
-
 }

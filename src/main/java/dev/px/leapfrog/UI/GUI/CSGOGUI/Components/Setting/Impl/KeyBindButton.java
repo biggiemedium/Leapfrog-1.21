@@ -126,7 +126,7 @@ public class KeyBindButton extends SettingButton<Bind> {
                 bindText,
                 bindTextX,
                 bindTextY,
-                new Color(150, 150, 150).getRGB()
+                new Color(200, 200, 200).getRGB()
         );
     }
 

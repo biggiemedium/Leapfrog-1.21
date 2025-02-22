@@ -8,12 +8,13 @@ import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.BoundNumberSetting;
+import dev.px.leapfrog.Setting.Impl.ColorSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Util.Release.Development;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.entity.Entity;
 
+import java.awt.*;
 import java.util.UUID;
 
 @Development
@@ -28,6 +29,8 @@ public class TestModule extends Module {
     private BooleanSetting visibleSetting = new BooleanSetting("Visible Setting", this, false, () -> testSetting.getValue());
     private NumberSetting numberSetting = new NumberSetting("Test", this, 5, 0, 10, 0, () -> visibleSetting.getValue());
     private BoundNumberSetting boundNumber = new BoundNumberSetting("Bound Number", this, 2, 4, 0, 10, 1, () -> testSetting.getValue());
+    private ColorSetting colorSetting = new ColorSetting("Color Setting", this, new Color(203, 155, 187));
+
     private OtherClientPlayerEntity fakePlayer;
 
     @Subscribe
@@ -50,9 +53,9 @@ public class TestModule extends Module {
     }
 
     @Override
-    public void enable() {
+    public void onEnable() {
         LOGGER.info("Module Enabled");
-        super.enable();
+        super.onEnable();
         if(isNullCheck()) return;
         fakePlayer = new OtherClientPlayerEntity(mc.world, new GameProfile(UUID.fromString("66123666-6666-6666-6666-666666666600"), "Barnaby"));
         fakePlayer.copyPositionAndRotation(mc.player);
@@ -61,8 +64,8 @@ public class TestModule extends Module {
     }
 
     @Override
-    public void disable() {
-        super.disable();
+    public void onDisable() {
+        super.onDisable();
         if (fakePlayer == null) return;
         fakePlayer.kill();
         fakePlayer.setRemoved(Entity.RemovalReason.KILLED);

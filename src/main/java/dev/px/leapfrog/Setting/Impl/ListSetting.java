@@ -1,26 +1,23 @@
 package dev.px.leapfrog.Setting.Impl;
 
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Setting.SettingHolder;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author Hazsi
- * @since 10/10/2022
- *
- * Yes im skidding im too lazy to write my own setting system what are you going to do
+ * @author Hazsi, modified by PX
+ * @created 2025-02-22
  */
 public class ListSetting<T> extends Setting<T> {
 
     private final List<T> modes = new ArrayList<>();
 
-    public ListSetting(final String name, final Module parent) {
+    public ListSetting(final String name, final SettingHolder parent) {
         super(name, parent, null);
     }
 
@@ -28,7 +25,7 @@ public class ListSetting<T> extends Setting<T> {
         super(name, parent, null);
     }
 
-    public ListSetting(final String name, final Module parent, final BooleanSupplier hideIf) {
+    public ListSetting(final String name, final SettingHolder parent, final BooleanSupplier hideIf) {
         super(name, parent, null, hideIf);
     }
 
@@ -60,4 +57,7 @@ public class ListSetting<T> extends Setting<T> {
         return null;
     }
 
+    public List<T> getModes() {
+        return modes;
+    }
 }

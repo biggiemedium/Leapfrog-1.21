@@ -70,6 +70,29 @@ public class RenderUtil implements Global {
         buffer.vertex(matrix, x1, y, 0);
     }
 
+    public static void drawLine(MatrixStack matrix, float x, float y, float x1, float y1, float lineWidth, int color) {
+            Matrix4f posMatrix = matrix.peek().getPositionMatrix();
+
+            float directionX = x1 - x;
+            float directionY = y1 - y;
+
+            float lineLength = (float) Math.sqrt(directionX * directionX + directionY * directionY);
+            float normalizedX = directionX / lineLength;
+            float normalizedY = -(directionY / lineLength);
+
+            float width = lineWidth / 2.0f;
+
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            bufferBuilder.vertex(posMatrix, x + normalizedY * width, y + normalizedX * width, 0.0F).color(color);
+            bufferBuilder.vertex(posMatrix, x1 + normalizedY * width, y1 + normalizedX * width, 0.0F).color(color);
+            bufferBuilder.vertex(posMatrix, x1 - normalizedY * width, y1 - normalizedX * width, 0.0F).color(color);
+            bufferBuilder.vertex(posMatrix, x - normalizedY * width, y - normalizedX * width, 0.0F).color(color);
+            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+            RenderSystem.disableBlend();
+    }
 
 
     public static boolean isMouseOver(double x, double y, double width, double height, double mouseX, double mouseY) {
@@ -98,5 +121,116 @@ public class RenderUtil implements Global {
 
     public static void endScissor() {
         RenderSystem.disableScissor();
+    }
+
+    public static void drawRect(MatrixStack matrix, float startX, float startY, float endX, float endY, int color) {
+        drawRect(matrix, startX, startY, endX, endY, color, 0);
+    }
+
+    public static void drawRect(MatrixStack matrix, float startX, float startY, float endX, float endY, int color, int zLevel) {
+            Matrix4f posMatrix = matrix.peek().getPositionMatrix();
+
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            bufferBuilder.vertex(posMatrix, startX, endY, zLevel).color(color);
+            bufferBuilder.vertex(posMatrix, endX, endY, zLevel).color(color);
+            bufferBuilder.vertex(posMatrix, endX, startY, zLevel).color(color);
+            bufferBuilder.vertex(posMatrix, startX, startY, zLevel).color(color);
+            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+            RenderSystem.disableBlend();
+    }
+
+
+    public static void drawCircle(MatrixStack matrices, float x, float y, float radius, Color color) {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        RenderSystem.defaultBlendFunc();
+
+        BufferBuilder buffer = Tessellator.getInstance().begin(
+                VertexFormat.DrawMode.TRIANGLE_FAN,
+                VertexFormats.POSITION_COLOR
+        );
+
+        // Center vertex
+        buffer.vertex(matrix, x, y, 0f)
+                .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+
+        // Create circle vertices
+        int segments = 40;
+        for (int i = 0; i <= segments; i++) {
+            double angle = Math.PI * 2 * i / segments;
+            float dx = (float) (Math.cos(angle) * radius);
+            float dy = (float) (Math.sin(angle) * radius);
+
+            buffer.vertex(matrix, x + dx, y + dy, 0f)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+        }
+
+        BuiltBuffer built = buffer.end();
+        if (built != null) {
+            try {
+                built.close(); // Use close() instead of release()
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        RenderSystem.disableBlend();
+    }
+
+    public static void drawCircleOutline(MatrixStack matrices, float x, float y, float radius, float thickness, Color color) {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        RenderSystem.defaultBlendFunc();
+
+        BufferBuilder buffer = Tessellator.getInstance().begin(
+                VertexFormat.DrawMode.TRIANGLE_STRIP,
+                VertexFormats.POSITION_COLOR
+        );
+
+        float innerRadius = radius - thickness;
+        int segments = 40;
+
+        for (int i = 0; i <= segments; i++) {
+            double angle = Math.PI * 2 * i / segments;
+            float cos = (float) Math.cos(angle);
+            float sin = (float) Math.sin(angle);
+
+            // Outer vertex
+            buffer.vertex(matrix, x + (cos * radius), y + (sin * radius), 0f)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+
+            // Inner vertex
+            buffer.vertex(matrix, x + (cos * innerRadius), y + (sin * innerRadius), 0f)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+        }
+
+        // Connect back to start
+        buffer.vertex(matrix, x + radius, y, 0f)
+                .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+        buffer.vertex(matrix, x + innerRadius, y, 0f)
+                .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+
+        BuiltBuffer built = buffer.end();
+        if (built != null) {
+            try {
+                built.close(); // Use close() instead of release()
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        RenderSystem.disableBlend();
+    }
+
+    public static void drawCircleWithOutline(MatrixStack matrices, float x, float y, float radius, float outlineThickness, Color fillColor, Color outlineColor) {
+        drawCircle(matrices, x, y, radius, fillColor);
+        drawCircleOutline(matrices, x, y, radius + (outlineThickness / 2), outlineThickness, outlineColor);
     }
 }

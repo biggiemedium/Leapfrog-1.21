@@ -2,16 +2,15 @@ package dev.px.leapfrog.Setting.Impl;
 
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Setting.SettingHolder;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author Hazsi
- * @since 10/10/2022
- *
- * Yes im skidding im too lazy to write my own setting system what are you going to do
+ * @author Hazsi, modified by PX
+ * @created 2025-02-22
  */
 public class BoundNumberSetting extends Setting<Number> {
 
@@ -20,45 +19,41 @@ public class BoundNumberSetting extends Setting<Number> {
     private final Number decimalPlaces;
     private Number secondValue;
 
-    public BoundNumberSetting(final String name, final dev.px.leapfrog.Module.Module parent,
-                             final Number defaultValue, final Number defaultSecondValue,
-                             final Number min, final Number max, final Number step) {
+    public BoundNumberSetting(final String name, final SettingHolder parent,
+                              final Number defaultValue, final Number defaultSecondValue,
+                              final Number min, final Number max, final Number step) {
         super(name, parent, defaultValue);
         this.decimalPlaces = step;
-
         this.min = min;
         this.max = max;
         this.secondValue = defaultSecondValue;
     }
 
     public BoundNumberSetting(final String name, final Mode<?> parent,
-                             final Number defaultValue, final Number defaultSecondValue,
-                             final Number min, final Number max, final Number step) {
+                              final Number defaultValue, final Number defaultSecondValue,
+                              final Number min, final Number max, final Number step) {
         super(name, parent, defaultValue);
         this.decimalPlaces = step;
-
         this.min = min;
         this.max = max;
         this.secondValue = defaultSecondValue;
     }
 
-    public BoundNumberSetting(final String name, final dev.px.leapfrog.Module.Module parent,
-                             final Number defaultValue, final Number defaultSecondValue,
-                             final Number min, final Number max, final Number step, final BooleanSupplier hideIf) {
+    public BoundNumberSetting(final String name, final SettingHolder parent,
+                              final Number defaultValue, final Number defaultSecondValue,
+                              final Number min, final Number max, final Number step, final BooleanSupplier hideIf) {
         super(name, parent, defaultValue, hideIf);
         this.decimalPlaces = step;
-
         this.min = min;
         this.max = max;
         this.secondValue = defaultSecondValue;
     }
 
     public BoundNumberSetting(final String name, final Mode<?> parent,
-                             final Number defaultValue, final Number defaultSecondValue,
-                             final Number min, final Number max, final Number step, final BooleanSupplier hideIf) {
+                              final Number defaultValue, final Number defaultSecondValue,
+                              final Number min, final Number max, final Number step, final BooleanSupplier hideIf) {
         super(name, parent, defaultValue, hideIf);
         this.decimalPlaces = step;
-
         this.min = min;
         this.max = max;
         this.secondValue = defaultSecondValue;
@@ -104,7 +99,6 @@ public class BoundNumberSetting extends Setting<Number> {
             }
         };
     }
-
 
     public void setSecondValue(Number secondValue) {
         this.secondValue = secondValue;

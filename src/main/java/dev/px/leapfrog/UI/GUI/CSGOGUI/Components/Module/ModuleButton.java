@@ -1,17 +1,11 @@
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Module;
 
 import dev.px.leapfrog.Module.Module;
-import dev.px.leapfrog.Setting.Impl.BindSetting;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.BoundNumberSetting;
-import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
 import dev.px.leapfrog.UI.Containers.ComponentList;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.BetweenNumberSliderButton;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.BooleanButton;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.KeyBindButton;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.NumberSliderButton;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.*;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
@@ -36,6 +30,7 @@ public class ModuleButton extends AbstractComponent {
     private static final float BOOLEAN_BUTTON_HEIGHT = 12f;
     private static final float SLIDER_BUTTON_HEIGHT = 12f;
     private static final float BETWEEN_SLIDER_BUTTON_HEIGHT = 18f;
+    private static final float COLOR_PICKER_HEIGHT = 40f;
     private static final float KEY_BUTTON_HEIGHT = 12f;
     private static final float SETTINGS_SPACING = 4f;
 
@@ -97,6 +92,14 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += BETWEEN_SLIDER_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if(s instanceof ColorSetting) {
+                ColorButton button = new ColorButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), COLOR_PICKER_HEIGHT),
+                        ((ColorSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += COLOR_PICKER_HEIGHT + SETTINGS_SPACING;
             }
         }
 

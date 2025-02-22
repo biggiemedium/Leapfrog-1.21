@@ -14,7 +14,7 @@ import java.awt.*;
 
 public class ThemeDisplayHandler extends DisplayHandler implements IScroll {
 
-    private static final float ACCENT_TEXT_X_OFFSET = 3f;
+    private static final float ACCENT_TEXT_X_OFFSET = 8f;
     private static final float ACCENT_TEXT_Y_OFFSET = 5f;
     private static final float HBOX_X_OFFSET = 8f;
     private static final float BUTTON_SPACING = 10f;
@@ -37,8 +37,12 @@ public class ThemeDisplayHandler extends DisplayHandler implements IScroll {
 
     @Override
     public void render(DrawContext context, float mouseX, float mouseY, float delta) {
-        FontUtil.regular_bold26.drawString(context.getMatrices(), "Accent Color", getPosition().x + ACCENT_TEXT_X_OFFSET, getPosition().y + ACCENT_TEXT_Y_OFFSET, -1);
+        FontUtil.regular_bold26.drawString(context.getMatrices(), "Accent Color", handleXOffset(ACCENT_TEXT_X_OFFSET), getPosition().y + ACCENT_TEXT_Y_OFFSET, -1);
         hbox.draw(context, mouseX, mouseY, delta);
+    }
+
+    private double handleXOffset(float offset) {
+        return (getPosition().x + offset);
     }
 
     @Override

@@ -2,22 +2,20 @@ package dev.px.leapfrog.Setting.Impl;
 
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Setting.SettingHolder;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import dev.px.leapfrog.Module.Module;
 
 /**
- * @author Hazsi
- * @since 10/10/2022
- *
- * Yes im skidding im too lazy to write my own setting system what are you going to do
+ * @author Hazsi, modified by biggiemedium
+ * @created 2025-02-22 19:06:47
  */
 public class BooleanSetting extends Setting<Boolean> {
 
     private final Mode<?> mode;
 
-    public BooleanSetting(final String name, final Module parent, final Boolean defaultValue) {
+    public BooleanSetting(final String name, final SettingHolder parent, final Boolean defaultValue) {
         super(name, parent, defaultValue);
         this.mode = null;
     }
@@ -27,7 +25,7 @@ public class BooleanSetting extends Setting<Boolean> {
         this.mode = null;
     }
 
-    public BooleanSetting(final String name, final Module parent, final Boolean defaultValue, final BooleanSupplier hideIf) {
+    public BooleanSetting(final String name, final SettingHolder parent, final Boolean defaultValue, final BooleanSupplier hideIf) {
         super(name, parent, defaultValue, hideIf);
         this.mode = null;
     }
@@ -37,7 +35,7 @@ public class BooleanSetting extends Setting<Boolean> {
         this.mode = null;
     }
 
-    public BooleanSetting(final String name, final Module parent, final Boolean defaultValue, final Mode<?> mode) {
+    public BooleanSetting(final String name, final SettingHolder parent, final Boolean defaultValue, final Mode<?> mode) {
         super(name, parent, defaultValue);
         this.mode = mode;
         getMode().getSettings().forEach(value -> value.setHideIf(() -> !getValue()));
@@ -48,7 +46,7 @@ public class BooleanSetting extends Setting<Boolean> {
         this.mode = mode;
     }
 
-    public BooleanSetting(final String name, final Module parent, final Boolean defaultValue, final BooleanSupplier hideIf, final Mode<?> mode) {
+    public BooleanSetting(final String name, final SettingHolder parent, final Boolean defaultValue, final BooleanSupplier hideIf, final Mode<?> mode) {
         super(name, parent, defaultValue, hideIf);
         this.mode = mode;
     }
@@ -62,13 +60,11 @@ public class BooleanSetting extends Setting<Boolean> {
     public void setValue(final Boolean value) {
         super.setValue(value);
 
-        if (this.mode != null && this.getParent() != null) {
-            if (this.getParent().isToggled()) {
-                if (this.getValue()) {
-                    this.mode.register();
-                } else {
-                    this.mode.unregister();
-                }
+        if (this.mode != null && this.getParent() != null && this.getParent().isToggled()) {
+            if (this.getValue()) {
+                this.mode.register();
+            } else {
+                this.mode.unregister();
             }
         }
     }
@@ -87,12 +83,12 @@ public class BooleanSetting extends Setting<Boolean> {
     public void setValueAsObject(final Object value) {
         super.setValueAsObject(value);
 
-        if (this.mode != null && this.getParent() != null) {
-            if (this.getParent().isToggled() && this.getValue()) {
-                if (this.getValue()) this.mode.onEnable();
-                else this.mode.onDisable();
+        if (this.mode != null && this.getParent() != null && this.getParent().isToggled()) {
+            if (this.getValue()) {
+                this.mode.onEnable();
+            } else {
+                this.mode.onDisable();
             }
         }
     }
-
 }

@@ -82,11 +82,11 @@ public class MainDisplayContainer extends Container implements IComponent, IKey 
         // Render current handler
         if (currentHandler != null) {
             context.getMatrices().push();
-            context.enableScissor(
-                    (int) getPosition().x,
-                    (int) getPosition().y,
-                    (int) (getPosition().x + getSize().x),
-                    (int) (getPosition().y + getSize().y)
+            RenderUtil.beginScissor(
+                    getPosition().x,
+                    getPosition().y,
+                    getPosition().x + getSize().x,
+                    getPosition().y + getSize().y
             );
 
             currentHandler.render(context, mouseX, mouseY, delta);
@@ -135,7 +135,7 @@ public class MainDisplayContainer extends Container implements IComponent, IKey 
     @Override
     public void onPress(int keyCode, int scanCode, int modifiers) {
         if(currentHandler != null) {
-            currentHandler.onPress(keyCode, scanCode, modifiers);
+        currentHandler.onPress(keyCode, scanCode, modifiers);
         }
     }
 }

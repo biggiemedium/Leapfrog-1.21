@@ -1,8 +1,8 @@
 package dev.px.leapfrog.Setting.Impl;
 
 import dev.px.leapfrog.Setting.Mode;
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Setting.SettingHolder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,16 +10,14 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author Hazsi
- * @since 10/10/2022
- *
- * Yes im skidding im too lazy to write my own setting system what are you going to do
+ * @author Hazsi, modified by biggiemedium
+ * @created 2025-02-22 19:05:23
  */
 public class ModeSetting extends ListSetting<Mode<?>> {
 
     private final List<Mode<?>> modes = new ArrayList<>();
 
-    public ModeSetting(final String name, final Module parent) {
+    public ModeSetting(final String name, final SettingHolder parent) {
         super(name, parent);
     }
 
@@ -27,7 +25,7 @@ public class ModeSetting extends ListSetting<Mode<?>> {
         super(name, parent);
     }
 
-    public ModeSetting(final String name, final Module parent, final BooleanSupplier hideIf) {
+    public ModeSetting(final String name, final SettingHolder parent, final BooleanSupplier hideIf) {
         super(name, parent, hideIf);
     }
 
@@ -36,7 +34,7 @@ public class ModeSetting extends ListSetting<Mode<?>> {
     }
 
     public void update(final Mode<?> value) {
-        if (this.getParent() != null && this.getParent().isToggled()) {
+        if (this.getParent().isToggled()) {
             getValue().unregister();
             setValue(value);
             getValue().register();
@@ -45,6 +43,7 @@ public class ModeSetting extends ListSetting<Mode<?>> {
         }
     }
 
+    @Override
     public ModeSetting add(final Mode<?>... modes) {
         if (modes == null) {
             return this;
@@ -63,7 +62,9 @@ public class ModeSetting extends ListSetting<Mode<?>> {
 
         setDefaultValue(getValue());
 
-        modes.forEach(mode -> mode.getSettings().forEach(value -> value.setHideIf(() -> mode != this.getValue())));
+        modes.forEach(mode -> mode.getSettings().forEach(value ->
+                value.setHideIf(() -> mode != this.getValue())
+        ));
 
         return this;
     }
@@ -79,4 +80,7 @@ public class ModeSetting extends ListSetting<Mode<?>> {
         return allValues;
     }
 
+    public List<Mode<?>> getModes() {
+        return modes;
+    }
 }

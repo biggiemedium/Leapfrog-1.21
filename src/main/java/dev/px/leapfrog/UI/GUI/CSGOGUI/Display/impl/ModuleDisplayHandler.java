@@ -86,7 +86,6 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
         for (AbstractComponent component : modules) {
             if (component instanceof ModuleButton moduleButton) {
-                // Only render if the button is in the viewport
                 if (moduleButton.getPosition().y + moduleButton.getCurrentHeight() >= viewportTop &&
                         moduleButton.getPosition().y <= viewportBottom) {
                     moduleButton.draw(context, mouseX, mouseY - scroll.getScrollAmount(), delta);
