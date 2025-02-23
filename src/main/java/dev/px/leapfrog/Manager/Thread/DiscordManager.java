@@ -94,7 +94,8 @@ public class DiscordManager implements Global {
                 "Ribbit.exe is running",
                 "No new bypasses since 2019!",
                 "Its a \"Utility\" mod",
-                "Suck at the game? Install Leapfrog!"
+                "Suck at the game? Install Leapfrog!",
+                "Small step for man. Big LEAP for clients"
         };
     }
 

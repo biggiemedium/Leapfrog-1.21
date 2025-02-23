@@ -3,12 +3,9 @@ package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
-import dev.px.leapfrog.Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
 
 import java.awt.Color;
 
@@ -16,265 +13,242 @@ public class ColorButton extends SettingButton<Color> {
 
     private static final float CORNER_RADIUS = 4f;
     private static final float TEXT_PADDING = 5f;
-    private static final float COLOR_PREVIEW_SIZE = 15f;
-    private static final float COLOR_PREVIEW_PADDING = 5f;
-
-    private static final Identifier COLOR_PICKER_TEXTURE = Identifier.of("leapfrog", "textures/picker.png");
-    private static final float PICKER_HEIGHT_RATIO = 1f;
-    private static final float EXTRA_HEIGHT = 20f;
+    private static final float ALPHA_SLIDER_WIDTH = 6f;
+    private static final float ALPHA_SLIDER_FILLED_WIDTH = 3f; // New constant for the filled portion
+    private static final float COLOR_DISPLAY_SIZE = 20f;
+    private static final float COLOR_SLIDER_WIDTH = 80f;
+    private static final float COLOR_PREVIEW_HEIGHT = 20f;
+    private static final float COMPONENT_SPACING = 5f;
 
     private final ColorSetting setting;
-    private final Animation expandAnimation;
-    private boolean expanded;
-    private boolean dragging;
-    private boolean draggingHue;
-
-    private float selectedHue = 0f;
-    private float selectedSaturation = 1f;
-    private float selectedBrightness = 1f;
-    private float selectedAlpha = 1f;
+    private final float settingHeight;
+    private boolean dragging = false;
+    private boolean draggingAlpha = false;
 
     public ColorButton(Vec2d position, Vec2d size, ColorSetting setting) {
         super(position, size, setting);
         this.setting = setting;
-        this.expandAnimation = new Animation(200, false, Easing.CUBIC_OUT);
-        this.expanded = false;
-        this.dragging = false;
-        this.draggingHue = false;
-
-        Color currentColor = setting.getValue();
-        float[] hsb = Color.RGBtoHSB(currentColor.getRed(), currentColor.getGreen(), currentColor.getBlue(), null);
-        this.selectedHue = hsb[0];
-        this.selectedSaturation = hsb[1];
-        this.selectedBrightness = hsb[2];
-        this.selectedAlpha = currentColor.getAlpha() / 255f;
+        this.settingHeight = 40f;
     }
 
     @Override
     public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
-        boolean isHovered = isHovered2(mouseX, mouseY);
-
-        // Draw hover outline
-        if (isHovered) {
-            RenderUtil.drawRectShader(
-                    context.getMatrices(),
-                    (float) getPosition().x - 1f,
-                    (float) getPosition().y - 1f,
-                    (float) getSize().x + 2f,
-                    (float) getSize().y + 2f,
-                    CORNER_RADIUS,
-                    255,
-                    Color.WHITE
-            );
-        }
-
-        // Draw base background
+        // Background
         RenderUtil.drawRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
                 (float) getSize().x,
-                (float) getSize().y,
+                settingHeight,
                 CORNER_RADIUS,
                 255,
                 new Color(30, 30, 30)
         );
 
-        // Draw setting name
+        // Setting name
         FontUtil.regular_bold16.drawString(
                 context.getMatrices(),
                 setting.getName(),
-                (float) getPosition().x + TEXT_PADDING,
-                (float) getPosition().y + TEXT_PADDING,
+                getPosition().x + TEXT_PADDING,
+                getPosition().y + TEXT_PADDING,
                 Color.WHITE.getRGB()
         );
 
-        // Draw current color preview as a circle
-        float previewX = (float) (getPosition().x + getSize().x - COLOR_PREVIEW_SIZE - COLOR_PREVIEW_PADDING);
-        float previewY = (float) (getPosition().y + getSize().y/2f);
+        // Color picker area
+        float previewX = (float) (getPosition().x + getSize().x - COLOR_SLIDER_WIDTH - 45);
+        float previewY = (float) getPosition().y + 10;
+        float previewHeight = COLOR_PREVIEW_HEIGHT;
 
-        // Draw the color circle
-        RenderUtil.drawCircle(
-                context.getMatrices(),
-                previewX + COLOR_PREVIEW_SIZE/2,
-                previewY,
-                COLOR_PREVIEW_SIZE/2,
-                setting.getValue()
-        );
-
-        // Draw expanded color picker if active
-        if (expanded) {
-            float pickerWidth = (float) getSize().x;
-            float pickerHeight = pickerWidth * PICKER_HEIGHT_RATIO;
-            float expandedHeight = pickerHeight + EXTRA_HEIGHT;
-            float pickerX = (float) getPosition().x;
-            float pickerY = (float) (getPosition().y + getSize().y + 5);
-
-            // Draw color picker background
-            RenderUtil.drawRectShader(
-                    context.getMatrices(),
-                    pickerX,
-                    pickerY,
-                    pickerWidth,
-                    expandedHeight,
-                    CORNER_RADIUS,
-                    255,
-                    new Color(20, 20, 20)
-            );
-
-            // Draw saturation/brightness gradient
-            for (int x = 0; x < pickerWidth; x++) {
-                for (int y = 0; y < pickerHeight; y++) {
-                    float saturation = x / pickerWidth;
-                    float brightness = 1f - (y / pickerHeight);
-                    Color color = Color.getHSBColor(selectedHue, saturation, brightness);
-
-                    RenderUtil.drawRectShader(
-                            context.getMatrices(),
-                            pickerX + x,
-                            pickerY + y,
-                            1,
-                            1,
-                            0,
-                            255,
-                            color
-                    );
-                }
-            }
-
-            // Draw hue slider
-            float hueSliderY = pickerY + pickerHeight + 5;
-            drawHueSlider(context, pickerX, hueSliderY, pickerWidth, 10);
-
-            // Draw selected position indicator
-            float selectedX = pickerX + (selectedSaturation * pickerWidth);
-            float selectedY = pickerY + ((1 - selectedBrightness) * pickerHeight);
-            RenderUtil.drawCircle(
-                    context.getMatrices(),
-                    selectedX,
-                    selectedY,
-                    4,
-                    Color.WHITE
-            );
-        }
-
-        if (dragging) {
-            updateColorFromMouse(mouseX, mouseY);
-        }
-        if (draggingHue) {
-            updateHueFromMouse(mouseX);
-        }
-    }
-
-    private void drawHueSlider(DrawContext context, float x, float y, float width, float height) {
-        // Draw hue gradient
-        for (int i = 0; i < width; i++) {
-            float hue = i / width;
-            Color color = Color.getHSBColor(hue, 1f, 1f);
-            RenderUtil.drawRectShader(
-                    context.getMatrices(),
-                    x + i,
-                    y,
-                    1,
-                    height,
-                    0,
-                    255,
-                    color
-            );
-        }
-
-        // Draw hue selector
-        float selectorX = x + (selectedHue * width);
+        // Draw base background
         RenderUtil.drawRectShader(
                 context.getMatrices(),
-                selectorX - 2,
-                y - 2,
-                4,
-                height + 4,
+                previewX,
+                previewY,
+                COLOR_SLIDER_WIDTH,
+                previewHeight,
+                CORNER_RADIUS,
+                255,
+                new Color(20, 20, 20)
+        );
+
+        // Draw horizontal color gradient strips
+        int strips = 50;
+        float stripWidth = COLOR_SLIDER_WIDTH / strips;
+
+        for (int i = 0; i < strips; i++) {
+            float hue = (float) i / strips;
+
+            for (int j = 0; j < previewHeight; j++) {
+                float brightness = 1.0f - ((float) j / previewHeight);
+                Color stripColor = Color.getHSBColor(hue, 1.0f, brightness);
+
+                RenderUtil.drawRectShader(
+                        context.getMatrices(),
+                        previewX + (i * stripWidth),
+                        previewY + j,
+                        stripWidth,
+                        1,
+                        0,
+                        255,
+                        stripColor
+                );
+            }
+        }
+
+        // Alpha slider
+        float alphaSliderX = previewX + COLOR_SLIDER_WIDTH + COMPONENT_SPACING;
+        float alphaSliderY = previewY;
+        float alphaSliderHeight = previewHeight;
+
+        // Draw alpha slider background (checkerboard pattern simulation)
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                alphaSliderX,
+                alphaSliderY,
+                ALPHA_SLIDER_WIDTH,
+                alphaSliderHeight,
+                CORNER_RADIUS,
+                255,
+                new Color(20, 20, 20)
+        );
+
+        // Draw alpha gradient - Now using the thinner width and centered
+        float alphaSliderCenterX = alphaSliderX + (ALPHA_SLIDER_WIDTH - ALPHA_SLIDER_FILLED_WIDTH) / 2;
+        for (int i = 0; i < alphaSliderHeight; i++) {
+            float alpha = 1.0f - ((float) i / alphaSliderHeight);
+            RenderUtil.drawRectShader(
+                    context.getMatrices(),
+                    alphaSliderCenterX,
+                    alphaSliderY + i,
+                    ALPHA_SLIDER_FILLED_WIDTH,
+                    1,
+                    0,
+                    255,
+                    new Color(255, 255, 255, (int)(alpha * 255))
+            );
+        }
+
+        // Draw alpha slider indicator
+        float alphaIndicatorY = alphaSliderY + (1.0f - (setting.getValue().getAlpha() / 255f)) * alphaSliderHeight;
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                alphaSliderX - 2,
+                alphaIndicatorY - 1,
+                ALPHA_SLIDER_WIDTH + 4,
                 2,
+                6f,
                 255,
                 Color.WHITE
         );
+
+        // Current color display
+        float displayX = alphaSliderX + ALPHA_SLIDER_WIDTH + COMPONENT_SPACING;
+        float displayY = previewY;
+
+        // Draw checkerboard background (for alpha visualization)
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                displayX,
+                displayY,
+                COLOR_DISPLAY_SIZE,
+                COLOR_DISPLAY_SIZE,
+                CORNER_RADIUS,
+                255,
+                new Color(20, 20, 20)
+        );
+
+        // Draw current color
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                displayX,
+                displayY,
+                COLOR_DISPLAY_SIZE,
+                COLOR_DISPLAY_SIZE,
+                CORNER_RADIUS,
+                setting.getValue().getAlpha(),
+                setting.getValue()
+        );
+
+        // Draw color picker indicator
+        float indicatorSize = 3;
+        Color currentColor = setting.getValue();
+        float[] hsb = Color.RGBtoHSB(currentColor.getRed(), currentColor.getGreen(), currentColor.getBlue(), null);
+        float indicatorX = previewX + (hsb[0] * COLOR_SLIDER_WIDTH) - (indicatorSize / 2);
+        float indicatorY = previewY + ((1 - hsb[2]) * previewHeight) - (indicatorSize / 2);
+
+        // Draw indicator outline
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                indicatorX - 1,
+                indicatorY - 1,
+                indicatorSize + 2,
+                indicatorSize + 2,
+                1f,
+                255,
+                Color.WHITE
+        );
+
+        // Draw indicator
+        RenderUtil.drawRectShader(
+                context.getMatrices(),
+                indicatorX,
+                indicatorY,
+                indicatorSize,
+                indicatorSize,
+                1f,
+                255,
+                currentColor
+        );
+
+        if (dragging && isMouseOverPreview(mouseX, mouseY, previewX, previewY, COLOR_SLIDER_WIDTH, previewHeight)) {
+            float hue = (float) ((mouseX - previewX) / COLOR_SLIDER_WIDTH);
+            float saturation = 1.0f;
+            float brightness = 1.0f - (float) ((mouseY - previewY) / previewHeight);
+
+            hue = Math.max(0, Math.min(1, hue));
+            brightness = Math.max(0, Math.min(1, brightness));
+
+            Color newColor = Color.getHSBColor(hue, saturation, brightness);
+            // Preserve alpha when changing color
+            setting.setValue(new Color(newColor.getRed(), newColor.getGreen(), newColor.getBlue(), setting.getValue().getAlpha()));
+        }
+
+        if (draggingAlpha && isMouseOverAlphaSlider(mouseX, mouseY, alphaSliderX, alphaSliderY, ALPHA_SLIDER_WIDTH, alphaSliderHeight)) {
+            float alpha = 1.0f - (float) ((mouseY - alphaSliderY) / alphaSliderHeight);
+            alpha = Math.max(0, Math.min(1, alpha));
+            Color currentValue = setting.getValue();
+            setting.setValue(new Color(currentValue.getRed(), currentValue.getGreen(), currentValue.getBlue(), (int)(alpha * 255)));
+        }
     }
 
-    private void updateColorFromMouse(double mouseX, double mouseY) {
-        float pickerX = (float) getPosition().x;
-        float pickerWidth = (float) getSize().x;
-        float pickerHeight = pickerWidth * PICKER_HEIGHT_RATIO;
-        float pickerY = (float) (getPosition().y + getSize().y + 5);
-
-        float saturation = (float) ((mouseX - pickerX) / pickerWidth);
-        float brightness = 1f - (float) ((mouseY - pickerY) / pickerHeight);
-
-        saturation = Math.max(0f, Math.min(1f, saturation));
-        brightness = Math.max(0f, Math.min(1f, brightness));
-
-        this.selectedSaturation = saturation;
-        this.selectedBrightness = brightness;
-
-        updateSettingColor();
+    private boolean isMouseOverPreview(double mouseX, double mouseY, float x, float y, float width, float height) {
+        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
     }
 
-    private void updateHueFromMouse(double mouseX) {
-        float pickerX = (float) getPosition().x;
-        float pickerWidth = (float) getSize().x;
-        float hue = (float) ((mouseX - pickerX) / pickerWidth);
-        this.selectedHue = Math.max(0f, Math.min(1f, hue));
-        updateSettingColor();
-    }
-
-    private void updateSettingColor() {
-        Color newColor = new Color(Color.HSBtoRGB(selectedHue, selectedSaturation, selectedBrightness));
-        setting.setValue(new Color(
-                newColor.getRed(),
-                newColor.getGreen(),
-                newColor.getBlue(),
-                (int) (selectedAlpha * 255)
-        ));
+    private boolean isMouseOverAlphaSlider(double mouseX, double mouseY, float x, float y, float width, float height) {
+        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        // Right-click toggles the color picker
-        if (button == 1 && isHovered2(mouseX, mouseY)) {
-            expanded = !expanded;
-            expandAnimation.setState(expanded);
-            return;
-        }
+        float previewX = (float) (getPosition().x + getSize().x - COLOR_SLIDER_WIDTH - 45);
+        float previewY = (float) getPosition().y + 10;
+        float previewHeight = COLOR_PREVIEW_HEIGHT;
 
-        if (!expanded) return;
+        float alphaSliderX = previewX + COLOR_SLIDER_WIDTH + COMPONENT_SPACING;
+        float alphaSliderY = previewY;
+        float alphaSliderHeight = previewHeight;
 
-        float pickerX = (float) getPosition().x;
-        float pickerWidth = (float) getSize().x;
-        float pickerHeight = pickerWidth * PICKER_HEIGHT_RATIO;
-        float pickerY = (float) (getPosition().y + getSize().y + 5);
-
-        // Check if clicking in the main color area
-        if (mouseX >= pickerX && mouseX <= pickerX + pickerWidth &&
-                mouseY >= pickerY && mouseY <= pickerY + pickerHeight) {
+        if (isMouseOverPreview(mouseX, mouseY, previewX, previewY, COLOR_SLIDER_WIDTH, previewHeight)) {
             dragging = true;
-            updateColorFromMouse(mouseX, mouseY);
-        }
-
-        // Check if clicking in the hue slider area
-        float hueSliderY = pickerY + pickerHeight + 5;
-        if (mouseX >= pickerX && mouseX <= pickerX + pickerWidth &&
-                mouseY >= hueSliderY && mouseY <= hueSliderY + 10) {
-            draggingHue = true;
-            updateHueFromMouse(mouseX);
+        } else if (isMouseOverAlphaSlider(mouseX, mouseY, alphaSliderX, alphaSliderY, ALPHA_SLIDER_WIDTH, alphaSliderHeight)) {
+            draggingAlpha = true;
         }
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
-        draggingHue = false;
-    }
-
-    public boolean isHovered2(double mouseX, double mouseY) {
-        return mouseX >= getPosition().x &&
-                mouseX <= getPosition().x + getSize().x &&
-                mouseY >= getPosition().y &&
-                mouseY <= getPosition().y + getSize().y;
+        draggingAlpha = false;
     }
 }

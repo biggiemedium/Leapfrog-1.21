@@ -6,6 +6,8 @@ import dev.px.leapfrog.UI.Containers.Draggable;
 import dev.px.leapfrog.UI.Containers.ValueHolder;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.Font.FontRenderer;
+import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
@@ -25,12 +27,14 @@ public abstract class Element extends SettingHolder implements Global {
 
     private String name, description;
     private Vec2d position, size;
+    protected FontRenderer HUDFont = FontUtil.regular24;
 
     public Element() {
         if(this.getClass().isAnnotationPresent(ElementInterface.class)) {
             this.name = getInterface().name();
             this.description = getInterface().description();
             this.position = new Vec2d(getInterface().x(), getInterface().y());
+            this.size = new Vec2d(HUDFont.getStringWidth(description), HUDFont.getFontHeight(description));
 
         } else {
             throw new RuntimeException("No annotation in " + this.name);

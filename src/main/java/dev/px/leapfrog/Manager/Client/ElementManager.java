@@ -25,46 +25,14 @@ public class ElementManager extends ArrayList<Element> implements Global {
         // Register your elements here
     }
 
-    public void register(Element element) {
-        if (element == null) {
-            throw new IllegalArgumentException("Element cannot be null.");
-        }
 
-        if (this.stream().anyMatch(e -> e.getName().equalsIgnoreCase(element.getName()))) {
-            throw new IllegalArgumentException("Element already registered: " + element.getName());
-        }
-
-        if (Leapfrog.RELEASE == Release.RELEASE) {
-            if (element.getClass().isAnnotationPresent(Development.class)) {
-                Leapfrog.LOGGER.info("Skipping development element: " + element.getName());
-                return;
-            }
-        }
-
-        this.add(element);
-        Leapfrog.LOGGER.info("Registered element: " + element.getName());
-    }
 
     @Subscribe
     public void onRender(Render2DEvent event) {
-        if (mc.currentScreen == null) {
-            MatrixStack matrices = event.getMatrixStack();
-            matrices.push();
-            for (Element element : this) {
-                if (element.isToggled()) {
-                    element.render(event.getMatrixStack(), event.getPartialTicks());
-                }
-            }
-            matrices.pop();
-        }
+
     }
 
-    public Element getElementByName(String name) {
-        return this.stream()
-                .filter(e -> e.getName().equalsIgnoreCase(name))
-                .findFirst()
-                .orElse(null);
-    }
+
 
     public <T extends Element> Element getElement(Class<T> clazz) {
         return this.stream()
@@ -79,20 +47,6 @@ public class ElementManager extends ArrayList<Element> implements Global {
             return (T) element;
         }
         return null;
-    }
-
-    public Optional<Element> getElementAt(Vec2d position) {
-        return this.stream()
-                .filter(element -> {
-                    Vec2d elementPos = element.getPosition();
-                    Vec2d elementSize = element.getSize();
-                    float scale = element.getScale();
-                    return position.getX() >= elementPos.getX() &&
-                            position.getX() <= elementPos.getX() + elementSize.getX() * scale &&
-                            position.getY() >= elementPos.getY() &&
-                            position.getY() <= elementPos.getY() + elementSize.getY() * scale;
-                })
-                .findFirst();
     }
 
     public boolean isElementToggled(Class<? extends Element> clazz) {

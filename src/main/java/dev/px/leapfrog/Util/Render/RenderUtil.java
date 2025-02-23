@@ -3,6 +3,8 @@ package dev.px.leapfrog.Util.Render;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.RoundedGradientShader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.Registries;
@@ -232,5 +234,17 @@ public class RenderUtil implements Global {
     public static void drawCircleWithOutline(MatrixStack matrices, float x, float y, float radius, float outlineThickness, Color fillColor, Color outlineColor) {
         drawCircle(matrices, x, y, radius, fillColor);
         drawCircleOutline(matrices, x, y, radius + (outlineThickness / 2), outlineThickness, outlineColor);
+    }
+
+    public static void drawTexturedRect(MatrixStack matrices, Identifier texture, float x, float y, float width, float height) {
+        RenderSystem.setShader(GameRenderer::getPositionTexProgram);
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        DrawContext context = new DrawContext(MinecraftClient.getInstance(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers());
+        context.drawTexture(texture, (int)x, (int)y, 0, 0, (int)width, (int)height, (int)width, (int)height);
+
+        RenderSystem.disableBlend();
     }
 }

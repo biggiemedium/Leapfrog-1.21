@@ -6,10 +6,7 @@ import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.BoundNumberSetting;
-import dev.px.leapfrog.Setting.Impl.ColorSetting;
-import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Release.Development;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -30,8 +27,13 @@ public class TestModule extends Module {
     private NumberSetting numberSetting = new NumberSetting("Test", this, 5, 0, 10, 0, () -> visibleSetting.getValue());
     private BoundNumberSetting boundNumber = new BoundNumberSetting("Bound Number", this, 2, 4, 0, 10, 1, () -> testSetting.getValue());
     private ColorSetting colorSetting = new ColorSetting("Color Setting", this, new Color(203, 155, 187));
+    private StringSetting stringSetting = new StringSetting("Test", this, "Test");
 
     private OtherClientPlayerEntity fakePlayer;
+
+    private enum EZPZ {
+        EZ, PZ, GZ, JZ
+    }
 
     @Subscribe
     public void onSlowdown(PlayerMotionEvent event) {

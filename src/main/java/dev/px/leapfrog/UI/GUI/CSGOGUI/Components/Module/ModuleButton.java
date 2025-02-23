@@ -32,6 +32,8 @@ public class ModuleButton extends AbstractComponent {
     private static final float BETWEEN_SLIDER_BUTTON_HEIGHT = 18f;
     private static final float COLOR_PICKER_HEIGHT = 40f;
     private static final float KEY_BUTTON_HEIGHT = 12f;
+    private static final float String_BUTTON_HEIGHT = 15f;
+    private static final float LIST_BUTTON_HEIGHT = 12f;
     private static final float SETTINGS_SPACING = 4f;
 
     private final Module module;
@@ -100,6 +102,23 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += COLOR_PICKER_HEIGHT + SETTINGS_SPACING;
+            } else if (s instanceof StringSetting) {
+                StringSettingButton button = new StringSettingButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), String_BUTTON_HEIGHT),
+                        ((StringSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += String_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if (s instanceof ListSetting<?>) {
+                ListSetting<?> listSetting = (ListSetting<?>) s;
+                ListSettingButton button = new ListSettingButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), LIST_BUTTON_HEIGHT),
+                        listSetting
+                );
+                settings.addComponent(button);
+                currentY += LIST_BUTTON_HEIGHT + SETTINGS_SPACING;
             }
         }
 
