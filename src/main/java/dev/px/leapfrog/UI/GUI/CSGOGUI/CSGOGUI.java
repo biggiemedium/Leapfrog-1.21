@@ -54,7 +54,7 @@ public class CSGOGUI extends Screen implements Global {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         this.master.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        return true;
     }
 
     @Override

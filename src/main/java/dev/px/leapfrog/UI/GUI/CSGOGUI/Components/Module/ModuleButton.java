@@ -32,8 +32,9 @@ public class ModuleButton extends AbstractComponent {
     private static final float BETWEEN_SLIDER_BUTTON_HEIGHT = 18f;
     private static final float COLOR_PICKER_HEIGHT = 40f;
     private static final float KEY_BUTTON_HEIGHT = 12f;
-    private static final float String_BUTTON_HEIGHT = 15f;
+    private static final float STRING_BUTTON_HEIGHT = 15f;
     private static final float LIST_BUTTON_HEIGHT = 12f;
+    private static final float MODE_BUTTON_HEIGHT = 12f;
     private static final float SETTINGS_SPACING = 4f;
 
     private final Module module;
@@ -61,8 +62,8 @@ public class ModuleButton extends AbstractComponent {
         settings.getComponents().clear();
         float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
 
-        for(Setting<?> s : this.module.getSettings()) {
-            if(s instanceof BooleanSetting) {
+        for (Setting<?> s : this.module.getSettings()) {
+            if (s instanceof BooleanSetting) {
                 BooleanButton button = new BooleanButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
                         new Vec2d(getSize().x - (2 * SETTINGS_PADDING), BOOLEAN_BUTTON_HEIGHT),
@@ -70,7 +71,7 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += BOOLEAN_BUTTON_HEIGHT + SETTINGS_SPACING;
-            } else if(s instanceof NumberSetting) {
+            } else if (s instanceof NumberSetting) {
                 NumberSliderButton button = new NumberSliderButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
                         new Vec2d(getSize().x - (2 * SETTINGS_PADDING), SLIDER_BUTTON_HEIGHT),
@@ -78,7 +79,7 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += SLIDER_BUTTON_HEIGHT + SETTINGS_SPACING;
-            } else if(s instanceof BindSetting) {
+            } else if (s instanceof BindSetting) {
                 KeyBindButton button = new KeyBindButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
                         new Vec2d(getSize().x - (2 * SETTINGS_PADDING), KEY_BUTTON_HEIGHT),
@@ -86,7 +87,7 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += KEY_BUTTON_HEIGHT + SETTINGS_SPACING;
-            } else if(s instanceof BoundNumberSetting) {
+            } else if (s instanceof BoundNumberSetting) {
                 BetweenNumberSliderButton button = new BetweenNumberSliderButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
                         new Vec2d(getSize().x - (2 * SETTINGS_PADDING), BETWEEN_SLIDER_BUTTON_HEIGHT),
@@ -94,7 +95,7 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += BETWEEN_SLIDER_BUTTON_HEIGHT + SETTINGS_SPACING;
-            } else if(s instanceof ColorSetting) {
+            } else if (s instanceof ColorSetting) {
                 ColorButton button = new ColorButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
                         new Vec2d(getSize().x - (2 * SETTINGS_PADDING), COLOR_PICKER_HEIGHT),
@@ -105,11 +106,11 @@ public class ModuleButton extends AbstractComponent {
             } else if (s instanceof StringSetting) {
                 StringSettingButton button = new StringSettingButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
-                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), String_BUTTON_HEIGHT),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), STRING_BUTTON_HEIGHT),
                         ((StringSetting) s)
                 );
                 settings.addComponent(button);
-                currentY += String_BUTTON_HEIGHT + SETTINGS_SPACING;
+                currentY += STRING_BUTTON_HEIGHT + SETTINGS_SPACING;
             } else if (s instanceof ListSetting<?>) {
                 ListSetting<?> listSetting = (ListSetting<?>) s;
                 ListSettingButton button = new ListSettingButton(
@@ -119,6 +120,14 @@ public class ModuleButton extends AbstractComponent {
                 );
                 settings.addComponent(button);
                 currentY += LIST_BUTTON_HEIGHT + SETTINGS_SPACING;
+            } else if (s instanceof ModeSetting) {
+                ModeButton button = new ModeButton(
+                        new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),
+                        new Vec2d(getSize().x - (2 * SETTINGS_PADDING), MODE_BUTTON_HEIGHT),
+                        ((ModeSetting) s)
+                );
+                settings.addComponent(button);
+                currentY += MODE_BUTTON_HEIGHT + SETTINGS_SPACING;
             }
         }
 
@@ -146,6 +155,32 @@ public class ModuleButton extends AbstractComponent {
 
         float currentHeight = (float) (getSize().y + (totalSettingsHeight * expandAnimation.getAnimationFactor()));
 
+        // Draw module background and outline
+        drawBackground(context, isHovered, currentHeight);
+
+        // Draw module content (name, description, toggle indicator)
+        drawModuleContent(context, isHovered);
+
+        // Draw settings if expanded
+        if (expandAnimation.getAnimationFactor() > 0) {
+            float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
+
+            for (SettingButton<?> setting : settings.getComponents()) {
+                if (isSettingVisible(setting.setting)) {
+                    setting.setPosition(new Vec2d(
+                            setting.getPosition().x,
+                            currentY
+                    ));
+                    setting.draw(context, mouseX, mouseY, delta);
+                    currentY += setting.getSize().y + SETTINGS_SPACING;
+                }
+            }
+        }
+
+        updateSettingsHeight();
+    }
+
+    private void drawBackground(DrawContext context, boolean isHovered, float currentHeight) {
         // Draw background with white outline if hovered
         RenderUtil.drawRectShader(
                 context.getMatrices(),
@@ -172,7 +207,9 @@ public class ModuleButton extends AbstractComponent {
                 255,
                 new Color(30, 30, 30)
         );
+    }
 
+    private void drawModuleContent(DrawContext context, boolean isHovered) {
         float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
         float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
 
@@ -201,27 +238,29 @@ public class ModuleButton extends AbstractComponent {
                 getPosition().y + (getSize().y - FontUtil.regular14.getFontHeight(module.getName())),
                 new Color(107, 106, 106).getRGB()
         );
-
-        if (expandAnimation.getAnimationFactor() > 0) {
-            float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
-
-            for (SettingButton<?> setting : settings.getComponents()) {
-                if (isSettingVisible(setting.setting)) {
-                    setting.setPosition(new Vec2d(
-                            setting.getPosition().x,
-                            currentY
-                    ));
-                    setting.draw(context, mouseX, mouseY, delta);
-                    currentY += setting.getSize().y + SETTINGS_SPACING;
-                }
-            }
-        }
-
-        updateSettingsHeight();
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
+        // Check for main button hover first
+        boolean mainButtonHovered = mouseX >= getPosition().x &&
+                mouseX <= getPosition().x + getSize().x &&
+                mouseY >= getPosition().y &&
+                mouseY <= getPosition().y + getSize().y;
+
+        if (mainButtonHovered) {
+            if (button == 0) {
+                module.toggle();
+                toggleAnimation.setState(module.isToggled());
+            } else if (button == 1) {
+                expanded = !expanded;
+                expandAnimation.setState(expanded);
+                handler.updateContentHeight();
+            }
+            return; // Return after handling main button click
+        }
+
+        // Then check settings if expanded
         if (expanded && expandAnimation.getAnimationFactor() > 0.1) {
             double settingsStartY = getPosition().y + getSize().y;
             double settingsEndY = settingsStartY + (totalSettingsHeight * expandAnimation.getAnimationFactor());
@@ -243,29 +282,17 @@ public class ModuleButton extends AbstractComponent {
                 }
             }
         }
-
-        boolean mainButtonHovered = mouseX >= getPosition().x &&
-                mouseX <= getPosition().x + getSize().x &&
-                mouseY >= getPosition().y &&
-                mouseY <= getPosition().y + getSize().y;
-
-        if (mainButtonHovered) {
-            if (button == 0) {
-                module.toggle();
-                toggleAnimation.setState(module.isToggled());
-            } else if (button == 1) {
-                expanded = !expanded;
-                expandAnimation.setState(expanded);
-            }
-        }
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         if (expanded) {
+            double scrollAmount = handler.getScroll().getScrollAmount();
+            double adjustedMouseY = mouseY - scrollAmount;
+
             for (SettingButton<?> setting : settings.getComponents()) {
                 if (isSettingVisible(setting.setting)) {
-                    setting.mouseReleased(mouseX, mouseY, button);
+                    setting.mouseReleased(mouseX, adjustedMouseY, button);
                 }
             }
         }
@@ -318,7 +345,11 @@ public class ModuleButton extends AbstractComponent {
     }
 
     public float getCurrentHeight() {
-        return (float) (getSize().y + (totalSettingsHeight * expandAnimation.getAnimationFactor()));
+        if (!expanded) {
+            return (float) getSize().y;
+        } else {
+            return (float) (getSize().y + (totalSettingsHeight * expandAnimation.getAnimationFactor()));
+        }
     }
 
     public Module getModule() {

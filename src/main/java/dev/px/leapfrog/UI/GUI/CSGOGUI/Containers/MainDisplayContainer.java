@@ -135,7 +135,7 @@ public class MainDisplayContainer extends Container implements IComponent, IKey 
     @Override
     public void onPress(int keyCode, int scanCode, int modifiers) {
         if(currentHandler != null) {
-        currentHandler.onPress(keyCode, scanCode, modifiers);
+            currentHandler.onPress(keyCode, scanCode, modifiers);
         }
     }
 }

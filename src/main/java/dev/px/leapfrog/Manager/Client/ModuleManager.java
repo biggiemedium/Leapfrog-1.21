@@ -8,6 +8,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.TestModule;
 import dev.px.leapfrog.Module.Impl.Combat.TriggerBot;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
+import dev.px.leapfrog.Module.Impl.Movement.Jesus;
 import dev.px.leapfrog.Module.Impl.Movement.NoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.Sprint;
 import dev.px.leapfrog.Module.api.Type;
@@ -23,6 +24,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new TriggerBot());
         register(new Velocity());
 
+        register(new Jesus());
         register(new NoSlow());
         register(new Sprint());
 

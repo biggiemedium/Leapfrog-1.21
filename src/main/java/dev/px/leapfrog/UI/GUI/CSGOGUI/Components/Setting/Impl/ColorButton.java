@@ -33,6 +33,21 @@ public class ColorButton extends SettingButton<Color> {
 
     @Override
     public void draw(DrawContext context, double mouseX, double mouseY, float delta) {
+
+        boolean isHovered = isHovered2(mouseX, mouseY);
+        if (isHovered) {
+            RenderUtil.drawRectShader(
+                    context.getMatrices(),
+                    (float) getPosition().x - 1f,
+                    (float) getPosition().y - 1f,
+                    (float) getSize().x + 2f,
+                    settingHeight + 2f,
+                    CORNER_RADIUS,
+                    255,
+                    Color.WHITE
+            );
+        }
+
         // Background
         RenderUtil.drawRectShader(
                 context.getMatrices(),
@@ -124,7 +139,7 @@ public class ColorButton extends SettingButton<Color> {
                     1,
                     0,
                     255,
-                    new Color(255, 255, 255, (int)(alpha * 255))
+                    new Color(200, 200, 200, (int)(alpha * 255))
             );
         }
 
@@ -250,5 +265,12 @@ public class ColorButton extends SettingButton<Color> {
     public void mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
         draggingAlpha = false;
+    }
+
+    private boolean isHovered2(double mouseX, double mouseY) {
+        return mouseX >= getPosition().x &&
+                mouseX <= getPosition().x + getSize().x &&
+                mouseY >= getPosition().y &&
+                mouseY <= getPosition().y + settingHeight;
     }
 }

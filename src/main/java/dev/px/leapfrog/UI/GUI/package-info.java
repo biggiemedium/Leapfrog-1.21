@@ -1,6 +1,13 @@
 package dev.px.leapfrog.UI.GUI;
 
 /**
+ *
+ * TODO:
+ * - Fix scissoring when closing module button
+ * - Add Friends container
+ * - Fix HUD
+ *
+ *
  * This package contains all the custom GUI components and layouts that I have developed for my project.
  *
  * The container structure used in this package is experimental and represents an early-stage design. It is an innovative approach

@@ -13,13 +13,16 @@ public class Scroll {
         this.targetScroll = 0;
         this.maxScroll = 0;
         this.minScroll = 0;
-        this.scrollSpeed = 0.3;
+        this.scrollSpeed = 0.5; // Increased from 0.3 for more responsive scrolling
     }
 
     public void onScroll(double amount, double multiplier) {
+        // Add small delta to prevent floating point issues
+        double delta = 0.001;
+
         this.targetScroll = Math.max(
-                Math.min(targetScroll + (amount * multiplier), maxScroll),
-                minScroll
+                Math.min(targetScroll + (amount * multiplier), maxScroll + delta),
+                minScroll - delta
         );
     }
 

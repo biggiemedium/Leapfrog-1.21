@@ -1,3 +1,4 @@
+
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl;
 
 import dev.px.leapfrog.Leapfrog;
@@ -10,6 +11,7 @@ import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
 
 import java.util.LinkedList;
@@ -25,7 +27,7 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
     private final Type moduleType;
     private final LinkedList<AbstractComponent> modules;
-    private final Scroll scroll;
+    public final Scroll scroll;
     private Module selectedModule;
     private double contentHeight;
     private Animation transitionAnimation;
@@ -58,11 +60,11 @@ public class ModuleDisplayHandler extends DisplayHandler {
         updateContentHeight();
     }
 
-    private void updateContentHeight() {
+    public void updateContentHeight() {
         double currentY = getPosition().y + START_Y_OFFSET;
         double totalHeight = 0;
 
-        // First pass: Calculate total height including expanded states
+        // Calculate total height including expanded states and their settings
         for (AbstractComponent component : modules) {
             if (component instanceof ModuleButton moduleButton) {
                 moduleButton.setPosition(new Vec2d(
@@ -70,8 +72,10 @@ public class ModuleDisplayHandler extends DisplayHandler {
                         currentY
                 ));
 
-                // Get the full height including expanded state
+                // Get the full height including expanded state and settings
                 double buttonTotalHeight = moduleButton.getCurrentHeight() + MODULE_SPACING;
+
+                // Add the current module's height to the total
                 currentY += buttonTotalHeight;
                 totalHeight += buttonTotalHeight;
             }
@@ -80,10 +84,12 @@ public class ModuleDisplayHandler extends DisplayHandler {
         contentHeight = totalHeight;
 
         // Calculate maximum scroll based on total content height
+        // Add EXTRA_SCROLL_PADDING to ensure we can scroll to see the last item fully
         double maxScroll = Math.min(0, -(contentHeight - getSize().y));
 
         // Update scroll bounds
-        scroll.setMaxScroll(maxScroll);
+        scroll.setMaxScroll(0);
+        scroll.setMinScroll(maxScroll);
 
         // Ensure scroll amount stays within bounds
         if (scroll.getScrollAmount() < maxScroll) {
@@ -91,70 +97,86 @@ public class ModuleDisplayHandler extends DisplayHandler {
         }
     }
 
+
     @Override
     public void render(DrawContext context, float mouseX, float mouseY, float delta) {
-        // Update content height before rendering to account for any changes in expanded states
+        scroll.updateScroll();
         updateContentHeight();
 
+        // Begin scissor for the main container
         context.getMatrices().push();
-        context.getMatrices().translate(0, scroll.getScrollAmount(), 0);
+        RenderUtil.beginScissor(
+                getPosition().x,
+                getPosition().y,
+                getPosition().x + getSize().x,
+                getPosition().y + getSize().y
+        );
 
-        double viewportTop = -scroll.getScrollAmount();
-        double viewportBottom = viewportTop + getSize().y + EXTRA_SCROLL_PADDING;
+        // Remove the context.getMatrices().translate() and instead adjust each module's position directly
+        double scrollAmount = scroll.getScrollAmount();
 
         for (AbstractComponent component : modules) {
             if (component instanceof ModuleButton moduleButton) {
-                double moduleTop = moduleButton.getPosition().y;
-                double moduleBottom = moduleTop + moduleButton.getCurrentHeight();
+                // Temporarily adjust the button's position for rendering
+                Vec2d originalPos = moduleButton.getPosition();
+                moduleButton.setPosition(new Vec2d(
+                        originalPos.x,
+                        originalPos.y + scrollAmount
+                ));
 
-                // Only render if module is within the viewport
-                if (moduleBottom >= viewportTop - EXTRA_SCROLL_PADDING &&
-                        moduleTop <= viewportBottom + EXTRA_SCROLL_PADDING) {
-                    moduleButton.draw(context, mouseX, mouseY - scroll.getScrollAmount(), delta);
-                }
+                moduleButton.draw(context, mouseX, mouseY, delta);
+
+                // Restore the original position
+                moduleButton.setPosition(originalPos);
             }
         }
 
+        RenderUtil.endScissor();
         context.getMatrices().pop();
     }
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (isMouseOver(mouseX, mouseY)) {
-            // Calculate new scroll amount with increased sensitivity
-            double scrollAmount = -verticalAmount * SCROLL_SPEED;
-            double newScrollAmount = scroll.getScrollAmount() + scrollAmount;
-
-            // Get the current max scroll value
-            double maxScroll = Math.min(0, -(contentHeight - getSize().y));
-
-            // Clamp scroll amount between max scroll and 0
-            newScrollAmount = Math.max(maxScroll, Math.min(0, newScrollAmount));
-
-            scroll.setScrollAmount(newScrollAmount);
-
+            double multiplier = SCROLL_SPEED * (contentHeight / getSize().y);
+            scroll.onScroll(verticalAmount, multiplier);
             updateContentHeight();
         }
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        double adjustedY = mouseY - scroll.getScrollAmount();
+        double scrollAmount = scroll.getScrollAmount();
 
-        for (AbstractComponent component : modules) {
+        for (int i = modules.size() - 1; i >= 0; i--) {
+            AbstractComponent component = modules.get(i);
             if (component instanceof ModuleButton moduleButton) {
-                double moduleTop = moduleButton.getPosition().y;
+                // Use the actual rendered position for hit detection
+                Vec2d renderedPos = new Vec2d(
+                        moduleButton.getPosition().x,
+                        moduleButton.getPosition().y + scrollAmount
+                );
+
+                double moduleTop = renderedPos.y;
                 double moduleBottom = moduleTop + moduleButton.getCurrentHeight();
 
-                if (mouseX >= moduleButton.getPosition().x &&
-                        mouseX <= moduleButton.getPosition().x + moduleButton.getSize().x &&
-                        adjustedY >= moduleTop &&
-                        adjustedY <= moduleBottom) {
+                if (mouseX >= renderedPos.x &&
+                        mouseX <= renderedPos.x + moduleButton.getSize().x &&
+                        mouseY >= moduleTop &&
+                        mouseY <= moduleBottom) {
 
-                    moduleButton.mouseClicked(mouseX, adjustedY, button);
-                    // Update height immediately after click to account for expansion
+                    // Temporarily set the button's position for click handling
+                    Vec2d originalPos = moduleButton.getPosition();
+                    moduleButton.setPosition(renderedPos);
+
+                    // Handle the click
+                    moduleButton.mouseClicked(mouseX, mouseY, button);
+
+                    // Restore original position
+                    moduleButton.setPosition(originalPos);
+
                     updateContentHeight();
-                    break;
+                    return; // Return after handling the click to prevent clicking through to other modules
                 }
             }
         }
@@ -162,12 +184,26 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        double adjustedY = mouseY - scroll.getScrollAmount();
+        double scrollAmount = scroll.getScrollAmount();
 
         for (AbstractComponent component : modules) {
-            component.mouseReleased(mouseX, adjustedY, button);
+            if (component instanceof ModuleButton moduleButton) {
+                // Use the actual rendered position
+                Vec2d renderedPos = new Vec2d(
+                        moduleButton.getPosition().x,
+                        moduleButton.getPosition().y + scrollAmount
+                );
+
+                // Temporarily set the button's position for release handling
+                Vec2d originalPos = moduleButton.getPosition();
+                moduleButton.setPosition(renderedPos);
+
+                moduleButton.mouseReleased(mouseX, mouseY, button);
+
+                // Restore original position
+                moduleButton.setPosition(originalPos);
+            }
         }
-        // Update height after release to account for any changes
         updateContentHeight();
     }
 
@@ -216,5 +252,9 @@ public class ModuleDisplayHandler extends DisplayHandler {
 
     public Type getModuleType() {
         return moduleType;
+    }
+
+    public Scroll getScroll() {
+        return scroll;
     }
 }

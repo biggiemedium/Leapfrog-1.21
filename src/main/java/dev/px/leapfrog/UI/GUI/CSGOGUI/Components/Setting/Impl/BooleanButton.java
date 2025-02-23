@@ -33,12 +33,15 @@ public class BooleanButton extends SettingButton<Boolean> {
         boolean isEnabled = setting.getValue();
         toggleAnimation.setState(isEnabled);
 
+        // Calculate actual Y position
+        float actualY = (float) getPosition().y;
+
         // Draw hover effect
         if (isHovered) {
             RenderUtil.drawRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
-                    (float) getPosition().y - 1f,
+                    actualY - 1f,
                     (float) getSize().x + 2f,
                     (float) getSize().y + 2f,
                     CORNER_RADIUS,
@@ -51,7 +54,7 @@ public class BooleanButton extends SettingButton<Boolean> {
         RenderUtil.drawRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
-                (float) getPosition().y,
+                actualY,
                 (float) getSize().x,
                 (float) getSize().y,
                 CORNER_RADIUS,
@@ -94,13 +97,7 @@ public class BooleanButton extends SettingButton<Boolean> {
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && isHovered2(mouseX, mouseY)) {
             setting.setValue(!setting.getValue());
-            LOGGER.info("Boolean setting toggled to: " + setting.getValue().toString());
         }
-
-        if (button == 0) {
-            LOGGER.info("BUTTON 0 PRESSED");
-        }
-
     }
 
     @Override

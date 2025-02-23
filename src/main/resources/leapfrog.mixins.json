@@ -22,7 +22,9 @@
 		"Accessor.IMixinNativeImage",
 		"Accessor.IMixinMinecraftClient",
 		"Accessor.IMixinPlayerClient",
-		"World.MixinClientWorld"
+		"Accessor.IMixinPlayerMoveC2SPacket",
+		"World.MixinClientWorld",
+		"Block.MixinBlockCollisionSpliterator"
 
 	],
 	"injectors": {

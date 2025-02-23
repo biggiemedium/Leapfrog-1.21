@@ -1,10 +1,16 @@
 package dev.px.leapfrog.Util.Entity;
 
 import dev.px.leapfrog.Util.Global;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FluidBlock;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.SwordItem;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
 
 public class PlayerUtil implements Global {
 
@@ -24,5 +30,27 @@ public class PlayerUtil implements Global {
         }
         return false;
     }
+
+    public static boolean onLiquid() {
+        boolean onLiquid = false;
+        Box playerBB = mc.player.getBoundingBox();
+        int y = (int) playerBB.offset(0.0, -0.01, 0.0).minY;
+
+        for (int x = MathHelper.floor(playerBB.minX); x < MathHelper.floor(playerBB.maxX) + 1; ++x) {
+            for (int z = MathHelper.floor(playerBB.minZ); z < MathHelper.floor(playerBB.maxZ) + 1; ++z) {
+                BlockPos pos = new BlockPos(x, y, z);
+                Block block = mc.world.getBlockState(pos).getBlock();
+
+                if (block != Blocks.AIR) {
+                    if (!(block instanceof FluidBlock)) {
+                        return false;
+                    }
+                    onLiquid = true;
+                }
+            }
+        }
+        return onLiquid;
+    }
+
 
 }
