@@ -5,7 +5,6 @@ import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
-import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -17,23 +16,38 @@ public class ListSettingButton<T> extends SettingButton<T> {
 
     private static final float CORNER_RADIUS = 4f;
     private static final float TEXT_PADDING = 5f;
-    private static final float LIST_BOX_WIDTH = 120f;
+    private static final float LIST_BOX_WIDTH = 60f;
     private static final float LIST_BOX_HEIGHT = 12f;
     private static final float LIST_BOX_PADDING = 5f;
-    private static final float DROPDOWN_ITEM_HEIGHT = 14f;
-    private static final float DROPDOWN_PADDING = 1f;
 
     private final ListSetting<T> setting;
     private final Animation hoverAnimation;
-    private final Animation expandAnimation;
-    private boolean expanded;
 
     public ListSettingButton(Vec2d position, Vec2d size, ListSetting<T> setting) {
         super(position, size, setting);
         this.setting = setting;
         this.hoverAnimation = new Animation(200f, false, Easing.LINEAR);
-        this.expandAnimation = new Animation(200f, false, Easing.CUBIC_OUT);
-        this.expanded = false;
+    }
+
+    private String getDisplayValue(T value) {
+        if (value == null) return "None";
+
+        // Handle different types of values
+        try {
+            // Try to access getName() method if it exists
+            java.lang.reflect.Method getNameMethod = value.getClass().getMethod("getName");
+            if (getNameMethod != null) {
+                return (String) getNameMethod.invoke(value);
+            }
+        } catch (Exception ignored) {}
+
+        // If getName() doesn't exist, use toString() but clean it up
+        String str = value.toString();
+        // If it contains a dot (package name), get the last part
+        if (str.contains(".")) {
+            str = str.substring(str.lastIndexOf('.') + 1);
+        }
+        return str;
     }
 
     @Override
@@ -43,17 +57,16 @@ public class ListSettingButton<T> extends SettingButton<T> {
         }
 
         boolean isHovered = isHovered2(mouseX, mouseY);
-        hoverAnimation.setState(isHovered || expanded);
-        expandAnimation.setState(expanded);
+        hoverAnimation.setState(isHovered);
 
         // Draw hover effect
-        if (isHovered || expanded) {
+        if (isHovered) {
             RenderUtil.drawRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
                     (float) getSize().x + 2f,
-                    (float) (getSize().y + (getTotalDropdownHeight() * expandAnimation.getAnimationFactor())) + 2f,
+                    (float) getSize().y + 2f,
                     CORNER_RADIUS,
                     255,
                     Color.WHITE
@@ -95,12 +108,13 @@ public class ListSettingButton<T> extends SettingButton<T> {
                 settingName,
                 (float) getPosition().x + TEXT_PADDING,
                 (float) getPosition().y + (getSize().y / 2) - (FontUtil.regular_bold16.getFontHeight(settingName) / 2),
-                new Color(255, 255, 255).getRGB()
+                Color.WHITE.getRGB()
         );
 
-        // Draw current value
-        String currentValue = setting.getValue() != null ? setting.getValue().toString() : "None";
-        float valueX = listBoxX + TEXT_PADDING;
+        // Draw current value with < > indicators
+        String currentValue = "< " + getDisplayValue(setting.getValue()) + " >";
+        float valueWidth = FontUtil.regular12.getStringWidth(currentValue);
+        float valueX = listBoxX + (LIST_BOX_WIDTH - valueWidth) / 2;
         float valueY = listBoxY + (LIST_BOX_HEIGHT - FontUtil.regular12.getFontHeight(currentValue)) / 2;
 
         FontUtil.regular12.drawString(
@@ -110,48 +124,6 @@ public class ListSettingButton<T> extends SettingButton<T> {
                 valueY,
                 new Color(200, 200, 200).getRGB()
         );
-
-        // Draw dropdown if expanded
-        if (expandAnimation.getAnimationFactor() > 0) {
-            float dropdownStartY = (float) (getPosition().y + getSize().y);
-            float currentDropdownY = dropdownStartY;
-
-            List<T> modes = setting.getModes();
-            for (int i = 0; i < modes.size(); i++) {
-                T mode = modes.get(i);
-                float dropdownHeight = DROPDOWN_ITEM_HEIGHT * (float) expandAnimation.getAnimationFactor();
-
-                boolean itemHovered = isDropdownItemHovered(mouseX, mouseY, currentDropdownY, dropdownHeight);
-
-                // Draw dropdown item background
-                RenderUtil.drawRectShader(
-                        context.getMatrices(),
-                        (float) getPosition().x,
-                        currentDropdownY,
-                        (float) getSize().x,
-                        dropdownHeight,
-                        i == modes.size() - 1 ? CORNER_RADIUS : 0,
-                        255,
-                        itemHovered ? new Color(40, 40, 40) : new Color(30, 30, 30)
-                );
-
-                // Draw mode name
-                if (expandAnimation.getAnimationFactor() > 0.5f) {
-                    String modeName = mode.toString();
-                    FontUtil.regular12.drawString(
-                            context.getMatrices(),
-                            modeName,
-                            (float) getPosition().x + TEXT_PADDING,
-                            currentDropdownY + (dropdownHeight - FontUtil.regular12.getFontHeight(modeName)) / 2,
-                            mode.equals(setting.getValue()) ?
-                                    ColorUtil.getClientColorInterpolation()[0].getRGB() :
-                                    new Color(200, 200, 200).getRGB()
-                    );
-                }
-
-                currentDropdownY += dropdownHeight + DROPDOWN_PADDING;
-            }
-        }
     }
 
     @Override
@@ -160,27 +132,24 @@ public class ListSettingButton<T> extends SettingButton<T> {
             return;
         }
 
-        if (button == 0) {
-            if (isMainButtonHovered(mouseX, mouseY)) {
-                expanded = !expanded;
-                expandAnimation.setState(expanded);
-            } else if (expanded) {
-                float dropdownStartY = (float) (getPosition().y + getSize().y);
-                float currentDropdownY = dropdownStartY;
+        float listBoxX = (float) (getPosition().x + getSize().x - LIST_BOX_WIDTH - LIST_BOX_PADDING);
+        float listBoxY = (float) (getPosition().y + (getSize().y - LIST_BOX_HEIGHT) / 2);
 
-                List<T> modes = setting.getModes();
-                for (T mode : modes) {
-                    float dropdownHeight = DROPDOWN_ITEM_HEIGHT * (float) expandAnimation.getAnimationFactor();
+        // Check if clicked on the list box
+        if (mouseX >= listBoxX &&
+                mouseX <= listBoxX + LIST_BOX_WIDTH &&
+                mouseY >= listBoxY &&
+                mouseY <= listBoxY + LIST_BOX_HEIGHT) {
 
-                    if (isDropdownItemHovered(mouseX, mouseY, currentDropdownY, dropdownHeight)) {
-                        setting.setValue(mode);
-                        expanded = false;
-                        expandAnimation.setState(false);
-                        break;
-                    }
+            List<T> modes = setting.getModes();
+            int currentIndex = modes.indexOf(setting.getValue());
 
-                    currentDropdownY += dropdownHeight + DROPDOWN_PADDING;
-                }
+            if (button == 0) { // Left click - next mode
+                int nextIndex = (currentIndex + 1) % modes.size();
+                setting.setValue(modes.get(nextIndex));
+            } else if (button == 1) { // Right click - previous mode
+                int prevIndex = (currentIndex - 1 + modes.size()) % modes.size();
+                setting.setValue(modes.get(prevIndex));
             }
         }
     }
@@ -190,38 +159,10 @@ public class ListSettingButton<T> extends SettingButton<T> {
         // Not needed for list button
     }
 
-    private boolean isMainButtonHovered(double mouseX, double mouseY) {
-        return mouseX >= getPosition().x &&
-                mouseX <= getPosition().x + getSize().x &&
-                mouseY >= getPosition().y &&
-                mouseY <= getPosition().y + getSize().y;
-    }
-
-    private boolean isDropdownItemHovered(double mouseX, double mouseY, double itemY, double itemHeight) {
-        return mouseX >= getPosition().x &&
-                mouseX <= getPosition().x + getSize().x &&
-                mouseY >= itemY &&
-                mouseY <= itemY + itemHeight;
-    }
-
     private boolean isHovered2(double mouseX, double mouseY) {
         return mouseX >= getPosition().x &&
                 mouseX <= getPosition().x + getSize().x &&
                 mouseY >= getPosition().y &&
-                mouseY <= getPosition().y + getSize().y + (getTotalDropdownHeight() * expandAnimation.getAnimationFactor());
-    }
-
-    private float getTotalDropdownHeight() {
-        return (DROPDOWN_ITEM_HEIGHT * setting.getModes().size()) +
-                (DROPDOWN_PADDING * (setting.getModes().size() - 1));
-    }
-
-    public boolean isExpanded() {
-        return expanded;
-    }
-
-    public void setExpanded(boolean expanded) {
-        this.expanded = expanded;
-        this.expandAnimation.setState(expanded);
+                mouseY <= getPosition().y + getSize().y;
     }
 }

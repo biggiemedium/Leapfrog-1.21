@@ -1,6 +1,11 @@
 package dev.px.leapfrog.UI.Hud;
 
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
+import dev.px.leapfrog.UI.Hud.API.Element;
+import dev.px.leapfrog.UI.Hud.API.LayoutHandler;
+import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -9,11 +14,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * @author PX
- * @created 2025-02-21
- */
-public class HUDScreen extends Screen {
+public class HUDScreen extends Screen implements Global {
 
     private static final int BUTTON_WIDTH = 40;
     private static final int BUTTON_HEIGHT = 20;
@@ -23,9 +24,13 @@ public class HUDScreen extends Screen {
     private static final int SNAP_LINE_COLOR = 0x4FFFFFFF; // Semi-transparent white
     private int buttonX;
     private int buttonY;
+    private boolean isDragging = false;
+    private Element draggedElement = null;
+    private final LayoutHandler layoutHandler;
 
     public HUDScreen() {
-        super(Text.literal("HUD"));
+        super(Text.literal("HUD Editor"));
+        this.layoutHandler = new LayoutHandler();
     }
 
     @Override
@@ -43,6 +48,7 @@ public class HUDScreen extends Screen {
         // Draw center snap lines
         drawCenterLines(matrices);
 
+        // Draw GUI button
         RenderUtil.drawRectShaderClientColor(
                 matrices,
                 buttonX,
@@ -53,26 +59,85 @@ public class HUDScreen extends Screen {
                 255 * BUTTON_ALPHA
         );
 
+        // GUI button text
         String text = "GUI";
         float textWidth = FontUtil.regular_bold24.getStringWidth(text);
         float textHeight = FontUtil.regular_bold24.getFontHeight(text);
-
         float textX = buttonX + (BUTTON_WIDTH - textWidth) / 2;
         float textY = buttonY + (BUTTON_HEIGHT - textHeight) / 2;
+        FontUtil.regular_bold24.drawString(matrices, text, Math.round(textX), Math.round(textY), -1);
 
-        FontUtil.regular_bold24.drawString(
-                context.getMatrices(),
-                text,
-                Math.round(textX),
-                Math.round(textY),
-                -1
-        );
+        // Render non-dragged elements
+        for (Element element : Leapfrog.ELEMENT) {
+            if (element.isToggled() && element != draggedElement) {
+                element.renderWithScale(matrices, mouseX, mouseY, delta);
+            }
+        }
+
+        // Handle and render dragged element
+        if (isDragging && draggedElement != null) {
+            Vec2d snappedPos = layoutHandler.handleSnapping(draggedElement, Leapfrog.ELEMENT, mouseX, mouseY);
+            draggedElement.setPosition(snappedPos);
+            draggedElement.renderWithScale(matrices, mouseX, mouseY, delta);
+
+            // Render snap lines
+            layoutHandler.renderSnapLines(matrices);
+        }
 
         matrices.pop();
     }
 
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (isMouseOverButton(mouseX, mouseY)) {
+            if (this.client != null) {
+                this.client.setScreen(new CSGOGUI());
+            }
+            return true;
+        }
+
+        // Check elements in reverse order (top to bottom)
+        for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
+            Element element = Leapfrog.ELEMENT.get(i);
+            if (element.isToggled() && element.isHovered(mouseX, mouseY)) {
+                if (button == 0) { // Left click
+                    isDragging = true;
+                    draggedElement = element;
+                    element.getDrag().dragging = true;
+                    element.getDrag().setDragPositions(new Vec2d(
+                            mouseX - element.getPosition().x,
+                            mouseY - element.getPosition().y
+                    ));
+                    return true;
+                } else if (button == 1) { // Right click
+                    element.toggle();
+                    return true;
+                }
+            }
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (isDragging && draggedElement != null && button == 0) {
+            draggedElement.getDrag().dragging = false;
+            isDragging = false;
+            draggedElement = null;
+            layoutHandler.reset(); // Reset the layout handler
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        // Not needed as we handle dragging in render
+        super.mouseMoved(mouseX, mouseY);
+    }
+
     private void drawCenterLines(MatrixStack matrices) {
-        // Draw horizontal center line
         RenderUtil.drawLine(
                 matrices,
                 0,
@@ -95,19 +160,17 @@ public class HUDScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isMouseOverButton(mouseX, mouseY)) {
-            if (this.client != null) {
-                this.client.setScreen(new CSGOGUI());
-            }
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (isDragging && draggedElement != null) {
+            draggedElement.update(mouseX, mouseY);
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if(keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (this.client != null) {
                 this.client.setScreen(new CSGOGUI());
             }
@@ -119,6 +182,18 @@ public class HUDScreen extends Screen {
     private boolean isMouseOverButton(double mouseX, double mouseY) {
         return mouseX >= buttonX && mouseX <= buttonX + BUTTON_WIDTH &&
                 mouseY >= buttonY && mouseY <= buttonY + BUTTON_HEIGHT;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        // Check elements in reverse order (top to bottom)
+        for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
+            Element element = Leapfrog.ELEMENT.get(i);
+            if (element.isToggled()) {
+                element.handleScroll(verticalAmount);
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override

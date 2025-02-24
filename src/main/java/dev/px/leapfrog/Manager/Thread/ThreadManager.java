@@ -10,7 +10,7 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 /**
- * @author biggiemedium
+ * @author PX
  * @created 2025-02-21
  */
 public class ThreadManager {

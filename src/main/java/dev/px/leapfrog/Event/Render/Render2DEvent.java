@@ -2,41 +2,32 @@ package dev.px.leapfrog.Event.Render;
 
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 
 public class Render2DEvent extends Event {
 
-    private final MatrixStack matrixStack;
-    private final float partialTicks;
-    private final int screenWidth;
-    private final int screenHeight;
-    private final Vec2d mousePosition;
+    private DrawContext context;
+    private float delta;
 
-    public Render2DEvent(MatrixStack matrixStack, float partialTicks, int width, int height, Vec2d mousePosition) {
-        this.matrixStack = matrixStack;
-        this.partialTicks = partialTicks;
-        this.screenWidth = width;
-        this.screenHeight = height;
-        this.mousePosition = mousePosition;
+    public Render2DEvent(DrawContext context, float partialTicks) {
+        this.context = context;
+        this.delta = partialTicks;
     }
 
-    public MatrixStack getMatrixStack() {
-        return matrixStack;
+    public DrawContext getContext() {
+        return context;
     }
 
-    public float getPartialTicks() {
-        return partialTicks;
+    public void setContext(DrawContext context) {
+        this.context = context;
     }
 
-    public int getScreenWidth() {
-        return screenWidth;
+    public float getDelta() {
+        return delta;
     }
 
-    public int getScreenHeight() {
-        return screenHeight;
-    }
-
-    public Vec2d getMousePosition() {
-        return mousePosition;
+    public void setDelta(float delta) {
+        this.delta = delta;
     }
 }

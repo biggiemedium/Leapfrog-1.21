@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author Hazsi, modified by biggiemedium
+ * @author Hazsi, modified by PX
  * @created 2025-02-22 19:05:23
  */
 public class ModeSetting extends ListSetting<Mode<?>> {

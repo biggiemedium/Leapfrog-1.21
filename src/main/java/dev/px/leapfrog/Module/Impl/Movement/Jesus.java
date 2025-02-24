@@ -15,7 +15,8 @@ public class Jesus extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new NCPJesus("NCP", this))
-            .add(new KharuJesus("Kharu", this));
+            .add(new KharuJesus("Kharu", this))
+            .setDefault("NCP");
 
 
 }

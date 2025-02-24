@@ -13,6 +13,7 @@
 		"GUI.Chat.MixinChatHUD",
 		"Render.MixinGameRenderer",
 		"Render.MixinParticleRenderer",
+		"Render.MixinInGameHud",
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",
 		"Network.MixinPlayerListEntry",

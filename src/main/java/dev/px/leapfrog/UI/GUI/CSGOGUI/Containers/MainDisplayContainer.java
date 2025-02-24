@@ -4,6 +4,7 @@ package dev.px.leapfrog.UI.GUI.CSGOGUI.Containers;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.Container;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.DisplayHandler;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ElementDisplayHandler;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ThemeDisplayHandler;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
@@ -35,12 +36,12 @@ public class MainDisplayContainer extends Container implements IComponent, IKey 
     public void initHandlers() {
         if (initialized) return;
 
-        // Initialize module handlers
         for (Type type : Type.values()) {
             DisplayHandler handler = new ModuleDisplayHandler(getPosition(), getSize(), type);
             displayHandlers.put(type.name(), handler);
         }
 
+        displayHandlers.put("HUD", new ElementDisplayHandler(getPosition(), getSize()));
         displayHandlers.put("Theme", new ThemeDisplayHandler(getPosition(), getSize()));
 
         updateCurrentHandler();

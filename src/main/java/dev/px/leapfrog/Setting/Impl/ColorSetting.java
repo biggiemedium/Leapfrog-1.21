@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author biggiemedium
+ * @author PX
  * @created 2025-02-22
  */
 public class ColorSetting extends Setting<Color> {

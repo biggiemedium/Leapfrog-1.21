@@ -4,10 +4,11 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog.UI.Hud.API.LayoutHandler;
-import dev.px.leapfrog.UI.Hud.Impl.TestElement;
+import dev.px.leapfrog.UI.Hud.HUDScreen;
+import dev.px.leapfrog.UI.Hud.Impl.DateTimeElement;
+import dev.px.leapfrog.UI.Hud.Impl.FPSElement;
+import dev.px.leapfrog.UI.Hud.Impl.ServerElement;
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
 
@@ -20,13 +21,11 @@ import java.util.Collection;
  */
 public class ElementManager extends ArrayList<Element> implements Global {
 
-    private final LayoutHandler layoutHandler;
-
     public ElementManager() {
-        this.layoutHandler = new LayoutHandler();
-
-        register(new TestElement());
-
+        Leapfrog.EVENT_BUS.register(this);
+        register(new DateTimeElement());
+        register(new FPSElement());
+        register(new ServerElement());
     }
 
     public void register(Element element) {
@@ -46,40 +45,25 @@ public class ElementManager extends ArrayList<Element> implements Global {
         }
 
         this.add(element);
-        layoutHandler.addElement(element);
         Leapfrog.LOGGER.info("Registered element: " + element.getName());
     }
 
     @Subscribe
     public void onRender(Render2DEvent event) {
-        Vec2d mousePos = event.getMousePosition();
-        for (Element element : this) {
-            if (element.isToggled()) {
-                element.render(event.getMatrixStack(), mousePos.x, mousePos.y, event.getPartialTicks());
-                element.updatePosition(mousePos.x, mousePos.y);
-            }
-        }
-    }
+        if (mc.player == null || mc.world == null) return;
+        if (mc.gameRenderer == null) return;
+        if (mc.getDebugHud().shouldShowDebugHud()) return;
+        if(mc.currentScreen instanceof HUDScreen) return;
 
-    public void mouseClicked(double mouseX, double mouseY, int button) {
-        for (int i = size() - 1; i >= 0; i--) {
-            Element element = get(i);
-            if (element.isToggled() && element.isHovered(mouseX, mouseY)) {
-                element.mouseClicked(mouseX, mouseY, button);
-                if (element.isDragging()) {
-                    remove(i);
-                    add(element);
-                }
-                break;
-            }
-        }
-    }
-
-    public void mouseReleased(double mouseX, double mouseY, int button) {
         for (Element element : this) {
-            if (element.isToggled()) {
-                element.mouseReleased(mouseX, mouseY, button);
-            }
+            if (!element.isToggled()) continue;
+
+            element.renderWithScale(
+                    event.getContext().getMatrices(),
+                    mc.mouse.getX(),
+                    mc.mouse.getY(),
+                    event.getDelta()
+            );
         }
     }
 
@@ -110,7 +94,4 @@ public class ElementManager extends ArrayList<Element> implements Global {
         return this;
     }
 
-    public LayoutHandler getLayoutHandler() {
-        return layoutHandler;
-    }
 }

@@ -14,7 +14,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * @author biggiemedium
+ * @author PX
  */
 public class Module extends SettingHolder implements Comparable<Module>, Feature {
 

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * @author Hazsi, modified by biggiemedium
+ * @author Hazsi, modified by PX
  * @created 2025-02-22 19:06:47
  */
 public class BooleanSetting extends Setting<Boolean> {

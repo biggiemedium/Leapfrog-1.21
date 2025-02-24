@@ -95,7 +95,8 @@ public class DiscordManager implements Global {
                 "No new bypasses since 2019!",
                 "Its a \"Utility\" mod",
                 "Suck at the game? Install Leapfrog!",
-                "Small step for man. Big LEAP for clients"
+                "Small step for man. Big LEAP for clients",
+                "Biggest skid of 2025!"
         };
     }
 

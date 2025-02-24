@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * @author biggiemedium
+ * @author PX
  * @created 2025-02-22
  */
 public abstract class SettingHolder implements Global {

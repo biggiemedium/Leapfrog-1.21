@@ -32,12 +32,10 @@ public class TestModule extends Module {
     private StringSetting stringSetting = new StringSetting("Test", this, "Test");
     private ModeSetting modeSetting = new ModeSetting("Mode", this)
             .add(new BABABABA("TST", this))
-            .add(new STOOOPID("STOOPID", this));
-    private OtherClientPlayerEntity fakePlayer;
+            .add(new STOOOPID("STOOPID", this))
+            .setDefault("TST");
 
-    private enum EZPZ {
-        EZ, PZ, GZ, JZ
-    }
+    private OtherClientPlayerEntity fakePlayer;
 
     @Subscribe
     public void onSlowdown(PlayerMotionEvent event) {

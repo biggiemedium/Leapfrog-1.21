@@ -1,5 +1,6 @@
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl;
 
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.BindSetting;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.Util.ADT.Bind;
@@ -159,12 +160,13 @@ public class KeyBindButton extends SettingButton<Bind> {
     }
 
     public void keyPressed(int keyCode) {
+        boolean isBinded = Leapfrog.MODULE.getAllModules()
+                .stream()
+                .anyMatch(mod -> mod.getKeybind().getValue().getBind() == keyCode);
         if (listening) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                // Cancel binding
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE || isBinded) {
                 listening = false;
             } else {
-                // Set new bind
                 setting.setValue(new Bind(keyCode));
                 listening = false;
             }

@@ -52,6 +52,7 @@ public class CategoryContainer extends Container implements IComponent {
             buttonArray.addButton(buttonX, t.name(), AlignmentType.LEFT);
         }
 
+        buttonArray.addButton(buttonX, "HUD", AlignmentType.LEFT);
         buttonArray.addButton(buttonX, "Theme", AlignmentType.LEFT);
 
         getAbstractComponents().addAll(buttonArray.getButtons());

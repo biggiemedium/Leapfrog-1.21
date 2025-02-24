@@ -1,132 +1,200 @@
 package dev.px.leapfrog.UI.Hud.API;
 
+import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.util.math.MatrixStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class LayoutHandler implements Global {
-    private static final double SNAP_THRESHOLD = 10.0;
-    private static final int SNAP_LINE_COLOR = 0x4FFFFFFF; // Semi-transparent white
+
+    private static final double SNAP_THRESHOLD = 5.0;
+    private static final int SNAP_LINE_COLOR = 0x4FFFFFFF;
     private static final float SNAP_LINE_WIDTH = 1.0f;
 
-    private final List<Element> elements;
-    private SnapInfo currentSnap; // Store current snap information
+    private Element currentElement;
+    private Element snapTarget;
+    private SnapAxis snapAxis;
 
-    public static class SnapInfo {
-        public boolean snapX;
-        public boolean snapY;
-        public float snapLineX;
-        public float snapLineY;
-        public float snapLineLength;
+    private enum SnapAxis {
+        HORIZONTAL,
+        VERTICAL,
+        NONE
+    }
 
-        public SnapInfo() {
-            this.reset();
-        }
+    private double checkVerticalSnap(Element dragged, Element target, double proposedX) {
+        double draggedLeft = proposedX;
+        double draggedRight = proposedX + dragged.getSize().x * dragged.getScale();
+        double draggedCenter = draggedLeft + (draggedRight - draggedLeft) / 2;
 
-        public void reset() {
-            this.snapX = false;
-            this.snapY = false;
-            this.snapLineX = 0;
-            this.snapLineY = 0;
-            this.snapLineLength = 0;
+        double targetLeft = target.getPosition().x;
+        double targetRight = targetLeft + target.getSize().x * target.getScale();
+        double targetCenter = targetLeft + (targetRight - targetLeft) / 2;
+
+        return Math.min(
+                Math.min(Math.abs(draggedLeft - targetLeft), Math.abs(draggedRight - targetRight)),
+                Math.abs(draggedCenter - targetCenter)
+        );
+    }
+
+    private double checkHorizontalSnap(Element dragged, Element target, double proposedY) {
+        double draggedTop = proposedY;
+        double draggedBottom = proposedY + dragged.getSize().y * dragged.getScale();
+        double draggedCenter = draggedTop + (draggedBottom - draggedTop) / 2;
+
+        double targetTop = target.getPosition().y;
+        double targetBottom = targetTop + target.getSize().y * target.getScale();
+        double targetCenter = targetTop + (targetBottom - targetTop) / 2;
+
+        return Math.min(
+                Math.min(Math.abs(draggedTop - targetTop), Math.abs(draggedBottom - targetBottom)),
+                Math.abs(draggedCenter - targetCenter)
+        );
+    }
+
+    public void renderSnapLines(MatrixStack matrices) {
+        if (currentElement == null || snapTarget == null || snapAxis == SnapAxis.NONE) return;
+
+        if (snapAxis == SnapAxis.VERTICAL) {
+            // Draw vertical alignment line
+            float x = (float) currentElement.getPosition().x;
+            float y1 = (float) Math.min(
+                    currentElement.getPosition().y,
+                    snapTarget.getPosition().y
+            ) - 5;
+            float y2 = (float) Math.max(
+                    currentElement.getPosition().y + currentElement.getSize().y,
+                    snapTarget.getPosition().y + snapTarget.getSize().y
+            ) + 5;
+
+            RenderUtil.drawLine(matrices, x, y1, x, y2, SNAP_LINE_WIDTH, SNAP_LINE_COLOR);
+        } else {
+            // Draw horizontal alignment line
+            float y = (float) currentElement.getPosition().y;
+            float x1 = (float) Math.min(
+                    currentElement.getPosition().x,
+                    snapTarget.getPosition().x
+            ) - 5;
+            float x2 = (float) Math.max(
+                    currentElement.getPosition().x + currentElement.getSize().x,
+                    snapTarget.getPosition().x + snapTarget.getSize().x
+            ) + 5;
+
+            RenderUtil.drawLine(matrices, x1, y, x2, y, SNAP_LINE_WIDTH, SNAP_LINE_COLOR);
         }
     }
 
-    public LayoutHandler() {
-        this.elements = new ArrayList<>();
-        this.currentSnap = new SnapInfo();
+    public void reset() {
+        currentElement = null;
+        snapTarget = null;
+        snapAxis = SnapAxis.NONE;
     }
 
-    public Vec2d checkSnap(Element currentElement, float mouseX, float mouseY) {
-        float snapX = mouseX - (float) currentElement.getDrag().dragPositions.getX();
-        float snapY = mouseY - (float) currentElement.getDrag().dragPositions.getY();
+    public Vec2d handleSnapping(Element draggedElement, List<Element> elements, double mouseX, double mouseY) {
+        if (draggedElement == null) return new Vec2d(mouseX, mouseY);
 
-        // Reset snap info
-        currentSnap.reset();
+        double dragOffsetX = draggedElement.getDrag().dragPositions.x;
+        double dragOffsetY = draggedElement.getDrag().dragPositions.y;
 
-        if (currentElement.isDragging()) {
-            for (Element other : elements) {
-                if (other == currentElement) continue;
+        // Calculate proposed position
+        double proposedX = mouseX - dragOffsetX;
+        double proposedY = mouseY - dragOffsetY;
 
-                // Check X-axis alignment
-                if (Math.abs(other.getPosition().x - snapX) < SNAP_THRESHOLD) {
-                    snapX = (float) other.getPosition().x;
-                    currentSnap.snapX = true;
-                    currentSnap.snapLineX = snapX;
-                    currentSnap.snapLineLength = mc.getWindow().getScaledHeight();
+        double bestSnapX = proposedX;
+        double bestSnapY = proposedY;
+        double closestSnapDistance = SNAP_THRESHOLD;
+
+        currentElement = draggedElement;
+        snapTarget = null;
+        snapAxis = SnapAxis.NONE;
+
+        for (Element other : elements) {
+            if (other == draggedElement || !other.isToggled()) continue;
+
+            // Check left/right alignment
+            double[] xAlignments = {
+                    other.getPosition().x,  // Left align
+                    other.getPosition().x + other.getSize().x - draggedElement.getSize().x,  // Right align
+                    other.getPosition().x + (other.getSize().x - draggedElement.getSize().x) / 2  // Center align
+            };
+
+            // Check top/bottom alignment
+            double[] yAlignments = {
+                    other.getPosition().y,  // Top align
+                    other.getPosition().y + other.getSize().y - draggedElement.getSize().y,  // Bottom align
+                    other.getPosition().y + (other.getSize().y - draggedElement.getSize().y) / 2  // Center align
+            };
+
+            // Check X alignments
+            for (double x : xAlignments) {
+                double distance = Math.abs(proposedX - x);
+                if (distance < closestSnapDistance) {
+                    closestSnapDistance = distance;
+                    bestSnapX = x;
+                    bestSnapY = proposedY;  // Keep current Y
+                    snapTarget = other;
+                    snapAxis = SnapAxis.VERTICAL;
                 }
+            }
 
-                // Check right edge alignment
-                float thisRight = snapX + (float) currentElement.getSize().x;
-                float otherRight = (float) other.getPosition().x + (float) other.getSize().x;
-                if (Math.abs(otherRight - thisRight) < SNAP_THRESHOLD) {
-                    snapX = (float) otherRight - (float) currentElement.getSize().x;
-                    currentSnap.snapX = true;
-                    currentSnap.snapLineX = otherRight;
-                    currentSnap.snapLineLength = mc.getWindow().getScaledHeight();
-                }
-
-                // Check Y-axis alignment
-                if (Math.abs(other.getPosition().y - snapY) < SNAP_THRESHOLD) {
-                    snapY = (float) other.getPosition().y;
-                    currentSnap.snapY = true;
-                    currentSnap.snapLineY = snapY;
-                    currentSnap.snapLineLength = mc.getWindow().getScaledWidth();
-                }
-
-                // Check bottom edge alignment
-                double thisBottom = snapY + currentElement.getSize().y;
-                double otherBottom = other.getPosition().y + other.getSize().y;
-                if (Math.abs(otherBottom - thisBottom) < SNAP_THRESHOLD) {
-                    snapY = (float) otherBottom - (float) currentElement.getSize().y;
-                    currentSnap.snapY = true;
-                    currentSnap.snapLineY = (float) otherBottom;
-                    currentSnap.snapLineLength = mc.getWindow().getScaledWidth();
+            // Check Y alignments
+            for (double y : yAlignments) {
+                double distance = Math.abs(proposedY - y);
+                if (distance < closestSnapDistance) {
+                    closestSnapDistance = distance;
+                    bestSnapX = proposedX;  // Keep current X
+                    bestSnapY = y;
+                    snapTarget = other;
+                    snapAxis = SnapAxis.HORIZONTAL;
                 }
             }
         }
 
-        return new Vec2d(snapX, snapY);
+        return new Vec2d(bestSnapX, bestSnapY);
     }
 
-    public void renderSnapLines(MatrixStack matrices) {
-        if (currentSnap.snapX) {
-            RenderUtil.drawLine(
-                    matrices,
-                    currentSnap.snapLineX,
-                    0,
-                    currentSnap.snapLineX,
-                    currentSnap.snapLineLength,
-                    SNAP_LINE_WIDTH,
-                    SNAP_LINE_COLOR
-            );
-        }
-        if (currentSnap.snapY) {
-            RenderUtil.drawLine(
-                    matrices,
-                    0,
-                    currentSnap.snapLineY,
-                    currentSnap.snapLineLength,
-                    currentSnap.snapLineY,
-                    SNAP_LINE_WIDTH,
-                    SNAP_LINE_COLOR
-            );
+
+    private double getSnappedX(Element dragged, Element target, double proposedX) {
+        double draggedWidth = dragged.getSize().x;  // Remove scale here
+        double targetWidth = target.getSize().x;    // Remove scale here
+        double targetLeft = target.getPosition().x;
+        double targetRight = targetLeft + targetWidth;
+        double targetCenter = targetLeft + targetWidth / 2;
+
+        // Calculate distances to each snap point
+        double leftDistance = Math.abs(proposedX - targetLeft);
+        double rightDistance = Math.abs(proposedX + draggedWidth - targetRight);
+        double centerDistance = Math.abs((proposedX + draggedWidth/2) - targetCenter);
+
+        if (leftDistance <= rightDistance && leftDistance <= centerDistance) {
+            return targetLeft;
+        } else if (rightDistance <= leftDistance && rightDistance <= centerDistance) {
+            return targetRight - draggedWidth;
+        } else {
+            return targetCenter - draggedWidth/2;
         }
     }
 
-    public void addElement(Element element) {
-        elements.add(element);
-    }
+    private double getSnappedY(Element dragged, Element target, double proposedY) {
+        double draggedHeight = dragged.getSize().y;  // Remove scale here
+        double targetHeight = target.getSize().y;    // Remove scale here
+        double targetTop = target.getPosition().y;
+        double targetBottom = targetTop + targetHeight;
+        double targetCenter = targetTop + targetHeight / 2;
 
-    public void removeElement(Element element) {
-        elements.remove(element);
-    }
+        // Calculate distances to each snap point
+        double topDistance = Math.abs(proposedY - targetTop);
+        double bottomDistance = Math.abs(proposedY + draggedHeight - targetBottom);
+        double centerDistance = Math.abs((proposedY + draggedHeight/2) - targetCenter);
 
-    public List<Element> getElements() {
-        return elements;
+        if (topDistance <= bottomDistance && topDistance <= centerDistance) {
+            return targetTop;
+        } else if (bottomDistance <= topDistance && bottomDistance <= centerDistance) {  // Fixed here
+            return targetBottom - draggedHeight;
+        } else {
+            return targetCenter - draggedHeight/2;
+        }
     }
 }

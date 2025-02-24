@@ -5,7 +5,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * @author Hazsi, modified by biggiemedium
+ * @author Hazsi, modified by PX
  * @since 2025-02-22
  */
 public abstract class Setting<T> {
