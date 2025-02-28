@@ -1,49 +1,69 @@
 package dev.px.leapfrog.Manager.Visuals;
 
-import dev.px.leapfrog.Util.Render.NanoVG.NanoVGWrapper;
-import org.lwjgl.nanovg.NVGColor;
-import org.lwjgl.nanovg.NanoVG;
-import org.lwjgl.system.MemoryStack;
+import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 
-import java.awt.*;
+/**
+ * @author PX
+ * @version 1.0
+ * @date 2025-02-27
+ */
+public class NanoVGManager implements Global {
 
-public class NanoVGManager {
+    private boolean initialized = false;
 
-    private NanoVGWrapper wrapper;
-
+    /**
+     * Initialize the NanoVG manager
+     */
     public NanoVGManager() {
-        wrapper = new NanoVGWrapper();
-       // wrapper.init();
+        try {
+            NanoVGRenderer.init();
+            initialized = true;
+            LOGGER.info("NanoVGManager initialized successfully.");
 
-        if (!wrapper.init()) {
-            throw new RuntimeException("Failed to initialize NanoVG");
+            // Load default font if needed
+            // Uncomment and customize path if you want a default font
+            // int fontHandle = NanoVGRenderer.createFont("default", "assets/leapfrog/fonts/roboto.ttf");
+            // if (fontHandle == -1) {
+            //     Leapfrog.LOGGER.error("Failed to load default font!");
+            // }
+        } catch (Exception e) {
+            LOGGER.error("Failed to initialize NanoVGManager: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
-    public void beginFrame(int windowWidth, int windowHeight, float devicePixelRatio) {
-        wrapper.beginFrame(windowWidth, windowHeight, devicePixelRatio);
+    /**
+     * Begin a NanoVG rendering frame
+     */
+    public void beginRender() {
+        if (!initialized) return;
+        NanoVGRenderer.beginFrame();
     }
 
-    public void endFrame() {
-        wrapper.endFrame();
+    /**
+     * End a NanoVG rendering frame
+     */
+    public void endRender() {
+        if (!initialized) return;
+        NanoVGRenderer.endFrame();
     }
 
-    public void drawCircle(float x, float y, float radius, Color awtColor) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor color = convertColor(awtColor, stack);
-            wrapper.drawCircle(x, y, radius, color);
-        }
+    /**
+     * Clean up NanoVG resources - call during shutdown
+     */
+    public void shutdown() {
+        if (!initialized) return;
+        NanoVGRenderer.cleanup();
+        initialized = false;
+        LOGGER.info("NanoVGManager resources cleaned up.");
     }
 
-    private NVGColor convertColor(Color awtColor, MemoryStack stack) {
-        return NVGColor.malloc(stack)
-                .r(awtColor.getRed() / 255.0f)
-                .g(awtColor.getGreen() / 255.0f)
-                .b(awtColor.getBlue() / 255.0f)
-                .a(awtColor.getAlpha() / 255.0f);
+    /**
+     * Check if NanoVG is initialized
+     */
+    public boolean isInitialized() {
+        return initialized;
     }
 
-    public void cleanup() {
-        wrapper.cleanup();
-    }
 }

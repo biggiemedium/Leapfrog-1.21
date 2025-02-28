@@ -23,7 +23,6 @@ public class Leapfrog implements ClientModInitializer {
 	public static EventBus EVENT_BUS = new EventBus();
 	public static Leapfrog LEAPFROG = new Leapfrog();
 	public static Release RELEASE = Release.DEVELOPMENT;
-	public static long nanoVGContext = 0;
 
 	public static ThreadManager THREAD;
 	public static ModuleManager MODULE;
@@ -35,14 +34,14 @@ public class Leapfrog implements ClientModInitializer {
 	public static CapeManager CAPE;
 	public static CommandManager COMMAND;
 	public static FontManager FONT;
-	public static NanoVGManager NANOVG;
 	public static ElementManager ELEMENT;
 	public static HoleManager HOLE;
+	public static NanoVGManager NANOVG;
+	public static NotificationManager NOTIFICATION;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
 		EVENT_BUS.register(this);
-		nanoVGContext = NanoVGGL3.nnvgCreate(NanoVGGL3.NVG_ANTIALIAS | NanoVGGL3.NVG_STENCIL_STROKES);
 
 		THREAD = new ThreadManager();
 		LOGGER.info("ThreadManager initialized successfully.");
@@ -73,11 +72,13 @@ public class Leapfrog implements ClientModInitializer {
 		COMMAND = new CommandManager();
 		LOGGER.info("CommandManager initialized successfully.");
 
-		//NANOVG = new NanoVGManager();
+		NANOVG = new NanoVGManager();
 
 		ELEMENT = new ElementManager();
 
 		HOLE = new HoleManager();
+
+		NOTIFICATION = new NotificationManager();
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
@@ -87,12 +88,15 @@ public class Leapfrog implements ClientModInitializer {
 
 	public static void onShutdownHook() {
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+			if (NANOVG != null) {
+				NANOVG.shutdown();
+			}
 			THREAD.shutdown();
-			NANOVG.cleanup();
 		}));
 	}
 
 	// Should've used MCP...
 	@Override
 	public void onInitializeClient() {}
+
 }

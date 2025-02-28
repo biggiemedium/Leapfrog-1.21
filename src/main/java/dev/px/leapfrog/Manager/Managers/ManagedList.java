@@ -4,6 +4,7 @@ package dev.px.leapfrog.Manager.Managers;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Manager;
 import dev.px.leapfrog.Util.Interfaces.Feature;
+import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
 
@@ -21,18 +22,22 @@ public class ManagedList<T> extends ArrayList<T> implements Manager<T> {
             throw new IllegalArgumentException("Cannot register null value");
         }
 
-        if (Leapfrog.RELEASE == Release.RELEASE && value.getClass().isAnnotationPresent(Development.class)) {
+        if (Leapfrog.RELEASE == Release.RELEASE && (value.getClass().isAnnotationPresent(Development.class) || value.getClass().isAnnotationPresent(Beta.class) )) {
             Leapfrog.LOGGER.info("Skipping development item: " + value.getClass().getSimpleName());
             return;
         }
 
-        super.add(value);
+        if (Leapfrog.RELEASE == Release.BETA && value.getClass().isAnnotationPresent(Development.class)) {
+            Leapfrog.LOGGER.info("Skipping development item: " + value.getClass().getSimpleName());
+            return;
+        }
+
+        this.add(value);
         Leapfrog.LOGGER.info("Registered: " + value.getClass().getSimpleName());
     }
 
     @Override
     public void getByName(String name) {
-
     }
 
     @Override

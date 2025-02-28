@@ -35,7 +35,7 @@ public class ElementButton extends AbstractComponent {
     private static final float COLOR_PICKER_HEIGHT = 40f;
     private static final float KEY_BUTTON_HEIGHT = 12f;
     private static final float STRING_BUTTON_HEIGHT = 15f;
-    private static final float LIST_BUTTON_HEIGHT = 12f;
+    private static final float LIST_BUTTON_HEIGHT = 16f;
     private static final float MODE_BUTTON_HEIGHT = 12f;
     private static final float SETTINGS_SPACING = 4f;
 

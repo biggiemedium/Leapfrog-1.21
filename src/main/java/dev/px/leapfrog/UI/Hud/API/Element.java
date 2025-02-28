@@ -9,8 +9,11 @@ import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Font.FontRenderer;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 
+import java.awt.*;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -23,13 +26,15 @@ public abstract class Element extends SettingHolder implements Global {
     private Anchor defaultPosition;
     private Draggable drag;
     private float scale;
-    protected FontRenderer HUDFont = FontUtil.regular18;
+    private boolean locked;
+    protected FontRenderer HUDFont = FontUtil.regular16;
 
     private static final float SCALE_FACTOR = 0.1f; // 10% scale change per scroll
     private static final float MIN_SCALE = 0.5f;
     private static final float MAX_SCALE = 2.0f;
 
     public Element() {
+        super();
         if(this.getClass().isAnnotationPresent(ElementInterface.class)) {
             this.name = getInterface().name();
             this.description = getInterface().description();
@@ -38,7 +43,7 @@ public abstract class Element extends SettingHolder implements Global {
             this.defaultPosition = getInterface().anchor();
             this.drag = new Draggable();
             this.scale = 1.0f;
-            this.toggled = true;
+            this.locked = getInterface().locked(); // Initialize locked state from annotation
         } else {
             throw new RuntimeException("No annotation in " + this.name);
         }
@@ -70,8 +75,11 @@ public abstract class Element extends SettingHolder implements Global {
     private void drawEditingRect(MatrixStack matrices) {
         float x = (float) position.x;
         float y = (float) position.y;
-        float width = (float) size.x;  // Remove scale here since it's applied later
-        float height = (float) size.y; // Remove scale here since it's applied later
+        float width = (float) size.x;
+        float height = (float) size.y;
+
+        // Draw a red border for locked elements, white for unlocked
+        int borderColor = isLocked() ? 0xFFFF5050 : 0xFFFFFFFF;
 
         // Draw semi-transparent background
         RenderUtil.drawRect(
@@ -83,15 +91,79 @@ public abstract class Element extends SettingHolder implements Global {
                 0x1FFFFFFF
         );
 
-        // Draw white border lines
-        RenderUtil.drawLine(matrices, x - 2, y - 2, x + width + 2, y - 2, 1.0f, 0xFFFFFFFF);
-        RenderUtil.drawLine(matrices, x - 2, y + height + 2, x + width + 2, y + height + 2, 1.0f, 0xFFFFFFFF);
-        RenderUtil.drawLine(matrices, x - 2, y - 2, x - 2, y + height + 2, 1.0f, 0xFFFFFFFF);
-        RenderUtil.drawLine(matrices, x + width + 2, y - 2, x + width + 2, y + height + 2, 1.0f, 0xFFFFFFFF);
+        // Draw border lines
+        RenderUtil.drawLine(matrices, x - 2, y - 2, x + width + 2, y - 2, 1.0f, borderColor);
+        RenderUtil.drawLine(matrices, x - 2, y + height + 2, x + width + 2, y + height + 2, 1.0f, borderColor);
+        RenderUtil.drawLine(matrices, x - 2, y - 2, x - 2, y + height + 2, 1.0f, borderColor);
+        RenderUtil.drawLine(matrices, x + width + 2, y - 2, x + width + 2, y + height + 2, 1.0f, borderColor);
+    }
+
+    protected void drawBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
+        RenderUtil.drawHUDElement(matrices, x, y, width, height, radius, alpha);
+    }
+
+    /**
+     * Draws a background with custom colors
+     *
+     * @param matrices The matrix stack
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the element
+     * @param height Height of the element
+     * @param radius Corner radius
+     * @param alpha Alpha value (0-255)
+     * @param c1 Top-left color
+     * @param c2 Top-right color
+     * @param c3 Bottom-left color
+     * @param c4 Bottom-right color
+     */
+    protected void drawBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, Color c1, Color c2, Color c3, Color c4) {
+        RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, 0.0f, c1, c2, c3, c4);
+    }
+
+    /**
+     * Draws a background with custom colors and glow effect
+     *
+     * @param matrices The matrix stack
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the element
+     * @param height Height of the element
+     * @param radius Corner radius
+     * @param alpha Alpha value (0-255)
+     * @param glow Glow size
+     * @param c1 Top-left color
+     * @param c2 Top-right color
+     * @param c3 Bottom-left color
+     * @param c4 Bottom-right color
+     */
+    protected void drawBackgroundWithGlow(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float glow, Color c1, Color c2, Color c3, Color c4) {
+        RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, glow, c1, c2, c3, c4);
+    }
+
+    /**
+     * Draws a outlined background with custom colors
+     *
+     * @param matrices The matrix stack
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the element
+     * @param height Height of the element
+     * @param radius Corner radius
+     * @param alpha Alpha value (0-255)
+     * @param glow Glow size
+     * @param c1 Top-left color
+     * @param c2 Top-right color
+     * @param c3 Bottom-left color
+     * @param c4 Bottom-right color
+     */
+    protected void drawOutlinedBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float glow, Color c1, Color c2, Color c3, Color c4) {
+        RenderUtil.drawOutlinedHUDElement(matrices, x, y, width, height, radius, glow, alpha / 255.0f, 1.0f, c1, c2, c3, c4);
     }
 
     public void handleInput(double mouseX, double mouseY, int button) {
         if (!(mc.currentScreen instanceof HUDScreen)) return;
+        if (isLocked()) return;
 
         if (isHovered(mouseX, mouseY)) {
             if (button == 0) {
@@ -108,6 +180,7 @@ public abstract class Element extends SettingHolder implements Global {
 
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (!(mc.currentScreen instanceof HUDScreen)) return;
+        if (isLocked()) return;
 
         if (isHovered(mouseX, mouseY)) {
             if (button == 0) {
@@ -131,6 +204,8 @@ public abstract class Element extends SettingHolder implements Global {
 
     public void handleScroll(double amount) {
         if (mc.currentScreen instanceof HUDScreen && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
+            if (isLocked()) return; // Don't allow scaling if element is locked
+
             // Calculate new scale
             float newScale = scale + (float)(amount * SCALE_FACTOR);
             // Clamp scale between MIN_SCALE and MAX_SCALE
@@ -142,7 +217,7 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     public void update(double mouseX, double mouseY) {
-        if (!getDrag().isDragging()) return;
+        if (!getDrag().isDragging() || isLocked()) return;
 
         // Calculate new position
         double newX = mouseX - getDrag().dragPositions.x;
@@ -234,6 +309,14 @@ public abstract class Element extends SettingHolder implements Global {
         updateEffectiveSize();
     }
 
+    public boolean isLocked() {
+        return locked;
+    }
+
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+    }
+
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
     public @interface ElementInterface {
@@ -242,5 +325,6 @@ public abstract class Element extends SettingHolder implements Global {
         double x() default 0;
         double y() default 0;
         Anchor anchor() default Anchor.TOP_LEFT;
+        boolean locked() default false;
     }
 }

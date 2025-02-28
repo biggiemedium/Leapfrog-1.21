@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Module;
 
+import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BindSetting;
@@ -22,6 +23,7 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
     protected String description;
     private Type type;
     protected BindSetting keybind;
+    private boolean drawn;
 
     public Module() {
         super();
@@ -50,6 +52,12 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
     protected void onDisable() {
         Leapfrog.EVENT_BUS.unregister(this);
 
+    }
+
+    @Override
+    public void toggle() {
+        super.toggle();
+        Leapfrog.EVENT_BUS.post(new ModuleToggleEvent(this));
     }
 
     protected void sendPacket(Packet<?> packet) {
@@ -85,6 +93,14 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
         return keybind;
     }
 
+    public boolean isDrawn() {
+        return drawn;
+    }
+
+    public void setDrawn(boolean drawn) {
+        this.drawn = drawn;
+    }
+
     @Override
     public int compareTo(Module other) {
         return this.name.compareTo(other.name);
@@ -98,5 +114,6 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
         int keyBind() default -1;
         boolean toggled() default false;
         Type type();
+        boolean drawn() default false;
     }
 }

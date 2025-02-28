@@ -1,18 +1,13 @@
 package dev.px.leapfrog.UI.Notification;
 
+import java.awt.*;
+
 public enum NotificationType {
 
-    INFO("Info"),
-    WARNING("Warning"),
-    ERROR("Error");
+    INFO,
+    WARNING,
+    ERROR,
+    SUCCESS;
 
-    private String name;
 
-    NotificationType(String name) {
-        this.name = name;
-    }
-
-    public String getName() {
-        return name;
-    }
 }

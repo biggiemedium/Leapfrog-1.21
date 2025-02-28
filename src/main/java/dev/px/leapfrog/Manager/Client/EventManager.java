@@ -1,10 +1,12 @@
 package dev.px.leapfrog.Manager.Client;
 
 import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
+import dev.px.leapfrog.UI.Notification.Notification;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.text.Text;
 import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
@@ -30,5 +32,10 @@ public class EventManager implements Global {
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
             mc.setScreen(new CSGOGUI());
         }
+    }
+
+    @Subscribe
+    public void onToggle(ModuleToggleEvent event) {
+        Leapfrog.NOTIFICATION.info("Test", "WE ARE TESTING RN", 5_000);
     }
 }

@@ -75,7 +75,7 @@ public class HUDScreen extends Screen implements Global {
         }
 
         // Handle and render dragged element
-        if (isDragging && draggedElement != null) {
+        if (isDragging && draggedElement != null && !draggedElement.isLocked()) {
             Vec2d snappedPos = layoutHandler.handleSnapping(draggedElement, Leapfrog.ELEMENT, mouseX, mouseY);
             draggedElement.setPosition(snappedPos);
             draggedElement.renderWithScale(matrices, mouseX, mouseY, delta);
@@ -101,6 +101,10 @@ public class HUDScreen extends Screen implements Global {
             Element element = Leapfrog.ELEMENT.get(i);
             if (element.isToggled() && element.isHovered(mouseX, mouseY)) {
                 if (button == 0) { // Left click
+                    if (element.isLocked()) {
+                        return true;
+                    }
+
                     isDragging = true;
                     draggedElement = element;
                     element.getDrag().dragging = true;
@@ -110,6 +114,7 @@ public class HUDScreen extends Screen implements Global {
                     ));
                     return true;
                 } else if (button == 1) { // Right click
+                    // Allow toggling even for locked elements
                     element.toggle();
                     return true;
                 }
@@ -161,7 +166,7 @@ public class HUDScreen extends Screen implements Global {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (isDragging && draggedElement != null) {
+        if (isDragging && draggedElement != null && !draggedElement.isLocked()) {
             draggedElement.update(mouseX, mouseY);
             return true;
         }
@@ -189,8 +194,9 @@ public class HUDScreen extends Screen implements Global {
         // Check elements in reverse order (top to bottom)
         for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
             Element element = Leapfrog.ELEMENT.get(i);
-            if (element.isToggled()) {
+            if (element.isToggled() && !element.isLocked() && element.isHovered(mouseX, mouseY)) {
                 element.handleScroll(verticalAmount);
+                return true;
             }
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);

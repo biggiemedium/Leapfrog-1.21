@@ -1,17 +1,17 @@
 package dev.px.leapfrog.UI.Hud.API;
 
-import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.util.math.MatrixStack;
 
+import java.awt.*;
 import java.util.List;
 
 public class LayoutHandler implements Global {
 
     private static final double SNAP_THRESHOLD = 5.0;
-    private static final int SNAP_LINE_COLOR = 0x4FFFFFFF;
+    private static final int SNAP_LINE_COLOR = new Color(232, 228, 228, 192).getRGB();
     private static final float SNAP_LINE_WIDTH = 1.0f;
 
     private Element currentElement;
@@ -22,36 +22,6 @@ public class LayoutHandler implements Global {
         HORIZONTAL,
         VERTICAL,
         NONE
-    }
-
-    private double checkVerticalSnap(Element dragged, Element target, double proposedX) {
-        double draggedLeft = proposedX;
-        double draggedRight = proposedX + dragged.getSize().x * dragged.getScale();
-        double draggedCenter = draggedLeft + (draggedRight - draggedLeft) / 2;
-
-        double targetLeft = target.getPosition().x;
-        double targetRight = targetLeft + target.getSize().x * target.getScale();
-        double targetCenter = targetLeft + (targetRight - targetLeft) / 2;
-
-        return Math.min(
-                Math.min(Math.abs(draggedLeft - targetLeft), Math.abs(draggedRight - targetRight)),
-                Math.abs(draggedCenter - targetCenter)
-        );
-    }
-
-    private double checkHorizontalSnap(Element dragged, Element target, double proposedY) {
-        double draggedTop = proposedY;
-        double draggedBottom = proposedY + dragged.getSize().y * dragged.getScale();
-        double draggedCenter = draggedTop + (draggedBottom - draggedTop) / 2;
-
-        double targetTop = target.getPosition().y;
-        double targetBottom = targetTop + target.getSize().y * target.getScale();
-        double targetCenter = targetTop + (targetBottom - targetTop) / 2;
-
-        return Math.min(
-                Math.min(Math.abs(draggedTop - targetTop), Math.abs(draggedBottom - targetBottom)),
-                Math.abs(draggedCenter - targetCenter)
-        );
     }
 
     public void renderSnapLines(MatrixStack matrices) {
@@ -93,7 +63,7 @@ public class LayoutHandler implements Global {
     }
 
     public Vec2d handleSnapping(Element draggedElement, List<Element> elements, double mouseX, double mouseY) {
-        if (draggedElement == null) return new Vec2d(mouseX, mouseY);
+        if (draggedElement == null || draggedElement.isLocked()) return new Vec2d(mouseX, mouseY);
 
         double dragOffsetX = draggedElement.getDrag().dragPositions.x;
         double dragOffsetY = draggedElement.getDrag().dragPositions.y;
@@ -111,7 +81,7 @@ public class LayoutHandler implements Global {
         snapAxis = SnapAxis.NONE;
 
         for (Element other : elements) {
-            if (other == draggedElement || !other.isToggled()) continue;
+            if (other == draggedElement || !other.isToggled() || other.isLocked()) continue;
 
             // Check left/right alignment
             double[] xAlignments = {
@@ -153,48 +123,5 @@ public class LayoutHandler implements Global {
         }
 
         return new Vec2d(bestSnapX, bestSnapY);
-    }
-
-
-    private double getSnappedX(Element dragged, Element target, double proposedX) {
-        double draggedWidth = dragged.getSize().x;  // Remove scale here
-        double targetWidth = target.getSize().x;    // Remove scale here
-        double targetLeft = target.getPosition().x;
-        double targetRight = targetLeft + targetWidth;
-        double targetCenter = targetLeft + targetWidth / 2;
-
-        // Calculate distances to each snap point
-        double leftDistance = Math.abs(proposedX - targetLeft);
-        double rightDistance = Math.abs(proposedX + draggedWidth - targetRight);
-        double centerDistance = Math.abs((proposedX + draggedWidth/2) - targetCenter);
-
-        if (leftDistance <= rightDistance && leftDistance <= centerDistance) {
-            return targetLeft;
-        } else if (rightDistance <= leftDistance && rightDistance <= centerDistance) {
-            return targetRight - draggedWidth;
-        } else {
-            return targetCenter - draggedWidth/2;
-        }
-    }
-
-    private double getSnappedY(Element dragged, Element target, double proposedY) {
-        double draggedHeight = dragged.getSize().y;  // Remove scale here
-        double targetHeight = target.getSize().y;    // Remove scale here
-        double targetTop = target.getPosition().y;
-        double targetBottom = targetTop + targetHeight;
-        double targetCenter = targetTop + targetHeight / 2;
-
-        // Calculate distances to each snap point
-        double topDistance = Math.abs(proposedY - targetTop);
-        double bottomDistance = Math.abs(proposedY + draggedHeight - targetBottom);
-        double centerDistance = Math.abs((proposedY + draggedHeight/2) - targetCenter);
-
-        if (topDistance <= bottomDistance && topDistance <= centerDistance) {
-            return targetTop;
-        } else if (bottomDistance <= topDistance && bottomDistance <= centerDistance) {  // Fixed here
-            return targetBottom - draggedHeight;
-        } else {
-            return targetCenter - draggedHeight/2;
-        }
     }
 }

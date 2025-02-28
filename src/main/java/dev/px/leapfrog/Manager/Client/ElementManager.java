@@ -5,9 +5,7 @@ import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
-import dev.px.leapfrog.UI.Hud.Impl.DateTimeElement;
-import dev.px.leapfrog.UI.Hud.Impl.FPSElement;
-import dev.px.leapfrog.UI.Hud.Impl.ServerElement;
+import dev.px.leapfrog.UI.Hud.Impl.*;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
@@ -23,9 +21,19 @@ public class ElementManager extends ArrayList<Element> implements Global {
 
     public ElementManager() {
         Leapfrog.EVENT_BUS.register(this);
+
+        register(new CompassElement());
+        register(new CoordinateElement());
         register(new DateTimeElement());
         register(new FPSElement());
+        register(new PingElement());
+        register(new PotionsElement());
+        register(new RadarElement());
         register(new ServerElement());
+        register(new SessionStatsElement());
+        register(new SpeedElement());
+
+        //register(new NotificationElement());
     }
 
     public void register(Element element) {
@@ -65,6 +73,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
                     event.getDelta()
             );
         }
+
     }
 
     public <T extends Element> Element getElement(Class<T> clazz) {

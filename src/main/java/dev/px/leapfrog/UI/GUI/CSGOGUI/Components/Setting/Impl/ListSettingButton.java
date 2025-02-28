@@ -17,16 +17,18 @@ public class ListSettingButton<T> extends SettingButton<T> {
     private static final float CORNER_RADIUS = 4f;
     private static final float TEXT_PADDING = 5f;
     private static final float LIST_BOX_WIDTH = 60f;
-    private static final float LIST_BOX_HEIGHT = 12f;
+    private static final float LIST_BOX_HEIGHT = 12f; // Reduced height
     private static final float LIST_BOX_PADDING = 5f;
 
     private final ListSetting<T> setting;
     private final Animation hoverAnimation;
+    private final Animation boxHoverAnimation;
 
     public ListSettingButton(Vec2d position, Vec2d size, ListSetting<T> setting) {
         super(position, size, setting);
         this.setting = setting;
         this.hoverAnimation = new Animation(200f, false, Easing.LINEAR);
+        this.boxHoverAnimation = new Animation(200f, false, Easing.LINEAR);
     }
 
     private String getDisplayValue(T value) {
@@ -59,6 +61,14 @@ public class ListSettingButton<T> extends SettingButton<T> {
         boolean isHovered = isHovered2(mouseX, mouseY);
         hoverAnimation.setState(isHovered);
 
+        float listBoxX = (float) (getPosition().x + getSize().x - LIST_BOX_WIDTH - LIST_BOX_PADDING);
+        float listBoxY = (float) (getPosition().y + (getSize().y - LIST_BOX_HEIGHT) / 2);
+        boolean isBoxHovered = mouseX >= listBoxX &&
+                mouseX <= listBoxX + LIST_BOX_WIDTH &&
+                mouseY >= listBoxY &&
+                mouseY <= listBoxY + LIST_BOX_HEIGHT;
+        boxHoverAnimation.setState(isBoxHovered);
+
         // Draw hover effect
         if (isHovered) {
             RenderUtil.drawRectShader(
@@ -85,9 +95,18 @@ public class ListSettingButton<T> extends SettingButton<T> {
                 new Color(30, 30, 30)
         );
 
-        // Draw list box
-        float listBoxX = (float) (getPosition().x + getSize().x - LIST_BOX_WIDTH - LIST_BOX_PADDING);
-        float listBoxY = (float) (getPosition().y + (getSize().y - LIST_BOX_HEIGHT) / 2);
+        // Draw list box outline if hovered
+        if (isBoxHovered) {
+            RenderUtil.drawRectShaderClientColor(
+                    context.getMatrices(),
+                    listBoxX - 1f,
+                    listBoxY - 1f,
+                    LIST_BOX_WIDTH + 2f,
+                    LIST_BOX_HEIGHT + 2f,
+                    CORNER_RADIUS,
+                    255
+            );
+        }
 
         // Draw list box background
         RenderUtil.drawRectShader(
@@ -122,7 +141,7 @@ public class ListSettingButton<T> extends SettingButton<T> {
                 currentValue,
                 valueX,
                 valueY,
-                new Color(200, 200, 200).getRGB()
+                new Color(230, 230, 230).getRGB()
         );
     }
 

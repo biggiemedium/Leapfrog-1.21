@@ -2,6 +2,9 @@ package dev.px.leapfrog.Util.Render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Render.Shaders.Impl.BlurShader;
+import dev.px.leapfrog.Util.Render.Shaders.Impl.HUDShader;
+import dev.px.leapfrog.Util.Render.Shaders.Impl.OutlinedHUDShader;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.RoundedGradientShader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -16,9 +19,16 @@ import java.awt.*;
 public class RenderUtil implements Global {
 
     public static RoundedGradientShader ROUNDED_GRADIENT;
+    public static BlurShader BLUR;
+    public static HUDShader HUD_SHADER;
+    public static OutlinedHUDShader OUTLINED_HUD_SHADER;
+
 
     public static void initShaders() {
         ROUNDED_GRADIENT = new RoundedGradientShader();
+        BLUR = new BlurShader();
+        HUD_SHADER = new HUDShader();
+        OUTLINED_HUD_SHADER = new OutlinedHUDShader();
     }
 
     public static void drawRectShaderClientColor(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
@@ -41,6 +51,55 @@ public class RenderUtil implements Global {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
         ROUNDED_GRADIENT.setParameters(x, y, width, height, radius, alpha, color, color, color, color);
         ROUNDED_GRADIENT.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawBlur(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        BLUR.setParameters(x, y, width, height, radius, alpha, quality, brightness);
+        BLUR.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawBlur(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness, Color tint) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        BLUR.setParameters(x, y, width, height, radius, alpha, quality, brightness, tint);
+        BLUR.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawBlurWithGradient(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness, Color c1, Color c2, Color c3, Color c4) {
+        drawBlur(matrices, x, y, width, height, radius, alpha, quality, brightness);
+        drawRectShader(matrices, x, y, width, height, radius, alpha * 0.3f, c1, c2, c3, c4);
+    }
+
+    public static void drawHUDElement(MatrixStack matrices, float x, float y, float width, float height,
+                                      float width2, float height2, float radius, float blend, float alpha,
+                                      float outline, float glow, Color c1, Color c2, Color c3, Color c4) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        HUD_SHADER.setParameters(x, y, width, height, width2, height2, radius, blend, alpha, outline, glow, c1, c2, c3, c4);
+        HUD_SHADER.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawHUDElement(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        HUD_SHADER.setParameters(x, y, width, height, radius, alpha);
+        HUD_SHADER.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawOutlinedHUDElement(MatrixStack matrices, float x, float y, float width, float height,
+                                              float radius, float glow, float alpha, float blend,
+                                              Color c1, Color c2, Color c3, Color c4) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        OUTLINED_HUD_SHADER.setParameters(x, y, width, height, radius, glow, alpha, blend, c1, c2, c3, c4);
+        OUTLINED_HUD_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }
@@ -242,7 +301,7 @@ public class RenderUtil implements Global {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        DrawContext context = new DrawContext(MinecraftClient.getInstance(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers());
+        DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
         context.drawTexture(texture, (int)x, (int)y, 0, 0, (int)width, (int)height, (int)width, (int)height);
 
         RenderSystem.disableBlend();

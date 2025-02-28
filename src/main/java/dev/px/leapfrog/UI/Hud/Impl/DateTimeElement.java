@@ -51,7 +51,7 @@ public class DateTimeElement extends TextElement {
         // Time components
         if (showHour.getValue() || showMinute.getValue() || showSecond.getValue()) {
             if (result.length() > 0) {
-              //  result.append(" [Time] ");
+                //  result.append(" [Time] ");
             } else {
                 result.append("[Time] ");
             }
