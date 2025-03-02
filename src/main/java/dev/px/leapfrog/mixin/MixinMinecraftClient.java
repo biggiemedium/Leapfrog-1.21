@@ -12,6 +12,7 @@ import net.minecraft.client.util.Window;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import org.checkerframework.checker.units.qual.A;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.nanovg.NanoVGGL2;
 import org.lwjgl.nanovg.NanoVGGL3;
@@ -56,6 +57,9 @@ public abstract class MixinMinecraftClient {
         cir.setReturnValue(Leapfrog.NAME + " | v" + Leapfrog.VERSION);
     }
 
-
+    @Inject(method = "close", at = @At("TAIL"), cancellable = true)
+    public void saveConfigs(CallbackInfo ci) {
+        Leapfrog.CONFIG.saveAll();
+    }
     
 }

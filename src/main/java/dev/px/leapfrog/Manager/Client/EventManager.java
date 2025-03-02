@@ -35,12 +35,6 @@ public class EventManager implements Global {
             mc.setScreen(CSGOGUI);
         }
 
-        if(event.getKey() == GLFW.GLFW_KEY_O) {
-            Leapfrog.CONFIG.createConfig("PX");
-        }
-        if(event.getKey() == GLFW.GLFW_KEY_P) {
-            Leapfrog.CONFIG.loadConfig("PX");
-        }
     }
 
     @Subscribe

@@ -16,6 +16,6 @@ public class AccentColorConfig extends File {
 
     @Override
     public void load() {
-        Leapfrog.COLOR.setClientColor(Leapfrog.COLOR.getAccentColorByName(readString("Accent Color", "Tenacity")));
+        Leapfrog.COLOR.setClientColor(Leapfrog.COLOR.getAccentColorByName(readString("Accent Color", "Froggy")));
     }
 }

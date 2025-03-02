@@ -51,7 +51,6 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
     @Override
     protected void onDisable() {
         Leapfrog.EVENT_BUS.unregister(this);
-
     }
 
     @Override

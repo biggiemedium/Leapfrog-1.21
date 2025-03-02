@@ -69,7 +69,7 @@ public class CSGOGUI extends Screen implements Global {
 
     @Override
     public void close() {
-        Leapfrog.CONFIG.save();
+        Leapfrog.CONFIG.saveAll();
         super.close();
     }
 

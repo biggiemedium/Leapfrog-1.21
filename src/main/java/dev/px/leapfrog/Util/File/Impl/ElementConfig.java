@@ -2,182 +2,232 @@ package dev.px.leapfrog.Util.File.Impl;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.File.File;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
-import java.awt.*;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
-import java.util.HashMap;
-import java.util.Map;
+import java.awt.Color;
 
+/**
+ * @author biggiemedium
+ * @created 2025-03-02 05:01:05
+ */
 public class ElementConfig extends File {
 
     public ElementConfig() {
-        super("Elements", "SettingHolder");
+        super("Elements", "HUD");
     }
 
     @Override
     public void save() {
-        JsonObject modulesJson = new JsonObject();
-
-        for(Element m : Leapfrog.ELEMENT) {
-            JsonObject moduleJson = new JsonObject();
+        for (Element element : Leapfrog.ELEMENT) {
+            JsonObject elementJson = new JsonObject();
             JsonObject settingsJson = new JsonObject();
 
-            moduleJson.addProperty("enabled", m.isToggled());
+            // Save basic element properties
+            elementJson.addProperty("enabled", element.isToggled());
+            elementJson.addProperty("locked", element.isLocked());
+            elementJson.addProperty("scale", element.getScale());
 
-            for(Setting s : m.getSettings()) {
-                String settingName = s.getName();
-                Object value = s.getValue();
+            // Save position
+            JsonObject positionJson = new JsonObject();
+            positionJson.addProperty("x", element.getPosition().x);
+            positionJson.addProperty("y", element.getPosition().y);
+            elementJson.add("position", positionJson);
 
-                if(value instanceof BooleanSetting) {
-                    settingsJson.addProperty(settingName, (Boolean) s.getValue());
-                } else if(value instanceof NumberSetting) {
-                    settingsJson.addProperty(settingName, (Number) s.getValue());
-                } else if(value instanceof BoundNumberSetting) {
-                    settingsJson.addProperty(settingName + "_first", ((BoundNumberSetting) value).getValue().doubleValue());
-                    settingsJson.addProperty(settingName + "_second", ((BoundNumberSetting) s.getValue()).getSecondValue());
-                } else if (value instanceof BindSetting) {
-                    settingsJson.addProperty(settingName, ((BindSetting) value).getValue().getBind());
-                } else if (value instanceof ColorSetting) {
-                    JsonObject color = new JsonObject();
-                    color.addProperty(settingName + " red", ((ColorSetting) value).getValue().getRed());
-                    color.addProperty(settingName + " green", ((ColorSetting) value).getValue().getGreen());
-                    color.addProperty(settingName + " blue", ((ColorSetting) value).getValue().getBlue());
-                    color.addProperty(settingName + " alpha", ((ColorSetting) value).getValue().getAlpha());
-                    settingsJson.add(settingName + "_Color", color);
-                } else if (value instanceof ListSetting<?>) {
-                    final ListSetting<?> enumValue = (ListSetting<?>) value;
-                    settingsJson.addProperty(settingName + "_value", enumValue.getValue().toString());
-                }
+            // Save settings
+            for (Setting setting : element.getSettings()) {
+                saveSettingValue(settingsJson, setting);
             }
-            moduleJson.add("settings", settingsJson);
-            modulesJson.add(m.getName(), moduleJson);
 
+            elementJson.add("settings", settingsJson);
+            config.add(element.getName(), elementJson);
         }
 
-        try {
-            String json = getGSON().toJson(modulesJson);
-            Files.write(getPath(), json.getBytes(StandardCharsets.UTF_8),
-                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        write();
+    }
 
-            System.out.println("Successfully saved element configuration to: " + getPath());
-        } catch (IOException e) {
-            System.err.println("Error saving element configuration: " + e.getMessage());
-            e.printStackTrace();
+    private void saveSettingValue(JsonObject settingsJson, Setting<?> setting) {
+        String settingName = setting.getName();
+
+        if (setting instanceof BooleanSetting) {
+            settingsJson.addProperty(settingName, ((BooleanSetting) setting).getValue());
         }
-
+        else if (setting instanceof NumberSetting) {
+            settingsJson.addProperty(settingName, ((NumberSetting) setting).getValue());
+        }
+        else if (setting instanceof BoundNumberSetting) {
+            BoundNumberSetting boundSetting = (BoundNumberSetting) setting;
+            settingsJson.addProperty(settingName + "_first", boundSetting.getValue().doubleValue());
+            settingsJson.addProperty(settingName + "_second", boundSetting.getSecondValue());
+        }
+        else if (setting instanceof BindSetting) {
+            settingsJson.addProperty(settingName, ((BindSetting) setting).getValue().getBind());
+        }
+        else if (setting instanceof ColorSetting) {
+            JsonObject colorJson = new JsonObject();
+            Color color = ((ColorSetting) setting).getValue();
+            colorJson.addProperty("red", color.getRed());
+            colorJson.addProperty("green", color.getGreen());
+            colorJson.addProperty("blue", color.getBlue());
+            colorJson.addProperty("alpha", color.getAlpha());
+            settingsJson.add(settingName + "_Color", colorJson);
+        }
+        else if (setting instanceof ModeSetting) {
+            ModeSetting modeSetting = (ModeSetting) setting;
+            if (modeSetting.getValue() != null) {
+                settingsJson.addProperty(settingName, modeSetting.getValue().getName());
+            }
+        }
+        else if (setting instanceof ListSetting && !(setting instanceof ModeSetting)) {
+            ListSetting<?> listSetting = (ListSetting<?>) setting;
+            if (listSetting.getValue() != null) {
+                settingsJson.addProperty(settingName, listSetting.getValue().toString());
+            }
+        }
+        else if (setting instanceof StringSetting) {
+            String value = ((StringSetting) setting).getValue();
+            value = value.replace("%", "<percentsign>");
+            settingsJson.addProperty(settingName, value);
+        }
     }
 
     @Override
     public void load() {
-        try {
-            if (!Files.exists(getPath())) {
-                System.out.println("Element config file does not exist: " + getPath());
-                save();
-                return;
+        if (config == null) {
+            save();
+            return;
+        }
+
+        for (Element element : Leapfrog.ELEMENT) {
+            if (!config.has(element.getName())) continue;
+
+            JsonObject elementJson = config.getAsJsonObject(element.getName());
+
+            // Load position
+            if (elementJson.has("position")) {
+                JsonObject positionJson = elementJson.getAsJsonObject("position");
+                double x = positionJson.get("x").getAsDouble();
+                double y = positionJson.get("y").getAsDouble();
+                element.setPosition(new Vec2d(x, y));
             }
 
-            String json = new String(Files.readAllBytes(getPath()), StandardCharsets.UTF_8);
-            JsonObject modulesJson = JsonParser.parseString(json).getAsJsonObject();
-
-            Map<String, Element> moduleMap = new HashMap<>();
-            for (Element module : Leapfrog.ELEMENT) {
-                moduleMap.put(module.getName(), module);
+            // Load scale
+            if (elementJson.has("scale")) {
+                element.setScale(elementJson.get("scale").getAsFloat());
             }
 
-            for (Map.Entry<String, JsonElement> entry : modulesJson.entrySet()) {
-                String moduleName = entry.getKey();
-                Element module = moduleMap.get(moduleName);
+            // Load locked state
+            if (elementJson.has("locked")) {
+                element.setLocked(elementJson.get("locked").getAsBoolean());
+            }
 
-                if (module != null) {
-                    JsonObject moduleJson = entry.getValue().getAsJsonObject();
+            // Load settings
+            if (elementJson.has("settings")) {
+                loadElementSettings(element, elementJson.getAsJsonObject("settings"));
+            }
 
-                    if (moduleJson.has("enabled")) {
-                        boolean enabled = moduleJson.get("enabled").getAsBoolean();
-                        module.setToggled(enabled);
-                    }
-
-                    if (moduleJson.has("settings")) {
-                        JsonObject settingsJson = moduleJson.getAsJsonObject("settings");
-
-                        Map<String, Setting> settingMap = new HashMap<>();
-                        for (Setting setting : module.getSettings()) {
-                            settingMap.put(setting.getName(), setting);
-                        }
-
-                        for (Map.Entry<String, JsonElement> settingEntry : settingsJson.entrySet()) {
-                            String settingName = settingEntry.getKey();
-                            Setting setting = settingMap.get(settingName);
-
-                            if (settingName.contains("_Color") || settingName.contains("_first") ||
-                                    settingName.contains("_second")) {
-                                continue;
-                            }
-
-                            if (setting != null) {
-                                Object settingValue = setting.getValue();
-
-                                if (settingValue instanceof BooleanSetting) {
-                                    ((BooleanSetting) settingValue).setValue(settingsJson.get(settingName).getAsBoolean());
-                                } else if (settingValue instanceof NumberSetting) {
-                                    ((NumberSetting) settingValue).setValue(settingsJson.get(settingName).getAsDouble());
-                                } else if (settingValue instanceof BoundNumberSetting) {
-                                    if (settingsJson.has(settingName + "_first") && settingsJson.has(settingName + "_second")) {
-                                        double first = settingsJson.get(settingName + "_first").getAsDouble();
-                                        double second = settingsJson.get(settingName + "_second").getAsDouble();
-                                        ((BoundNumberSetting) settingValue).setValue(first);
-                                        ((BoundNumberSetting) settingValue).setSecondValue(second);
-                                    }
-                                } else if (settingValue instanceof BindSetting) {
-                                    int keyBind = settingsJson.get(settingName).getAsInt();
-                                    ((BindSetting) settingValue).getValue().setBind(keyBind);
-                                } else if (settingValue instanceof ColorSetting) {
-                                    if (settingsJson.has(settingName + "_Color")) {
-                                        JsonObject colorJson = settingsJson.getAsJsonObject(settingName + "_Color");
-                                        int red = colorJson.get("red").getAsInt();
-                                        int green = colorJson.get("green").getAsInt();
-                                        int blue = colorJson.get("blue").getAsInt();
-                                        int alpha = colorJson.get("alpha").getAsInt();
-
-                                        Color color = new Color(red, green, blue, alpha);
-                                        ((ColorSetting) settingValue).setValue(color);
-                                    }
-                                } else if (settingValue instanceof ListSetting<?>) {
-                                    @SuppressWarnings("unchecked")
-                                    ListSetting<Enum<?>> listSetting = (ListSetting<Enum<?>>) settingValue;
-                                    String valueName = settingsJson.get(settingName).getAsString();
-
-                                    for (Enum<?> enumValue : listSetting.getModes()) {
-                                        if (enumValue.name().equals(valueName)) {
-                                            listSetting.setValue(enumValue);
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+            // Load enabled state last to ensure proper initialization
+            if (elementJson.has("enabled")) {
+                boolean shouldBeEnabled = elementJson.get("enabled").getAsBoolean();
+                if (shouldBeEnabled != element.isToggled()) {
+                    toggleElement(element, shouldBeEnabled);
                 }
             }
-
-            System.out.println("Successfully loaded element configuration from: " + getPath());
-        } catch (IOException e) {
-            System.err.println("Error loading element configuration: " + e.getMessage());
-            e.printStackTrace();
-        } catch (Exception e) {
-            System.err.println("Unexpected error while loading element configuration: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
-}
+    private void loadElementSettings(Element element, JsonObject settingsJson) {
+        for (Setting setting : element.getSettings()) {
+            try {
+                loadSettingValue(settingsJson, setting);
+            } catch (Exception ignored) {}
+        }
+    }
 
+    private void loadSettingValue(JsonObject settingsJson, Setting<?> setting) {
+        String settingName = setting.getName();
+
+        if (setting instanceof BooleanSetting && settingsJson.has(settingName)) {
+            ((BooleanSetting) setting).setValue(settingsJson.get(settingName).getAsBoolean());
+        }
+        else if (setting instanceof NumberSetting && settingsJson.has(settingName)) {
+            ((NumberSetting) setting).setValue(settingsJson.get(settingName).getAsDouble());
+        }
+        else if (setting instanceof BoundNumberSetting) {
+            if (settingsJson.has(settingName + "_first") && settingsJson.has(settingName + "_second")) {
+                double first = settingsJson.get(settingName + "_first").getAsDouble();
+                double second = settingsJson.get(settingName + "_second").getAsDouble();
+                ((BoundNumberSetting) setting).setValue(first);
+                ((BoundNumberSetting) setting).setSecondValue(second);
+            }
+        }
+        else if (setting instanceof BindSetting && settingsJson.has(settingName)) {
+            ((BindSetting) setting).getValue().setBind(settingsJson.get(settingName).getAsInt());
+        }
+        else if (setting instanceof ColorSetting && settingsJson.has(settingName + "_Color")) {
+            JsonObject colorJson = settingsJson.getAsJsonObject(settingName + "_Color");
+            try {
+                int red = colorJson.get("red").getAsInt();
+                int green = colorJson.get("green").getAsInt();
+                int blue = colorJson.get("blue").getAsInt();
+                int alpha = colorJson.get("alpha").getAsInt();
+                ((ColorSetting) setting).setValue(new Color(red, green, blue, alpha));
+            } catch (Exception ignored) {}
+        }
+        else if (setting instanceof ModeSetting && settingsJson.has(settingName)) {
+            ModeSetting modeSetting = (ModeSetting) setting;
+            String modeName = settingsJson.get(settingName).getAsString();
+            for (Mode<?> mode : modeSetting.getModes()) {
+                if (mode.getName().equals(modeName)) {
+                    modeSetting.update(mode);
+                    break;
+                }
+            }
+        }
+        else if (setting instanceof ListSetting && !(setting instanceof ModeSetting)) {
+            loadListSetting(settingsJson, settingName, (ListSetting<?>) setting);
+        }
+        else if (setting instanceof StringSetting && settingsJson.has(settingName)) {
+            String value = settingsJson.get(settingName).getAsString();
+            value = value.replace("<percentsign>", "%");
+            ((StringSetting) setting).setValue(value);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void loadListSetting(JsonObject settingsJson, String settingName, ListSetting<T> setting) {
+        if (settingsJson.has(settingName)) {
+            String valueName = settingsJson.get(settingName).getAsString();
+            for (T mode : setting.getModes()) {
+                if (mode.toString().equals(valueName)) {
+                    setting.setValue(mode);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void toggleElement(Element element, boolean shouldBeEnabled) {
+        try {
+            // First ensure the element is unregistered
+            try {
+                Leapfrog.EVENT_BUS.unregister(element);
+            } catch (Exception ignored) {}
+
+            // Set the toggle state
+            element.setToggled(shouldBeEnabled);
+
+            // Register if needed
+            if (shouldBeEnabled) {
+                try {
+                    Leapfrog.EVENT_BUS.register(element);
+                } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+}

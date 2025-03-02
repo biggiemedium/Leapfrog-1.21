@@ -118,7 +118,7 @@ public class KeyBindButton extends SettingButton<Bind> {
 
         // Draw current bind
         String bindText = listening ? "Listening..." : getBindName(setting.getValue());
-        float bindTextWidth = FontUtil.regular12.getStringWidth(bindText);
+        float bindTextWidth = FontUtil.regular12.getStringWidth("Noneya");
         float bindTextX = bindBoxX + (BIND_BOX_WIDTH - bindTextWidth) / 2;
         float bindTextY = bindBoxY + (BIND_BOX_HEIGHT - FontUtil.regular12.getFontHeight(bindText)) / 2;
 
@@ -165,6 +165,9 @@ public class KeyBindButton extends SettingButton<Bind> {
                 .anyMatch(mod -> mod.getKeybind().getValue().getBind() == keyCode);
         if (listening) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE || isBinded) {
+                listening = false;
+            } else if(keyCode == GLFW.GLFW_KEY_DELETE)  {
+                setting.setValue(new Bind(-1));
                 listening = false;
             } else {
                 setting.setValue(new Bind(keyCode));
