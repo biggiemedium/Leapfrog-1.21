@@ -23,6 +23,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         Leapfrog.EVENT_BUS.register(this);
 
         register(new CompassElement());
+        register(new CrystalPVPElement());
         register(new CoordinateElement());
         register(new DateTimeElement());
         register(new FPSElement());
@@ -32,6 +33,8 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new ServerElement());
         register(new SessionStatsElement());
         register(new SpeedElement());
+        register(new TargetHudElement());
+        register(new WatermarkElement());
 
         //register(new NotificationElement());
     }

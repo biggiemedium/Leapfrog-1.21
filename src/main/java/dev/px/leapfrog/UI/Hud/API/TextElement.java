@@ -49,7 +49,7 @@ public abstract class TextElement extends Element {
                 width,
                 height,
                 CORNER_RADIUS,
-                200
+                backgroundAlpha.isVisible() ? backgroundAlpha.getValue().intValue() : 200
         );
 
         float textX = x + BACKGROUND_PADDING;

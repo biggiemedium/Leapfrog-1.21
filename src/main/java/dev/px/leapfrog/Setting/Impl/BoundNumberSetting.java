@@ -119,4 +119,5 @@ public class BoundNumberSetting extends Setting<Number> {
     public Number getSecondValue() {
         return secondValue;
     }
+
 }

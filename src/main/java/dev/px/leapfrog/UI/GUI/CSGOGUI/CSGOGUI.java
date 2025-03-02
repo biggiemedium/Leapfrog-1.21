@@ -66,4 +66,14 @@ public class CSGOGUI extends Screen implements Global {
     public boolean shouldPause() {
         return false;
     }
+
+    @Override
+    public void close() {
+        Leapfrog.CONFIG.save();
+        super.close();
+    }
+
+    public MasterContainer getMaster() {
+        return master;
+    }
 }

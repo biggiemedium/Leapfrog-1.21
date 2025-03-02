@@ -1,6 +1,8 @@
 package dev.px.leapfrog.UI.Hud.API;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.UI.Containers.Draggable;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.Setting.SettingHolder;
@@ -26,12 +28,15 @@ public abstract class Element extends SettingHolder implements Global {
     private Anchor defaultPosition;
     private Draggable drag;
     private float scale;
-    private boolean locked;
+    private boolean locked, background;
     protected FontRenderer HUDFont = FontUtil.regular16;
 
     private static final float SCALE_FACTOR = 0.1f; // 10% scale change per scroll
     private static final float MIN_SCALE = 0.5f;
     private static final float MAX_SCALE = 2.0f;
+
+    public BooleanSetting backgroundShader;
+    public NumberSetting backgroundAlpha;
 
     public Element() {
         super();
@@ -44,6 +49,9 @@ public abstract class Element extends SettingHolder implements Global {
             this.drag = new Draggable();
             this.scale = 1.0f;
             this.locked = getInterface().locked(); // Initialize locked state from annotation
+            this.background = getInterface().background();
+            this.backgroundShader = new BooleanSetting("Background", this, true, () -> background);
+            this.backgroundAlpha = new NumberSetting("Background Alpha", this, 200, 1, 255, 0, () -> background);
         } else {
             throw new RuntimeException("No annotation in " + this.name);
         }
@@ -61,12 +69,10 @@ public abstract class Element extends SettingHolder implements Global {
             drawEditingRect(matrices);
         }
 
-        // Apply scaling transformation
         matrices.translate(position.x, position.y, 0);
         matrices.scale(scale, scale, 1.0f);
         matrices.translate(-position.x, -position.y, 0);
 
-        // Call the abstract render method
         render(matrices, mouseX, mouseY, delta);
 
         matrices.pop();
@@ -119,26 +125,6 @@ public abstract class Element extends SettingHolder implements Global {
      */
     protected void drawBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, Color c1, Color c2, Color c3, Color c4) {
         RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, 0.0f, c1, c2, c3, c4);
-    }
-
-    /**
-     * Draws a background with custom colors and glow effect
-     *
-     * @param matrices The matrix stack
-     * @param x X position
-     * @param y Y position
-     * @param width Width of the element
-     * @param height Height of the element
-     * @param radius Corner radius
-     * @param alpha Alpha value (0-255)
-     * @param glow Glow size
-     * @param c1 Top-left color
-     * @param c2 Top-right color
-     * @param c3 Bottom-left color
-     * @param c4 Bottom-right color
-     */
-    protected void drawBackgroundWithGlow(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float glow, Color c1, Color c2, Color c3, Color c4) {
-        RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, glow, c1, c2, c3, c4);
     }
 
     /**
@@ -326,5 +312,6 @@ public abstract class Element extends SettingHolder implements Global {
         double y() default 0;
         Anchor anchor() default Anchor.TOP_LEFT;
         boolean locked() default false;
+        boolean background() default true;
     }
 }

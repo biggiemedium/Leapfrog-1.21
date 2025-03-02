@@ -38,6 +38,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static HoleManager HOLE;
 	public static NanoVGManager NANOVG;
 	public static NotificationManager NOTIFICATION;
+	public static ConfigManager CONFIG;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -80,10 +81,12 @@ public class Leapfrog implements ClientModInitializer {
 
 		NOTIFICATION = new NotificationManager();
 
+		CONFIG = new ConfigManager();
+
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
 
-
+		CONFIG.load();
 	}
 
 	public static void onShutdownHook() {
@@ -92,6 +95,7 @@ public class Leapfrog implements ClientModInitializer {
 				NANOVG.shutdown();
 			}
 			THREAD.shutdown();
+			CONFIG.save();
 		}));
 	}
 

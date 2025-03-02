@@ -18,6 +18,8 @@ public class EventManager implements Global {
         Leapfrog.EVENT_BUS.register(this);
     }
 
+    public CSGOGUI CSGOGUI = new CSGOGUI();
+
     @Subscribe
     public void onKeyPress(KeyPressEvent event) {
 
@@ -30,7 +32,14 @@ public class EventManager implements Global {
         }
 
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
-            mc.setScreen(new CSGOGUI());
+            mc.setScreen(CSGOGUI);
+        }
+
+        if(event.getKey() == GLFW.GLFW_KEY_O) {
+            Leapfrog.CONFIG.createConfig("PX");
+        }
+        if(event.getKey() == GLFW.GLFW_KEY_P) {
+            Leapfrog.CONFIG.loadConfig("PX");
         }
     }
 

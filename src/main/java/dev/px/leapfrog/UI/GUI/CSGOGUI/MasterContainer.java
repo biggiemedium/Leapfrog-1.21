@@ -130,4 +130,12 @@ public class MasterContainer implements IComponent, IScroll, IKey {
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         ((MainDisplayContainer) mainDisplayContainer).onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
+
+    public Vec2d getPosition() {
+        return position;
+    }
+
+    public void setPosition(Vec2d position) {
+        this.position = position;
+    }
 }

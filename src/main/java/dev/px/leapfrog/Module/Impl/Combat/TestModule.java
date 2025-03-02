@@ -4,8 +4,6 @@ import com.google.common.eventbus.Subscribe;
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
-import dev.px.leapfrog.Module.Impl.Combat.TEST.BABABABA;
-import dev.px.leapfrog.Module.Impl.Combat.TEST.STOOOPID;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
@@ -30,10 +28,6 @@ public class TestModule extends Module {
     private BoundNumberSetting boundNumber = new BoundNumberSetting("Bound Number", this, 2, 4, 0, 10, 1, () -> testSetting.getValue());
     private ColorSetting colorSetting = new ColorSetting("Color Setting", this, new Color(203, 155, 187));
     private StringSetting stringSetting = new StringSetting("Test", this, "Test");
-    private ModeSetting modeSetting = new ModeSetting("Mode", this)
-            .add(new BABABABA("TST", this))
-            .add(new STOOOPID("STOOPID", this))
-            .setDefault("TST");
 
     private OtherClientPlayerEntity fakePlayer;
 
