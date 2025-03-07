@@ -4,11 +4,16 @@ import com.google.common.eventbus.Subscribe;
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec3d;
 import dev.px.leapfrog.Util.Release.Development;
+import dev.px.leapfrog.mixin.Accessor.IMixinRenderTickCounterDynamic;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.entity.Entity;
 
 import java.awt.*;
@@ -22,52 +27,39 @@ public class TestModule extends Module {
 
     }
 
-    private BooleanSetting testSetting = new BooleanSetting("Test Setting", this, false);
-    private BooleanSetting visibleSetting = new BooleanSetting("Visible Setting", this, false, () -> testSetting.getValue());
-    private NumberSetting numberSetting = new NumberSetting("Test", this, 5, 0, 10, 0, () -> visibleSetting.getValue());
-    private BoundNumberSetting boundNumber = new BoundNumberSetting("Bound Number", this, 2, 4, 0, 10, 1, () -> testSetting.getValue());
-    private ColorSetting colorSetting = new ColorSetting("Color Setting", this, new Color(203, 155, 187));
-    private StringSetting stringSetting = new StringSetting("Test", this, "Test");
+    private final NumberSetting amount = new NumberSetting("Amount", this, 2, 2, 5, 1);
 
-    private OtherClientPlayerEntity fakePlayer;
-
-    @Subscribe
-    public void onSlowdown(PlayerMotionEvent event) {
-        if(mc.player == null) return;
-        if(event.getStage() == Event.Stage.Pre) {
-            if(mc.player.horizontalCollision) {
-                if(mc.player.age % 3 == 0) {
-                    event.setOnGround(true);
-                    mc.player.jump();
-                }
-            }
-        } else {
-            event.setOnGround(mc.player.isOnGround());
-        }
-
-        if(testSetting.getValue()) {
-            LOGGER.info("ITS ON");
-        }
-    }
+    private int ticks;
 
     @Override
     public void onEnable() {
         LOGGER.info("Module Enabled");
         super.onEnable();
         if(isNullCheck()) return;
-        fakePlayer = new OtherClientPlayerEntity(mc.world, new GameProfile(UUID.fromString("66123666-6666-6666-6666-666666666600"), "Barnaby"));
-        fakePlayer.copyPositionAndRotation(mc.player);
-        mc.world.addEntity(fakePlayer);
+
 
     }
 
     @Override
     public void onDisable() {
         super.onDisable();
-        if (fakePlayer == null) return;
-        fakePlayer.kill();
-        fakePlayer.setRemoved(Entity.RemovalReason.KILLED);
-        fakePlayer.onRemoved();
-        fakePlayer = null;
+    }
+
+    @Subscribe
+    public void update(PlayerMotionEvent event) {
+        if(isNullCheck() ) return;
+        if(mc.player.isOnGround()) {
+            ticks++;
+        } else {
+            ticks = 0;
+        }
+    }
+
+    @Subscribe
+    public void predict(PlayerSlowDownEvent event) {
+        if(ticks % this.amount.getValue().intValue() != 0) {
+            event.setMultiplier(1.0f, 1.0f);
+            event.cancel();
+        }
     }
 }

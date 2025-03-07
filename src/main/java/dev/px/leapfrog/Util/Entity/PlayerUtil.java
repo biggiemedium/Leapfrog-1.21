@@ -33,12 +33,14 @@ public class PlayerUtil implements Global {
 
     public static boolean onLiquid() {
         boolean onLiquid = false;
+        assert mc.player != null;
         Box playerBB = mc.player.getBoundingBox();
         int y = (int) playerBB.offset(0.0, -0.01, 0.0).minY;
 
         for (int x = MathHelper.floor(playerBB.minX); x < MathHelper.floor(playerBB.maxX) + 1; ++x) {
             for (int z = MathHelper.floor(playerBB.minZ); z < MathHelper.floor(playerBB.maxZ) + 1; ++z) {
                 BlockPos pos = new BlockPos(x, y, z);
+                assert mc.world != null;
                 Block block = mc.world.getBlockState(pos).getBlock();
 
                 if (block != Blocks.AIR) {

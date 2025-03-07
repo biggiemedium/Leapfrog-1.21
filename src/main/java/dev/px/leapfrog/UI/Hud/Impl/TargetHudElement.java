@@ -266,10 +266,7 @@ public class TargetHudElement extends Element {
             float glowIntensity = (float)(0.5f + 0.5f * Math.sin(glowTimer * Math.PI * 2));
             float glow = 0.1f + glowIntensity * 0.1f;
 
-            RenderUtil.drawOutlinedHUDElement(matrices,
-                    healthBarX, healthBarY, minWidth, healthBarHeight,
-                    healthBarRad, glow, alphaF, 1.0f,
-                    currentColor, currentColor, currentColor, currentColor);
+
         }
 
         // Draw armor and held items
@@ -424,10 +421,7 @@ public class TargetHudElement extends Element {
             float glowIntensity = (float) (0.5f + 0.5f * Math.sin(glowTimer * Math.PI * 2));
             float glow = 0.1f + glowIntensity * 0.1f;
 
-            RenderUtil.drawOutlinedHUDElement(matrices,
-                    barX, barY, filledWidth, barHeight,
-                    barRadius, glow, alphaF, 1f,
-                    currentStartColor, currentEndColor, currentEndColor, currentStartColor);
+
         }
 
         // Draw health text and distance (if enabled)

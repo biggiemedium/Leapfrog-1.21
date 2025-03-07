@@ -1,6 +1,7 @@
 package dev.px.leapfrog.mixin;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
@@ -54,7 +55,12 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "getWindowTitle", at = @At("RETURN"), cancellable = true)
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
-        cir.setReturnValue(Leapfrog.NAME + " | v" + Leapfrog.VERSION);
+        StringBuilder builder = new StringBuilder(Leapfrog.NAME);
+        builder.append(" | v" + Leapfrog.VERSION);
+        if(Leapfrog.RELEASE == Release.DEVELOPMENT) {
+            builder.append(" " + "- development");
+        }
+        cir.setReturnValue(builder.toString());
     }
 
     @Inject(method = "close", at = @At("TAIL"), cancellable = true)

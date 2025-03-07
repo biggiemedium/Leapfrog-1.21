@@ -111,10 +111,10 @@ public class ModeButton extends SettingButton<Mode<?>> {
             List<Mode<?>> modes = setting.getModes();
             int currentIndex = modes.indexOf(setting.getValue());
 
-            if (button == 0) { // Left click - next mode
+            if (button == 0) {
                 int nextIndex = (currentIndex + 1) % modes.size();
                 setting.update(modes.get(nextIndex));
-            } else if (button == 1) { // Right click - previous mode
+            } else if (button == 1) {
                 int prevIndex = (currentIndex - 1 + modes.size()) % modes.size();
                 setting.update(modes.get(prevIndex));
             }

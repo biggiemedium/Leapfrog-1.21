@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin.GUI;
 
+import dev.px.leapfrog.Util.Thread.NetworkUtil;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -15,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.concurrent.CompletableFuture;
 
 @Mixin(TitleScreen.class)
 public class MixinTitleScreen extends MixinScreen {

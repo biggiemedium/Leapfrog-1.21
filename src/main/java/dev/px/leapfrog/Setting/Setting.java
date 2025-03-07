@@ -32,7 +32,7 @@ public abstract class Setting<T> {
         this.parent = parent;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
-        parent.create(this);
+        parent.getSettings().add(this);
     }
 
     public Setting(final String name, final Mode<?> parent, final T defaultValue, final BooleanSupplier hideIf) {

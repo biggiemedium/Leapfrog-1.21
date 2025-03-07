@@ -2,6 +2,7 @@ package dev.px.leapfrog.Module.Impl.Movement;
 
 import dev.px.leapfrog.Module.Impl.Movement.jesus.KharuJesus;
 import dev.px.leapfrog.Module.Impl.Movement.jesus.NCPJesus;
+import dev.px.leapfrog.Module.Impl.Movement.jesus.VanillaJesus;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
@@ -14,9 +15,18 @@ public class Jesus extends Module {
     }
 
     private ModeSetting mode = new ModeSetting("Mode", this)
+            .add(new VanillaJesus("Vanilla", this))
             .add(new NCPJesus("NCP", this))
             .add(new KharuJesus("Kharu", this))
             .setDefault("NCP");
 
+    @Override
+    protected void onEnable() {
+        super.onEnable();
+    }
 
+    @Override
+    protected void onDisable() {
+        super.onDisable();
+    }
 }

@@ -104,7 +104,7 @@ public class CoordinateElement extends TextElement {
             float x = (float) (getPosition().x + getSize().x - 10);
             float y = (float) (getPosition().y + getSize().y / 2 - 5);
 
-            RenderUtil.drawCircle(matrices, x + 5, y + 5, 5, new Color(255, 255, 255, 120));
+          //  RenderUtil.drawCircle(matrices, x + 5, y + 5, 5, new Color(255, 255, 255, 120));
 
         }
     }

@@ -1,139 +1,132 @@
 package dev.px.leapfrog.UI.Notification;
 
 import dev.px.leapfrog.Util.Math.Timer;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
 public class Notification {
+
     private String title;
     private String content;
+    private Vec2d position;
+    private Vec2d targetPosition;
     private NotificationType type;
     private long duration;
     private Timer timer;
-    private boolean expired;
-    private float animationProgress;
-    private boolean demo;
+    private boolean demo, shouldRemove;
 
-    private Notification() {
-        this.title = "Notification";
-        this.content = "";
-        this.type = NotificationType.INFO;
-        this.duration = 3000;
+    /**
+     * Creates a new notification
+     * @param title The title of the notification
+     * @param content The content of the notification
+     * @param type The type of notification
+     * @param duration How long the notification should stay on screen
+     * @param demo Whether this is a demo notification that won't auto-remove
+     */
+    public Notification(String title, String content, NotificationType type, long duration, boolean demo) {
+        this.title = title;
+        this.content = content;
+        this.type = type;
+        this.duration = duration;
+        this.demo = demo;
+        this.position = new Vec2d(0, 0);
+        this.targetPosition = new Vec2d(0, 0);
         this.timer = new Timer();
-        this.expired = false;
-        this.animationProgress = 1.0f; // Start with full animation (slide in)
-        this.demo = false;
+        this.timer.reset();
     }
 
-    public void show() {
-        timer.reset();
-        this.expired = false;
-        this.animationProgress = 1.0f;
+    /**
+     * Sets whether this notification should be removed
+     * @param shouldRemove True if should remove
+     */
+    public void setShouldRemove(boolean shouldRemove) {
+        this.shouldRemove = shouldRemove;
     }
 
-    public boolean isExpired() {
-        return (!demo && timer.passed(duration)) || expired;
+    /**
+     * Checks if this notification should be removed
+     * @return True if should be removed
+     */
+    public boolean shouldRemove() {
+        return shouldRemove || (!demo && timer.passed(duration));
     }
 
-    public float getProgress() {
-        return Math.max(0, Math.min(1, timer.getTime() / (float)duration));
+    /**
+     * Gets the current position
+     * @return Position vector
+     */
+    public Vec2d getPosition() {
+        return position;
     }
 
-    // Getters
-    public String getTitle() {
-        return title;
+    /**
+     * Sets the current position
+     * @param position New position
+     */
+    public void setPosition(Vec2d position) {
+        this.position = position;
     }
 
-    public String getContent() {
-        return content;
+    /**
+     * Gets the target position
+     * @return Target position vector
+     */
+    public Vec2d getTargetPosition() {
+        return targetPosition;
     }
 
-    public NotificationType getType() {
-        return type;
+    /**
+     * Sets the target position
+     * @param targetPosition New target position
+     */
+    public void setTargetPosition(Vec2d targetPosition) {
+        this.targetPosition = targetPosition;
     }
 
-    public long getDuration() {
-        return duration;
-    }
-
+    /**
+     * Gets the timer
+     * @return Timer instance
+     */
     public Timer getTimer() {
         return timer;
     }
 
-    public float getAnimationProgress() {
-        return animationProgress;
+    /**
+     * Gets the notification title
+     * @return Title string
+     */
+    public String getTitle() {
+        return title;
     }
 
-    public void setAnimationProgress(float animationProgress) {
-        this.animationProgress = animationProgress;
+    /**
+     * Gets the notification content
+     * @return Content string
+     */
+    public String getContent() {
+        return content;
     }
 
+    /**
+     * Gets the notification type
+     * @return NotificationType enum
+     */
+    public NotificationType getType() {
+        return type;
+    }
+
+    /**
+     * Gets the notification duration
+     * @return Duration in milliseconds
+     */
+    public long getDuration() {
+        return duration;
+    }
+
+    /**
+     * Checks if this is a demo notification
+     * @return True if demo
+     */
     public boolean isDemo() {
         return demo;
-    }
-
-    public void dismiss() {
-        this.expired = true;
-    }
-
-    // Builder methods
-    public static Builder create() {
-        return new Builder();
-    }
-
-    public static class Builder {
-        private final Notification notification;
-
-        private Builder() {
-            notification = new Notification();
-        }
-
-        public Builder withTitle(String title) {
-            notification.title = title;
-            return this;
-        }
-
-        public Builder withContent(String content) {
-            notification.content = content;
-            return this;
-        }
-
-        public Builder withType(NotificationType type) {
-            notification.type = type;
-            return this;
-        }
-
-        public Builder withDuration(long duration) {
-            notification.duration = duration;
-            return this;
-        }
-
-        public Builder asDemo(boolean demo) {
-            notification.demo = demo;
-            return this;
-        }
-
-        public Notification build() {
-            return notification;
-        }
-
-        // Convenience methods for common notification types
-        public static Notification info(String title, String content, long duration) {
-            return create().withTitle(title).withContent(content)
-                    .withType(NotificationType.INFO).withDuration(duration).build();
-        }
-
-        public static Notification warning(String title, String content, long duration) {
-            return create().withTitle(title).withContent(content)
-                    .withType(NotificationType.WARNING).withDuration(duration).build();
-        }
-
-        public static Notification error(String title, String content, long duration) {
-            return create().withTitle(title).withContent(content)
-                    .withType(NotificationType.ERROR).withDuration(duration).build();
-        }
-
-        public static Notification success(String title, String content, long duration) {
-            return create().withTitle(title).withContent(content)
-                    .withType(NotificationType.SUCCESS).withDuration(duration).build();
-        }
     }
 }

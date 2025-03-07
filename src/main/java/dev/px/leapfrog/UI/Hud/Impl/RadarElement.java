@@ -16,8 +16,6 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 
 import java.awt.Color;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Element.ElementInterface(name = "Radar", description = "Entity Radar", x = 700, y = 10, anchor = Anchor.TOP_RIGHT)
 public class RadarElement extends Element {
@@ -79,7 +77,7 @@ public class RadarElement extends Element {
         }
 
         // Draw player in center
-        RenderUtil.drawCircle(matrices, x + center, y + center, 2.0f, centerColor.getValue());
+       // RenderUtil.drawCircle(matrices, x + center, y + center, 2.0f, centerColor.getValue());
 
         // Get player position
         ClientPlayerEntity player = mc.player;
@@ -132,9 +130,8 @@ public class RadarElement extends Element {
                 float dotX = x + center + (float)rotatedX;
                 float dotZ = y + center + (float)rotatedZ;
 
-                // Ensure the dot is within the radar bounds
                 if (dotX >= x && dotX <= x + radarSize && dotZ >= y && dotZ <= y + radarSize) {
-                    RenderUtil.drawCircle(matrices, dotX, dotZ, 2.0f, dotColor);
+                //    RenderUtil.drawCircle(matrices, dotX, dotZ, 2, dotColor);
                 }
             }
         }

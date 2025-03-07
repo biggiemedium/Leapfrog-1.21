@@ -7,6 +7,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.Notification.Notification;
+import dev.px.leapfrog.UI.Notification.NotificationType;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.text.Text;
 import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
@@ -34,11 +35,14 @@ public class EventManager implements Global {
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
             mc.setScreen(CSGOGUI);
         }
-
     }
 
     @Subscribe
     public void onToggle(ModuleToggleEvent event) {
-        Leapfrog.NOTIFICATION.info("Test", "WE ARE TESTING RN", 5_000);
+        if(event.getModule().isToggled()) {
+            Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Enabled", event.getModule().getName() + " has been toggled", NotificationType.SUCCESS, 3_000);
+        } else {
+            Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Disabled", event.getModule().getName() + " has been toggled", NotificationType.ERROR, 3_000);
+        }
     }
 }

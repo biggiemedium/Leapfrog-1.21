@@ -45,10 +45,8 @@ public class HUDScreen extends Screen implements Global {
         MatrixStack matrices = context.getMatrices();
         matrices.push();
 
-        // Draw center snap lines
         drawCenterLines(matrices);
 
-        // Draw GUI button
         RenderUtil.drawRectShaderClientColor(
                 matrices,
                 buttonX,
@@ -59,7 +57,6 @@ public class HUDScreen extends Screen implements Global {
                 255 * BUTTON_ALPHA
         );
 
-        // GUI button text
         String text = "GUI";
         float textWidth = FontUtil.regular_bold24.getStringWidth(text);
         float textHeight = FontUtil.regular_bold24.getFontHeight(text);
@@ -67,20 +64,17 @@ public class HUDScreen extends Screen implements Global {
         float textY = buttonY + (BUTTON_HEIGHT - textHeight) / 2;
         FontUtil.regular_bold24.drawString(matrices, text, Math.round(textX), Math.round(textY), -1);
 
-        // Render non-dragged elements
         for (Element element : Leapfrog.ELEMENT) {
             if (element.isToggled() && element != draggedElement) {
                 element.renderWithScale(matrices, mouseX, mouseY, delta);
             }
         }
 
-        // Handle and render dragged element
         if (isDragging && draggedElement != null && !draggedElement.isLocked()) {
             Vec2d snappedPos = layoutHandler.handleSnapping(draggedElement, Leapfrog.ELEMENT, mouseX, mouseY);
             draggedElement.setPosition(snappedPos);
             draggedElement.renderWithScale(matrices, mouseX, mouseY, delta);
 
-            // Render snap lines
             layoutHandler.renderSnapLines(matrices);
         }
 
@@ -96,11 +90,10 @@ public class HUDScreen extends Screen implements Global {
             return true;
         }
 
-        // Check elements in reverse order (top to bottom)
         for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
             Element element = Leapfrog.ELEMENT.get(i);
             if (element.isToggled() && element.isHovered(mouseX, mouseY)) {
-                if (button == 0) { // Left click
+                if (button == 0) {
                     if (element.isLocked()) {
                         return true;
                     }
@@ -113,8 +106,7 @@ public class HUDScreen extends Screen implements Global {
                             mouseY - element.getPosition().y
                     ));
                     return true;
-                } else if (button == 1) { // Right click
-                    // Allow toggling even for locked elements
+                } else if (button == 1) {
                     element.toggle();
                     return true;
                 }
@@ -130,7 +122,7 @@ public class HUDScreen extends Screen implements Global {
             draggedElement.getDrag().dragging = false;
             isDragging = false;
             draggedElement = null;
-            layoutHandler.reset(); // Reset the layout handler
+            layoutHandler.reset();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -138,7 +130,6 @@ public class HUDScreen extends Screen implements Global {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        // Not needed as we handle dragging in render
         super.mouseMoved(mouseX, mouseY);
     }
 
@@ -191,7 +182,6 @@ public class HUDScreen extends Screen implements Global {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        // Check elements in reverse order (top to bottom)
         for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
             Element element = Leapfrog.ELEMENT.get(i);
             if (element.isToggled() && !element.isLocked() && element.isHovered(mouseX, mouseY)) {

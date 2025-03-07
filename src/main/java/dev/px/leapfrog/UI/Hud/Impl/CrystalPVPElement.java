@@ -22,7 +22,6 @@ import java.util.*;
 @Element.ElementInterface(name = "CrystalPVP", description = "Display crystal PVP related items", x = 5, y = 50, anchor = Anchor.TOP_RIGHT)
 public class CrystalPVPElement extends Element {
 
-    // Settings
     private final BooleanSetting showBackground = new BooleanSetting("Show Background", this, true);
     private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 16, 15, 24, 1);
     private final NumberSetting cornerRadius = new NumberSetting("Corner Radius", this, 4, 0, 10, 0.5f);
@@ -34,9 +33,8 @@ public class CrystalPVPElement extends Element {
     private final ColorSetting textColor = new ColorSetting("Text Color", this, new Color(255, 255, 255, 255));
 
     private final String title = "Resources";
-    private final float titlePadding = 2f; // Reduced padding for tighter layout
+    private final float titlePadding = 2f;
 
-    // PVP items to track
     private static class TrackedItem {
         final Item item;
         final String name;
@@ -54,16 +52,13 @@ public class CrystalPVPElement extends Element {
             this.itemStack = new ItemStack(item);
         }
 
-        // Get the animation progress (0.0 to 1.0)
         public float getAnimationFactor() {
             return (float) slideAnimation.getAnimationFactor();
         }
 
-        // Update visibility based on count
         public boolean updateVisibility(boolean hadItems) {
             boolean hasItems = count > 0;
 
-            // If visibility changed, trigger animation
             if (hasItems != hadItems) {
                 slideAnimation.setState(hasItems);
                 visible = hasItems;
@@ -93,7 +88,6 @@ public class CrystalPVPElement extends Element {
     private void updateItemCounts() {
         if (mc.player == null) return;
 
-        // Count items in inventory
         for (TrackedItem trackedItem : trackedItems) {
             boolean hadItems = trackedItem.count > 0;
             trackedItem.count = 0;
@@ -104,13 +98,11 @@ public class CrystalPVPElement extends Element {
                 }
             }
 
-            // Update visibility and animation state
             trackedItem.updateVisibility(hadItems);
         }
     }
 
     private void updateSize() {
-        // Count visible items
         int visibleCount = 0;
         for (TrackedItem item : trackedItems) {
             if (item.count > 0 || item.getAnimationFactor() > 0) {
@@ -118,24 +110,19 @@ public class CrystalPVPElement extends Element {
             }
         }
 
-        // Use at least 1 row for title even when empty
         visibleCount = Math.max(visibleCount, 1);
 
         float rowHeightValue = rowHeight.getValue().floatValue();
-        float titleHeight = showTitle.getValue() ? HUDFont.getFontHeight(title) + titlePadding * 2 + 2 : 0; // +2 for line
+        float titleHeight = showTitle.getValue() ? HUDFont.getFontHeight(title) + titlePadding * 2 + 2 : 0;
 
-        // Calculate size
         float contentHeight = visibleCount * rowHeightValue;
-        float height = titleHeight + contentHeight + 6; // Add padding
+        float height = titleHeight + contentHeight + 6;
         float width = 0;
 
-        // Find the maximum width needed
-        // Check width needed for title
         if (showTitle.getValue()) {
             width = Math.max(width, HUDFont.getStringWidth(title) + 16);
         }
 
-        // Check width needed for items
         for (TrackedItem item : trackedItems) {
             String text = item.name;
             if (showCount.getValue()) {
@@ -144,7 +131,6 @@ public class CrystalPVPElement extends Element {
             width = Math.max(width, rowHeightValue + 4 + HUDFont.getStringWidth(text) + 8);
         }
 
-        // Ensure minimum width
         width = Math.max(width, 90);
 
         setSize(new Vec2d(width, height));
@@ -153,7 +139,7 @@ public class CrystalPVPElement extends Element {
     @Override
     public void render(MatrixStack matrices, double mouseX, double mouseY, float delta) {
         long currentTime = System.currentTimeMillis();
-        if (currentTime - lastUpdateTime > 200) { // Update every 200ms
+        if (currentTime - lastUpdateTime > 200) {
             updateItemCounts();
             updateSize();
             lastUpdateTime = currentTime;
@@ -164,7 +150,6 @@ public class CrystalPVPElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-        // Draw background
         if (showBackground.getValue()) {
             RenderUtil.drawHUDElement(
                     matrices,
@@ -178,17 +163,14 @@ public class CrystalPVPElement extends Element {
         float rowHeightValue = rowHeight.getValue().floatValue();
         float currentY = y + 3;
 
-        // Draw title if enabled
         if (showTitle.getValue()) {
-            // Draw centered title
             float titleWidth = HUDFont.getStringWidth(title);
             float titleX = x + (width - titleWidth) / 2;
             float titleY = currentY + titlePadding;
 
             HUDFont.drawString(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
 
-            // Add separator line - CLOSER TO TEXT
-            float lineY = titleY + HUDFont.getFontHeight(title) + 1; // Just 1px below text
+            float lineY = titleY + HUDFont.getFontHeight(title) + 1;
             RenderUtil.drawLine(
                     matrices,
                     x + width * 0.2f, lineY,
@@ -197,14 +179,12 @@ public class CrystalPVPElement extends Element {
                     new Color(titleColor.getValue().getRed(),
                             titleColor.getValue().getGreen(),
                             titleColor.getValue().getBlue(),
-                            titleColor.getValue().getAlpha() * 3/4).getRGB() // 75% of original alpha for better visibility
+                            titleColor.getValue().getAlpha() * 3/4).getRGB()
             );
 
-            // Update current Y position for items - small space after the line
-            currentY = lineY + 3; // Just 3px below line
+            currentY = lineY + 3;
         }
 
-        // Check if there are any items to display
         boolean hasVisibleItems = false;
         for (TrackedItem item : trackedItems) {
             if (item.count > 0 || item.getAnimationFactor() > 0) {
@@ -213,7 +193,6 @@ public class CrystalPVPElement extends Element {
             }
         }
 
-        // Show a placeholder message if no items and title is not shown
         if (!hasVisibleItems && !showTitle.getValue()) {
             String noItems = "No resources";
             float noItemsWidth = HUDFont.getStringWidth(noItems);
@@ -225,24 +204,19 @@ public class CrystalPVPElement extends Element {
                             textColor.getValue().getBlue(), textColor.getValue().getAlpha() / 2).getRGB());
         }
 
-        // Draw visible items
         for (TrackedItem item : trackedItems) {
             float animFactor = item.getAnimationFactor();
 
-            // Skip if completely invisible
             if (animFactor <= 0 && item.count <= 0) continue;
 
-            // Calculate offsets for animation
             float alpha = animFactor;
             float offsetX = (1.0f - animFactor) * width;
 
-            // Create text
             String text = item.name;
             if (showCount.getValue()) {
                 text += ": " + item.count;
             }
 
-            // Apply alpha based on animation
             Color renderedColor = new Color(
                     textColor.getValue().getRed(),
                     textColor.getValue().getGreen(),
@@ -250,33 +224,26 @@ public class CrystalPVPElement extends Element {
                     (int)(textColor.getValue().getAlpha() * alpha)
             );
 
-            // Push matrix for animation offset
             matrices.push();
             matrices.translate(offsetX, 0, 0);
 
-            // Draw item using simple drawItem method from Matrix Stack
             float itemX = x + 4;
             float itemY = currentY;
 
-            // Setup render states for item drawing
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
 
-            // Draw item
             DrawContext itemContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
             itemContext.drawItem(item.itemStack, (int)itemX, (int)itemY);
 
-            // Reset render states
             RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             RenderSystem.disableBlend();
 
-            // Draw text
             HUDFont.drawString(matrices, text, x + rowHeightValue + 6, currentY + (rowHeightValue - HUDFont.getFontHeight(text)) / 2, renderedColor.getRGB());
 
             matrices.pop();
 
-            // Move to next row
             currentY += rowHeightValue;
         }
     }

@@ -1,6 +1,7 @@
 package dev.px.leapfrog.UI.Hud.API;
 
 public enum Anchor {
+    NONE,
     TOP_LEFT,
     TOP_CENTER,
     TOP_RIGHT,

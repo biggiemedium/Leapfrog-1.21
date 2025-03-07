@@ -3,8 +3,12 @@ package dev.px.leapfrog.Module.Impl.Movement;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
+import dev.px.leapfrog.Module.Impl.Movement.noslow.GrimNoSlow;
+import dev.px.leapfrog.Module.Impl.Movement.noslow.NCPNoSlow;
+import dev.px.leapfrog.Module.Impl.Movement.noslow.SimpleNoSlow;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Setting;
 import net.minecraft.network.packet.c2s.play.*;
 import net.minecraft.util.math.BlockPos;
@@ -19,25 +23,21 @@ public class NoSlow extends Module {
 
     }
 
+    private ModeSetting mode = new ModeSetting("Mode", this)
+        .add(new SimpleNoSlow("Simple", this))
+            .add(new GrimNoSlow("Grim", this))
+            .add(new GrimNoSlow("Grim New", this))
+            .add(new NCPNoSlow("NCP", this))
+            .setDefault("Simple");
 
-    @Subscribe
-    public void onSlowDownEvent(PlayerSlowDownEvent event) {
-
+    @Override
+    protected void onEnable() {
+        super.onEnable();
     }
 
-    @Subscribe
-    public void onMotionUpdateEvent(PlayerMotionEvent event) {
-        if(mc.player == null || mc.world == null) {
-            return;
-        }
-
-
-    }
-
-    private enum Mode {
-        Vanilla,
-        NCP,
-        Grim
+    @Override
+    protected void onDisable() {
+        super.onDisable();
     }
 
 }

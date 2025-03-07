@@ -34,16 +34,16 @@ public abstract class Mode<T> implements Global, Toggleable {
      * Registers this mode to the event bus and triggers the enable behavior.
      */
     public final void register() {
-        Leapfrog.EVENT_BUS.register(this);
-        this.onEnable();
+            Leapfrog.EVENT_BUS.register(this);
+            onEnable();
     }
 
     /**
      * Unregisters this mode from the event bus and triggers the disable behavior.
      */
     public final void unregister() {
-        Leapfrog.EVENT_BUS.unregister(this);
-        this.onDisable();
+            Leapfrog.EVENT_BUS.unregister(this);
+            onDisable();
     }
 
     /**

@@ -55,27 +55,6 @@ public class RenderUtil implements Global {
         endRender();
     }
 
-    public static void drawBlur(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness) {
-        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        BLUR.setParameters(x, y, width, height, radius, alpha, quality, brightness);
-        BLUR.use();
-        BufferRenderer.drawWithGlobalProgram(bb.end());
-        endRender();
-    }
-
-    public static void drawBlur(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness, Color tint) {
-        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        BLUR.setParameters(x, y, width, height, radius, alpha, quality, brightness, tint);
-        BLUR.use();
-        BufferRenderer.drawWithGlobalProgram(bb.end());
-        endRender();
-    }
-
-    public static void drawBlurWithGradient(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float quality, float brightness, Color c1, Color c2, Color c3, Color c4) {
-        drawBlur(matrices, x, y, width, height, radius, alpha, quality, brightness);
-        drawRectShader(matrices, x, y, width, height, radius, alpha * 0.3f, c1, c2, c3, c4);
-    }
-
     public static void drawHUDElement(MatrixStack matrices, float x, float y, float width, float height,
                                       float width2, float height2, float radius, float blend, float alpha,
                                       float outline, float glow, Color c1, Color c2, Color c3, Color c4) {
@@ -90,16 +69,6 @@ public class RenderUtil implements Global {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
         HUD_SHADER.setParameters(x, y, width, height, radius, alpha);
         HUD_SHADER.use();
-        BufferRenderer.drawWithGlobalProgram(bb.end());
-        endRender();
-    }
-
-    public static void drawOutlinedHUDElement(MatrixStack matrices, float x, float y, float width, float height,
-                                              float radius, float glow, float alpha, float blend,
-                                              Color c1, Color c2, Color c3, Color c4) {
-        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        OUTLINED_HUD_SHADER.setParameters(x, y, width, height, radius, glow, alpha, blend, c1, c2, c3, c4);
-        OUTLINED_HUD_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }
@@ -204,44 +173,7 @@ public class RenderUtil implements Global {
     }
 
 
-    public static void drawCircle(MatrixStack matrices, float x, float y, float radius, Color color) {
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        RenderSystem.defaultBlendFunc();
-
-        BufferBuilder buffer = Tessellator.getInstance().begin(
-                VertexFormat.DrawMode.TRIANGLE_FAN,
-                VertexFormats.POSITION_COLOR
-        );
-
-        // Center vertex
-        buffer.vertex(matrix, x, y, 0f)
-                .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
-
-        // Create circle vertices
-        int segments = 40;
-        for (int i = 0; i <= segments; i++) {
-            double angle = Math.PI * 2 * i / segments;
-            float dx = (float) (Math.cos(angle) * radius);
-            float dy = (float) (Math.sin(angle) * radius);
-
-            buffer.vertex(matrix, x + dx, y + dy, 0f)
-                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
-        }
-
-        BuiltBuffer built = buffer.end();
-        if (built != null) {
-            try {
-                built.close(); // Use close() instead of release()
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-        RenderSystem.disableBlend();
-    }
 
     public static void drawCircleOutline(MatrixStack matrices, float x, float y, float radius, float thickness, Color color) {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -290,10 +222,6 @@ public class RenderUtil implements Global {
         RenderSystem.disableBlend();
     }
 
-    public static void drawCircleWithOutline(MatrixStack matrices, float x, float y, float radius, float outlineThickness, Color fillColor, Color outlineColor) {
-        drawCircle(matrices, x, y, radius, fillColor);
-        drawCircleOutline(matrices, x, y, radius + (outlineThickness / 2), outlineThickness, outlineColor);
-    }
 
     public static void drawTexturedRect(MatrixStack matrices, Identifier texture, float x, float y, float width, float height) {
         RenderSystem.setShader(GameRenderer::getPositionTexProgram);

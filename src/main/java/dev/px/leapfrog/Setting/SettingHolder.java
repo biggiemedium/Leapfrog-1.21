@@ -19,16 +19,6 @@ public abstract class SettingHolder implements Global {
     }
 
     /**
-     * Creates and registers a new setting
-     * @param setting The setting to register
-     * @return The registered setting
-     */
-    protected <T> Setting<T> create(Setting<T> setting) {
-        this.settings.add(setting);
-        return setting;
-    }
-
-    /**
      * Gets a setting by its name
      * @param name The name of the setting
      * @return The setting if found, null otherwise

@@ -34,13 +34,25 @@ public class ModeSetting extends ListSetting<Mode<?>> {
     }
 
     public void update(final Mode<?> value) {
-        if (this.getParent().isToggled()) {
-            getValue().unregister();
-            setValue(value);
-            getValue().register();
+        if (this.getParent() != null && this.getParent().isToggled()) {
+            Mode<?> currentMode = getValue();
+            if (currentMode != null) {
+                currentMode.unregister();
+            }
+
+            super.setValue(value);
+
+            if (value != null) {
+                value.register();
+            }
         } else {
-            setValue(value);
+            super.setValue(value);
         }
+    }
+
+    @Override
+    public void setValue(Mode<?> value) {
+        update(value);
     }
 
     @Override

@@ -11,11 +11,16 @@ import com.google.gson.JsonObject;
 import java.awt.Color;
 
 /**
+ * Module configuration manager for saving and loading module settings
+ *
  * @author biggiemedium
  * @created 2025-03-02 04:46:10
  */
 public class ModuleConfig extends File {
 
+    /**
+     * Creates a new module configuration
+     */
     public ModuleConfig() {
         super("Modules", "settings");
     }
@@ -44,6 +49,12 @@ public class ModuleConfig extends File {
         write();
     }
 
+    /**
+     * Saves a setting value to the provided JSON object
+     *
+     * @param valueJson JSON object to write the setting value to
+     * @param setting Setting to save
+     */
     private void saveSettingValue(JsonObject valueJson, Setting<?> setting) {
         try {
             if (setting instanceof ModeSetting) {
@@ -92,7 +103,9 @@ public class ModuleConfig extends File {
             return;
         }
 
-        // First load settings and visible state
+        /**
+         * First load settings and visible state
+         */
         for (Module module : Leapfrog.MODULE) {
             if (!config.has(module.getName())) continue;
 
@@ -115,7 +128,9 @@ public class ModuleConfig extends File {
             }
         }
 
-        // Then handle module toggling
+        /**
+         * Then handle module toggling after all settings are loaded
+         */
         for (Module module : Leapfrog.MODULE) {
             if (!config.has(module.getName())) continue;
 
@@ -129,6 +144,12 @@ public class ModuleConfig extends File {
         }
     }
 
+    /**
+     * Loads a setting value from the provided JSON object
+     *
+     * @param valueJson JSON object containing the setting value
+     * @param setting Setting to load the value into
+     */
     private void loadSettingValue(JsonObject valueJson, Setting<?> setting) {
         try {
             if (setting instanceof ModeSetting) {
@@ -181,7 +202,6 @@ public class ModuleConfig extends File {
                             try {
                                 listSetting.setValueAsObject(mode);
                             } catch (Exception e) {
-                                // If setValueAsObject fails, try direct setValue with proper casting
                                 try {
                                     @SuppressWarnings("unchecked")
                                     ListSetting<Object> rawSetting = (ListSetting<Object>) listSetting;
@@ -203,13 +223,15 @@ public class ModuleConfig extends File {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Toggle a module to the specified state
+     *
+     * @param module Module to toggle
+     * @param shouldBeEnabled Whether the module should be enabled
+     */
     private void toggleModule(Module module, boolean shouldBeEnabled) {
         try {
-            Leapfrog.EVENT_BUS.unregister(module);
             module.setToggled(shouldBeEnabled);
-            if (shouldBeEnabled) {
-                Leapfrog.EVENT_BUS.register(module);
-            }
         } catch (Exception ignored) {}
     }
 }

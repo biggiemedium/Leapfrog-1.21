@@ -11,6 +11,7 @@ import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Module.Impl.Movement.Jesus;
 import dev.px.leapfrog.Module.Impl.Movement.NoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.Sprint;
+import dev.px.leapfrog.Module.Impl.Visual.BlockHighlight;
 import dev.px.leapfrog.Module.Impl.Visual.FakePlayer;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Impl.Visual.NoRender;
@@ -29,6 +30,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new NoSlow());
         register(new Sprint());
 
+        register(new BlockHighlight());
         register(new FakePlayer());
         register(new NoRender());
     }

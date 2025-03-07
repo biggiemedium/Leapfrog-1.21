@@ -28,31 +28,10 @@ public class ConfigManager {
 
     public void loadAll() {
         configs.forEach(File::load);
-        fixToggledState();
     }
 
     public void saveAll() {
         configs.forEach(File::save);
-    }
-
-    private void fixToggledState() {
-        try {
-            Leapfrog.MODULE.forEach(module -> {
-                Leapfrog.EVENT_BUS.unregister(module);
-                if (module.isToggled()) {
-                    Leapfrog.EVENT_BUS.register(module);
-                }
-            });
-
-            Leapfrog.ELEMENT.forEach(element -> {
-                Leapfrog.EVENT_BUS.unregister(element);
-                if (element.isToggled()) {
-                    Leapfrog.EVENT_BUS.register(element);
-                }
-            });
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     @SuppressWarnings("unchecked")

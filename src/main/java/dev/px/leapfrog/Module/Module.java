@@ -1,23 +1,34 @@
 package dev.px.leapfrog.Module;
 
+import com.sun.jdi.BooleanValue;
 import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BindSetting;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.ModeSetting;
+import dev.px.leapfrog.Setting.Mode;
+import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.Interfaces.Feature;
+import dev.px.leapfrog.Util.Interfaces.MetaData;
+import net.minecraft.client.network.PendingUpdateManager;
+import net.minecraft.client.network.SequencedPacketCreator;
 import net.minecraft.network.packet.Packet;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * @author PX
  */
-public class Module extends SettingHolder implements Comparable<Module>, Feature {
+public class Module extends SettingHolder implements Comparable<Module>, Feature, MetaData {
 
     protected String name;
     protected String description;
@@ -45,23 +56,108 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
 
     @Override
     protected void onEnable() {
-        Leapfrog.EVENT_BUS.register(this);
     }
 
     @Override
     protected void onDisable() {
-        Leapfrog.EVENT_BUS.unregister(this);
+    }
+
+
+    public void superEnable() {
+        Leapfrog.EVENT_BUS.register(this);
+        this.settings.stream()
+                .filter(value -> value instanceof ModeSetting)
+                .forEach(value -> ((ModeSetting) value).getValue().register());
+
+        this.settings.stream()
+                .filter(value -> value instanceof BooleanSetting)
+                .forEach(value -> {
+                    final BooleanSetting booleanValue = (BooleanSetting) value;
+                    if (booleanValue.getMode() != null && booleanValue.getValue()) {
+                        booleanValue.getMode().register();
+                    }
+                });
+
+        if (mc.player != null) this.onEnable();
+    }
+
+    /**
+     * Called when a module gets disabled
+     * -> important: whenever you override this method in a subclass
+     * keep the super.onDisable()
+     */
+    public final void superDisable() {
+        try {
+            Leapfrog.EVENT_BUS.unregister(this);
+
+            this.settings.stream()
+                    .filter(value -> value instanceof ModeSetting)
+                    .forEach(value -> ((ModeSetting) value).getValue().unregister());
+
+            this.settings.stream()
+                    .filter(value -> value instanceof BooleanSetting)
+                    .forEach(value -> {
+                        final BooleanSetting booleanValue = (BooleanSetting) value;
+                        if (booleanValue.getMode() != null) {
+                            booleanValue.getMode().unregister();
+                        }
+                    });
+
+            if (mc.player != null) {
+                this.onDisable();
+            }
+        } catch (IllegalArgumentException ignored) {
+
+        }
     }
 
     @Override
     public void toggle() {
-        super.toggle();
+        this.setToggled(!toggled);
         Leapfrog.EVENT_BUS.post(new ModuleToggleEvent(this));
     }
 
-    protected void sendPacket(Packet<?> packet) {
+    @Override
+    public void setToggled(boolean toggled) {
+        if (this.toggled == toggled) {
+            return;
+        }
+
+        this.toggled = toggled;
+        if (toggled) {
+            superEnable();
+        } else {
+            superDisable();
+        }
+    }
+
+    public List<Setting<?>> getAllSettings() {
+        ArrayList<Setting<?>> allValues = new ArrayList<>();
+
+        this.settings.forEach(value -> {
+            List<Setting<?>> subValues = value.getSubValues();
+
+            allValues.add(value);
+
+            if (subValues != null) {
+                allValues.addAll(subValues);
+            }
+        });
+
+        return allValues;
+    }
+
+    public void sendPacket(Packet<?> packet) {
         if (mc.getNetworkHandler() == null) return;
         mc.getNetworkHandler().sendPacket(packet);
+    }
+
+    public void sendSequencedPacket(SequencedPacketCreator packetCreator) {
+        if (mc.getNetworkHandler() == null || mc.world == null) return;
+        try (PendingUpdateManager pendingUpdateManager = mc.world.getPendingUpdateManager().incrementSequence();) {
+            int i = pendingUpdateManager.getSequence();
+            mc.getNetworkHandler().sendPacket(packetCreator.predict(i));
+        }
     }
 
     public String getName() {
@@ -103,6 +199,11 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
     @Override
     public int compareTo(Module other) {
         return this.name.compareTo(other.name);
+    }
+
+    @Override
+    public String getMetaData() {
+        return "";
     }
 
     @Retention(RetentionPolicy.RUNTIME)

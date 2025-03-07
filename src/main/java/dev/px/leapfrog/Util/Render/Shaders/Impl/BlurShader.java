@@ -32,17 +32,14 @@ public class BlurShader implements Global {
     public void setParameters(float x, float y, float width, float height, float r, float alpha, float blurQuality, float blurBrightness) {
         float scaleFactor = (float) mc.getWindow().getScaleFactor();
 
-        // Set location and size
         radius.set(r * scaleFactor);
         uLocation.set(x * scaleFactor, -y * scaleFactor + mc.getWindow().getScaledHeight() * scaleFactor - height * scaleFactor);
         uSize.set(width * scaleFactor, height * scaleFactor);
 
-        // Set blur specific parameters
         quality.set(blurQuality);
         brightness.set(blurBrightness);
         inputResolution.set(mc.getWindow().getWidth(), mc.getWindow().getHeight());
 
-        // Set color (can be used for tinting the blur)
         color1.set(1.0f, 1.0f, 1.0f, alpha);
     }
 

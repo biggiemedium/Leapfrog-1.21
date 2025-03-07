@@ -16,6 +16,7 @@
 		"Render.MixinInGameHud",
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",
+		"Entity.MixinLivingEntity",
 		"Network.MixinPlayerListEntry",
 		"Network.MixinClientCommonNetworkHandler",
 		"Network.MixinClientConnection",
@@ -24,6 +25,8 @@
 		"Accessor.IMixinMinecraftClient",
 		"Accessor.IMixinPlayerClient",
 		"Accessor.IMixinPlayerMoveC2SPacket",
+		"Accessor.IMixinClientWorld",
+		"Accessor.IMixinRenderTickCounterDynamic",
 		"World.MixinClientWorld",
 		"Block.MixinBlockCollisionSpliterator"
 

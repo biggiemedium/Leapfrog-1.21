@@ -32,10 +32,8 @@ public class PotionsElement extends Element {
             () -> showIcons.getValue());
     private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 300, 100, 1000, 0);
 
-    // Potion effect tracking and animations
     private final Map<RegistryEntry<StatusEffect>, PotionEffectData> potionEffects = new HashMap<>();
 
-    // Cached size for layout calculations
     private int maxWidth = 100;
     private int totalHeight = 0;
 
@@ -49,12 +47,10 @@ public class PotionsElement extends Element {
 
         Set<RegistryEntry<StatusEffect>> currentEffects = new HashSet<>();
 
-        // Process current effects
         for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
             RegistryEntry<StatusEffect> type = effect.getEffectType();
             currentEffects.add(type);
 
-            // Add or update effect data
             PotionEffectData data = potionEffects.computeIfAbsent(type,
                     k -> new PotionEffectData(type, effect,
                             new Animation(() -> animationSpeed.getValue().floatValue(), false, Easing.CUBIC_OUT)));
@@ -62,15 +58,13 @@ public class PotionsElement extends Element {
             data.update(effect);
         }
 
-        // Check for effects that have ended
         potionEffects.entrySet().removeIf(entry -> {
             if (!currentEffects.contains(entry.getKey()) && !entry.getValue().animation.getState()
                     && entry.getValue().animation.getAnimationFactor() <= 0.01) {
-                return true; // Remove fully faded out effects
+                return true;
             } else if (!currentEffects.contains(entry.getKey()) && entry.getValue().animation.getState()) {
-                // Start fade out animation
                 entry.getValue().animation.setState(false);
-                return false; // Keep animating out
+                return false;
             }
             return false;
         });
@@ -80,46 +74,38 @@ public class PotionsElement extends Element {
 
     private void updateSize() {
         if (potionEffects.isEmpty()) {
-            setSize(new Vec2d(100, 20)); // Default size when no effects are active
+            setSize(new Vec2d(100, 20));
             return;
         }
 
-        // Calculate max width needed
-        maxWidth = 100; // Minimum width
+        maxWidth = 100;
 
         for (PotionEffectData effect : potionEffects.values()) {
-            // Calculate width based on text and settings
-            int effectWidth = 10; // Base padding
+            int effectWidth = 10;
 
-            // Add icon width if enabled
             if (showIcons.getValue()) {
-                effectWidth += iconSize.getValue().intValue() + 4; // Icon + padding
+                effectWidth += iconSize.getValue().intValue() + 4;
             }
 
-            // Add name width
             String name = effect.getName();
             if (showAmplifier.getValue() && effect.getAmplifier() > 0) {
                 name += " " + getRomanNumeral(effect.getAmplifier() + 1);
             }
             effectWidth += HUDFont.getStringWidth(name);
 
-            // Add duration width if enabled
             if (showDuration.getValue()) {
                 String duration = effect.getDurationString();
                 effectWidth += HUDFont.getStringWidth(duration) + 5;
             }
 
-            // Add padding
             effectWidth += 10;
 
             maxWidth = Math.max(maxWidth, effectWidth);
         }
 
-        // Calculate total height
         int itemHeight = Math.max((int) HUDFont.getFontHeight("A"), showIcons.getValue() ?
                 iconSize.getValue().intValue() : 0) + 6; // Text height or icon height + padding
 
-        // Count visible effects (those with visible animation factor)
         int visibleEffects = 0;
         for (PotionEffectData effect : potionEffects.values()) {
             if (effect.animation.getAnimationFactor() > 0.01) {
@@ -147,30 +133,24 @@ public class PotionsElement extends Element {
         int itemHeight = Math.max((int) HUDFont.getFontHeight("A"), showIcons.getValue() ?
                 iconSize.getValue().intValue() : 0) + 6;
 
-        // Sort potions by duration (shortest first)
         List<PotionEffectData> sortedEffects = new ArrayList<>(potionEffects.values());
         sortedEffects.sort(Comparator.comparingInt(PotionEffectData::getDuration));
 
         float currentY = y;
 
-        // Draw each potion effect
         for (PotionEffectData effect : sortedEffects) {
             double animFactor = effect.animation.getAnimationFactor();
-            if (animFactor <= 0.01) continue; // Skip fully invisible effects
+            if (animFactor <= 0.01) continue;
 
-            // Apply animation scaling to height
             float animatedHeight = (float) (itemHeight * animFactor);
             float offsetY = (float) ((itemHeight - animatedHeight) / 2);
 
-            // Apply animation to opacity
             int alpha = (int) (backgroundOpacity.getValue().intValue() * animFactor);
 
-            // Draw background with potion color if enabled
             Color bgColor = colorizeBackground.getValue() ?
                     getColorForPotion(effect.getStatusEffect(), alpha) :
                     new Color(30, 30, 30, alpha);
 
-            // Draw background with RenderUtil
             RenderUtil.drawHUDElement(
                     matrices,
                     x, currentY + offsetY,
@@ -179,18 +159,15 @@ public class PotionsElement extends Element {
                     alpha / 255.0f
             );
 
-            // Only draw content if animation is substantial
             if (animFactor > 0.3) {
                 float contentAlpha = (float) (animFactor * 255);
 
                 float contentX = x + 4;
 
-                // Draw icon if enabled
                 if (showIcons.getValue()) {
                     float iconSizeVal = iconSize.getValue().floatValue();
                     float iconY = currentY + offsetY + (animatedHeight - iconSizeVal) / 2;
 
-                    // Draw icon background for better visibility
                     int iconPadding = 1;
                     RenderUtil.drawRect(
                             matrices,
@@ -199,7 +176,6 @@ public class PotionsElement extends Element {
                             new Color(0, 0, 0, (int) (contentAlpha * 0.3f)).getRGB()
                     );
 
-                    // Draw the potion icon using RenderUtil
                     StatusEffect statusEffect = effect.getStatusEffect().value();
                     String effectName = statusEffect.getTranslationKey().replace("effect.minecraft.", "");
                     Identifier iconTexture = Identifier.of("textures/mob_effect/" + effectName + ".png");
@@ -216,16 +192,13 @@ public class PotionsElement extends Element {
                     contentX += iconSizeVal + 5;
                 }
 
-                // Prepare effect name
                 String name = effect.getName();
                 if (showAmplifier.getValue() && effect.getAmplifier() > 0) {
                     name += " " + getRomanNumeral(effect.getAmplifier() + 1);
                 }
 
-                // Calculate text y position (centered vertically)
                 float textY = currentY + offsetY + (animatedHeight - HUDFont.getFontHeight(name)) / 2;
 
-                // Draw effect name
                 HUDFont.drawString(
                         matrices,
                         name,
@@ -234,12 +207,10 @@ public class PotionsElement extends Element {
                         new Color(255, 255, 255, (int) contentAlpha).getRGB()
                 );
 
-                // Draw duration if enabled
                 if (showDuration.getValue()) {
                     String duration = effect.getDurationString();
                     float durationWidth = HUDFont.getStringWidth(duration);
 
-                    // Draw duration right-aligned
                     HUDFont.drawString(
                             matrices,
                             duration,
@@ -250,7 +221,6 @@ public class PotionsElement extends Element {
                 }
             }
 
-            // Move down for the next effect
             currentY += animatedHeight + spacing.getValue().floatValue();
         }
     }
@@ -262,15 +232,12 @@ public class PotionsElement extends Element {
         StatusEffect effect = effectEntry.value();
         int color = effect.getColor();
 
-        // Make sure we have a valid color
-        if (color == 0) color = 0x385DC6; // Default blue
+        if (color == 0) color = 0x385DC6;
 
-        // Extract RGB components
         int r = (color >> 16) & 0xFF;
         int g = (color >> 8) & 0xFF;
         int b = color & 0xFF;
 
-        // Create color with specified alpha
         return new Color(r, g, b, alpha);
     }
 
@@ -292,7 +259,7 @@ public class PotionsElement extends Element {
      */
     private String getRomanNumeral(int number) {
         if (number <= 0) return "";
-        if (number >= 40) return number + ""; // Fall back to regular number for very high values
+        if (number >= 40) return number + "";
 
         String[] romanNumerals = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
                 "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
@@ -326,7 +293,6 @@ public class PotionsElement extends Element {
             this.lastUpdateTime = System.currentTimeMillis();
 
             if (!animation.getState()) {
-                // Resurrect the animation if it was fading out
                 animation.setState(true);
             }
         }

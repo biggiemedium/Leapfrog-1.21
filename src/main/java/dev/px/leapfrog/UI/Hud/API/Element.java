@@ -87,7 +87,6 @@ public abstract class Element extends SettingHolder implements Global {
         // Draw a red border for locked elements, white for unlocked
         int borderColor = isLocked() ? 0xFFFF5050 : 0xFFFFFFFF;
 
-        // Draw semi-transparent background
         RenderUtil.drawRect(
                 matrices,
                 x - 2,
@@ -97,7 +96,6 @@ public abstract class Element extends SettingHolder implements Global {
                 0x1FFFFFFF
         );
 
-        // Draw border lines
         RenderUtil.drawLine(matrices, x - 2, y - 2, x + width + 2, y - 2, 1.0f, borderColor);
         RenderUtil.drawLine(matrices, x - 2, y + height + 2, x + width + 2, y + height + 2, 1.0f, borderColor);
         RenderUtil.drawLine(matrices, x - 2, y - 2, x - 2, y + height + 2, 1.0f, borderColor);
@@ -127,26 +125,6 @@ public abstract class Element extends SettingHolder implements Global {
         RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, 0.0f, c1, c2, c3, c4);
     }
 
-    /**
-     * Draws a outlined background with custom colors
-     *
-     * @param matrices The matrix stack
-     * @param x X position
-     * @param y Y position
-     * @param width Width of the element
-     * @param height Height of the element
-     * @param radius Corner radius
-     * @param alpha Alpha value (0-255)
-     * @param glow Glow size
-     * @param c1 Top-left color
-     * @param c2 Top-right color
-     * @param c3 Bottom-left color
-     * @param c4 Bottom-right color
-     */
-    protected void drawOutlinedBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float glow, Color c1, Color c2, Color c3, Color c4) {
-        RenderUtil.drawOutlinedHUDElement(matrices, x, y, width, height, radius, glow, alpha / 255.0f, 1.0f, c1, c2, c3, c4);
-    }
-
     public void handleInput(double mouseX, double mouseY, int button) {
         if (!(mc.currentScreen instanceof HUDScreen)) return;
         if (isLocked()) return;
@@ -171,7 +149,6 @@ public abstract class Element extends SettingHolder implements Global {
         if (isHovered(mouseX, mouseY)) {
             if (button == 0) {
                 drag.dragging = true;
-                // Store the exact offset from mouse to element position
                 drag.setDragPositions(new Vec2d(
                         mouseX - getPosition().x,
                         mouseY - getPosition().y
@@ -190,14 +167,10 @@ public abstract class Element extends SettingHolder implements Global {
 
     public void handleScroll(double amount) {
         if (mc.currentScreen instanceof HUDScreen && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
-            if (isLocked()) return; // Don't allow scaling if element is locked
+            if (isLocked()) return;
 
-            // Calculate new scale
             float newScale = scale + (float)(amount * SCALE_FACTOR);
-            // Clamp scale between MIN_SCALE and MAX_SCALE
             scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
-
-            // Update size for hit detection
             updateEffectiveSize();
         }
     }
@@ -205,24 +178,19 @@ public abstract class Element extends SettingHolder implements Global {
     public void update(double mouseX, double mouseY) {
         if (!getDrag().isDragging() || isLocked()) return;
 
-        // Calculate new position
         double newX = mouseX - getDrag().dragPositions.x;
         double newY = mouseY - getDrag().dragPositions.y;
 
-        // Get the screen bounds
         int screenWidth = mc.getWindow().getScaledWidth();
         int screenHeight = mc.getWindow().getScaledHeight();
 
-        // Clamp position to screen bounds
         newX = Math.max(0, Math.min(screenWidth - getSize().x, newX));
         newY = Math.max(0, Math.min(screenHeight - getSize().y, newY));
 
-        // Update position
         setPosition(new Vec2d(newX, newY));
     }
 
     private void updateEffectiveSize() {
-        // Update the effective size based on scale
         Vec2d baseSize = new Vec2d(
                 HUDFont.getStringWidth(description),
                 HUDFont.getFontHeight(description)
@@ -310,7 +278,7 @@ public abstract class Element extends SettingHolder implements Global {
         String description() default "No Description...";
         double x() default 0;
         double y() default 0;
-        Anchor anchor() default Anchor.TOP_LEFT;
+        Anchor anchor() default Anchor.NONE;
         boolean locked() default false;
         boolean background() default true;
     }
