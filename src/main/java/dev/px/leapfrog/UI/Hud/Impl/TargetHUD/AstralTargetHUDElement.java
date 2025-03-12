@@ -66,7 +66,7 @@ public class AstralTargetHUDElement extends BaseTargetHUD {
         float cornerRad = cornerRadius.getValue().floatValue();
 
         Color mainBg = new Color(15, 15, 17, alpha);
-        RenderUtil.drawRectShader(matrices, x, y, width, height, cornerRad, mainBg.getAlpha() / 255.0f, mainBg);
+        RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, cornerRad, mainBg.getAlpha() / 255.0f, mainBg);
 
         if (target instanceof PlayerEntity playerEntity) {
             DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
@@ -129,12 +129,12 @@ public class AstralTargetHUDElement extends BaseTargetHUD {
             float barRounding = 2.0f;
 
             Color barBgColor = new Color(40, 40, 40, (int)(180 * animFactor));
-            RenderUtil.drawRectShader(matrices, infoX, barY, barWidth, barHeight, barRounding, barBgColor.getAlpha() / 255.0f, barBgColor);
+            RenderUtil.drawRoundedRectShader(matrices, infoX, barY, barWidth, barHeight, barRounding, barBgColor.getAlpha() / 255.0f, barBgColor);
 
             if (healthPercent > 0) {
                 float fillWidth = barWidth * healthPercent;
                 Color barColor = healthColor;
-                RenderUtil.drawRectShader(matrices, infoX, barY, fillWidth, barHeight, barRounding, barColor.getAlpha() / 255.0f, barColor);
+                RenderUtil.drawRoundedRectShader(matrices, infoX, barY, fillWidth, barHeight, barRounding, barColor.getAlpha() / 255.0f, barColor);
 
                 float shineWidth = Math.min(fillWidth, 15);
                 if (shineWidth > 5) {
@@ -206,7 +206,7 @@ public class AstralTargetHUDElement extends BaseTargetHUD {
                 damageAlpha = MathHelper.clamp(damageAlpha, 0, 255);
                 Color flashColor = new Color(255, 60, 60, damageAlpha);
 
-                RenderUtil.drawRectShader(matrices, x, y, width, height, cornerRad,
+                RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, cornerRad,
                         damageFlash * 0.3f, flashColor, flashColor, flashColor, flashColor);
             }
         }

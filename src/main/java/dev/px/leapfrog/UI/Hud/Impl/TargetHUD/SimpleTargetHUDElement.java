@@ -1,7 +1,6 @@
 package dev.px.leapfrog.UI.Hud.Impl.TargetHUD;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.UI.Hud.Impl.TargetHudElement;
@@ -51,7 +50,7 @@ public class SimpleTargetHUDElement extends BaseTargetHUD {
         if (getParent().getPulseOnDamage().getValue() && damageFlash > 0.1f) {
             int damageAlpha = (int) (150 * damageFlash * animFactor);
             Color flashColor = new Color(255, 50, 50, damageAlpha);
-            RenderUtil.drawRectShader(matrices, x, y, width, height, cornerRadius.getValue().floatValue(),
+            RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, cornerRadius.getValue().floatValue(),
                     damageFlash * 0.3f, flashColor, flashColor, flashColor, flashColor);
         }
 
@@ -63,7 +62,7 @@ public class SimpleTargetHUDElement extends BaseTargetHUD {
             DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
             Identifier skinTexture = mc.getSkinProvider().getSkinTextures(playerEntity.getGameProfile()).texture();
 
-            RenderUtil.drawRectShader(matrices, headX, headY, headSize, headSize, 4f, alphaF,
+            RenderUtil.drawRoundedRectShader(matrices, headX, headY, headSize, headSize, 4f, alphaF,
                     new Color(40, 40, 40, alpha));
 
             RenderSystem.setShaderColor(1f, 1f, 1f, animFactor);
@@ -159,7 +158,7 @@ public class SimpleTargetHUDElement extends BaseTargetHUD {
         }
 
         Color bgBarColor = new Color(40, 40, 40, alpha);
-        RenderUtil.drawRectShader(matrices,
+        RenderUtil.drawRoundedRectShader(matrices,
                 healthBarX, healthBarY, healthBarWidth, barHeight,
                 healthBarRad, alphaF, bgBarColor);
 
@@ -171,7 +170,7 @@ public class SimpleTargetHUDElement extends BaseTargetHUD {
             Color[] clientColors = ColorUtil.getClientColorInterpolation();
             Color barColor = ColorUtil.adjustColorAlpha(clientColors[0], (int)(255 * animFactor));
 
-            RenderUtil.drawRectShader(matrices,
+            RenderUtil.drawRoundedRectShader(matrices,
                     healthBarX, healthBarY, minWidth, barHeight,
                     healthBarRad, alphaF, barColor);
         }

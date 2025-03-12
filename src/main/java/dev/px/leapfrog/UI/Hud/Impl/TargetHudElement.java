@@ -18,9 +18,11 @@ public class TargetHudElement extends Element {
 
     private final ModeSetting mode = new ModeSetting("Mode", this)
             .add(new SimpleTargetHUDElement("Simple", this))
+            .add(new OrbitTargetHUDElement("Orbit", this))
             .add(new ImpactPlusTargetHUDElement("Impact+", this))
             .add(new AstralTargetHUDElement("Astral", this))
-            .add(new OrbitTargetHUDElement("Orbit", this))
+            .add(new NeonTargetHUDElement("Neon", this))
+            .add(new SimpleModernTargetHUDElement("Modern", this))
             .setDefault("Simple");
 
     private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 300, 100, 1000, 0);

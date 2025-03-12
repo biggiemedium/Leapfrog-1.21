@@ -2,11 +2,13 @@ package dev.px.leapfrog.Manager.Client;
 
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Spotify.Model.Track;
+import dev.px.leapfrog.Util.Spotify.Open.Cache;
 import dev.px.leapfrog.Util.Spotify.Open.OpenSpotifyAPI;
 import dev.px.leapfrog.Util.Spotify.SpotifyAPI;
 import dev.px.leapfrog.Util.Spotify.SpotifyAPIFactory;
 import dev.px.leapfrog.Util.Spotify.SpotifyListener;
 
+import java.awt.image.BufferedImage;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -22,6 +24,7 @@ public class SpotifyManager implements Global {
             API.initialize();
         }
         init();
+
     }
 
     public void init() {
@@ -65,6 +68,12 @@ public class SpotifyManager implements Global {
             }
         });
     }
+
+
+    public Cache<BufferedImage> getImage() {
+        return getOpenSpotifyAPI().getImageCache();
+    }
+
 
     public SpotifyAPI getAPI() {
         return API;

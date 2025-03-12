@@ -265,7 +265,7 @@ public class NotificationManager implements Global {
             float y = (float) notification.getPosition().y;
             float alpha = (float)animation.getAnimationFactor();
 
-            RenderUtil.drawRectShader(event.getContext().getMatrices(), x, y,
+            RenderUtil.drawRoundedRectShader(event.getContext().getMatrices(), x, y,
                     notificationWidth, notificationHeight, 5, alpha, new Color(20, 20, 20));
 
             drawNotificationContent(event, notification, x, y, alpha);
@@ -314,7 +314,7 @@ public class NotificationManager implements Global {
             float progressBarY = y + notificationHeight - progressBarHeight;
             float progressWidth = Math.min(notificationWidth, notificationWidth * progress);
 
-            RenderUtil.drawRectShaderClientColor(
+            RenderUtil.drawRoundedRectShaderClientColor(
                     event.getContext().getMatrices(),
                     x,
                     progressBarY,

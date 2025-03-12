@@ -71,7 +71,7 @@ public class ListSettingButton<T> extends SettingButton<T> {
 
         // Draw hover effect
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -84,7 +84,7 @@ public class ListSettingButton<T> extends SettingButton<T> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -97,7 +97,7 @@ public class ListSettingButton<T> extends SettingButton<T> {
 
         // Draw list box outline if hovered
         if (isBoxHovered) {
-            RenderUtil.drawRectShaderClientColor(
+            RenderUtil.drawRoundedRectShaderClientColor(
                     context.getMatrices(),
                     listBoxX - 1f,
                     listBoxY - 1f,
@@ -109,7 +109,7 @@ public class ListSettingButton<T> extends SettingButton<T> {
         }
 
         // Draw list box background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 listBoxX,
                 listBoxY,

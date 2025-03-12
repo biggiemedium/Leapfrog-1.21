@@ -47,7 +47,7 @@ public class HUDScreen extends Screen implements Global {
 
         drawCenterLines(matrices);
 
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 matrices,
                 buttonX,
                 buttonY,

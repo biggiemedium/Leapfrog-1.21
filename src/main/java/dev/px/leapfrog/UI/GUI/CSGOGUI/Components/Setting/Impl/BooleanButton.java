@@ -38,7 +38,7 @@ public class BooleanButton extends SettingButton<Boolean> {
 
         // Draw hover effect
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     actualY - 1f,
@@ -51,7 +51,7 @@ public class BooleanButton extends SettingButton<Boolean> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 actualY,
@@ -68,7 +68,7 @@ public class BooleanButton extends SettingButton<Boolean> {
 
         if (isEnabled) {
             float indicatorSize = TOGGLE_SQUARE_SIZE * (float) toggleAnimation.getAnimationFactor();
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     indicatorX,
                     indicatorY,

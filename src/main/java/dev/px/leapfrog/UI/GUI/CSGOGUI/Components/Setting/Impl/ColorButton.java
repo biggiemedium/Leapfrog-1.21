@@ -36,7 +36,7 @@ public class ColorButton extends SettingButton<Color> {
 
         boolean isHovered = isHovered2(mouseX, mouseY);
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -49,7 +49,7 @@ public class ColorButton extends SettingButton<Color> {
         }
 
         // Background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -75,7 +75,7 @@ public class ColorButton extends SettingButton<Color> {
         float previewHeight = COLOR_PREVIEW_HEIGHT;
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 previewX,
                 previewY,
@@ -97,7 +97,7 @@ public class ColorButton extends SettingButton<Color> {
                 float brightness = 1.0f - ((float) j / previewHeight);
                 Color stripColor = Color.getHSBColor(hue, 1.0f, brightness);
 
-                RenderUtil.drawRectShader(
+                RenderUtil.drawRoundedRectShader(
                         context.getMatrices(),
                         previewX + (i * stripWidth),
                         previewY + j,
@@ -116,7 +116,7 @@ public class ColorButton extends SettingButton<Color> {
         float alphaSliderHeight = previewHeight;
 
         // Draw alpha slider background (checkerboard pattern simulation)
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 alphaSliderX,
                 alphaSliderY,
@@ -131,7 +131,7 @@ public class ColorButton extends SettingButton<Color> {
         float alphaSliderCenterX = alphaSliderX + (ALPHA_SLIDER_WIDTH - ALPHA_SLIDER_FILLED_WIDTH) / 2;
         for (int i = 0; i < alphaSliderHeight; i++) {
             float alpha = 1.0f - ((float) i / alphaSliderHeight);
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     alphaSliderCenterX,
                     alphaSliderY + i,
@@ -145,7 +145,7 @@ public class ColorButton extends SettingButton<Color> {
 
         // Draw alpha slider indicator
         float alphaIndicatorY = alphaSliderY + (1.0f - (setting.getValue().getAlpha() / 255f)) * alphaSliderHeight;
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 alphaSliderX - 2,
                 alphaIndicatorY - 1,
@@ -161,7 +161,7 @@ public class ColorButton extends SettingButton<Color> {
         float displayY = previewY;
 
         // Draw checkerboard background (for alpha visualization)
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 displayX,
                 displayY,
@@ -173,7 +173,7 @@ public class ColorButton extends SettingButton<Color> {
         );
 
         // Draw current color
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 displayX,
                 displayY,
@@ -192,7 +192,7 @@ public class ColorButton extends SettingButton<Color> {
         float indicatorY = previewY + ((1 - hsb[2]) * previewHeight) - (indicatorSize / 2);
 
         // Draw indicator outline
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 indicatorX - 1,
                 indicatorY - 1,
@@ -204,7 +204,7 @@ public class ColorButton extends SettingButton<Color> {
         );
 
         // Draw indicator
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 indicatorX,
                 indicatorY,

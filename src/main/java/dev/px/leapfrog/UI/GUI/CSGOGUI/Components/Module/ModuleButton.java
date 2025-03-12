@@ -182,7 +182,7 @@ public class ModuleButton extends AbstractComponent {
 
     private void drawBackground(DrawContext context, boolean isHovered, float currentHeight) {
         // Draw background with white outline if hovered
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x - 1f,
                 (float) getPosition().y - 1f,
@@ -197,7 +197,7 @@ public class ModuleButton extends AbstractComponent {
         );
 
         // Main background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -213,7 +213,7 @@ public class ModuleButton extends AbstractComponent {
         float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
         float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
 
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 indicatorX,
                 indicatorY,

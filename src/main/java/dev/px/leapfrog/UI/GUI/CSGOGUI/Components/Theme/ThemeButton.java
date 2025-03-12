@@ -31,7 +31,7 @@ public class ThemeButton extends AbstractComponent {
 
         // Draw white outline if this is the current theme
         if (isCurrentTheme()) {
-            RenderUtil.drawRectShader(context.getMatrices(),
+            RenderUtil.drawRoundedRectShader(context.getMatrices(),
                     (float) getPosition().x - OUTLINE_PADDING,
                     (float) getPosition().y - OUTLINE_PADDING,
                     (float) getSize().x + (OUTLINE_PADDING * 2),
@@ -42,7 +42,7 @@ public class ThemeButton extends AbstractComponent {
 
         }
 
-        RenderUtil.drawRectShader(context.getMatrices(),
+        RenderUtil.drawRoundedRectShader(context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
                 (float) getSize().x,
@@ -52,7 +52,7 @@ public class ThemeButton extends AbstractComponent {
                 buttonColor);
 
         // Draw the accent color (excluding bottom quarter)
-        RenderUtil.drawRectShader(context.getMatrices(),
+        RenderUtil.drawRoundedRectShader(context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
                 (float) getSize().x,

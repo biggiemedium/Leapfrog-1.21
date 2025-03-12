@@ -81,7 +81,7 @@ public class MasterContainer implements IComponent, IScroll, IKey {
         context.getMatrices().push();
 
         // Default layer
-        RenderUtil.drawRectShader(context.getMatrices(), (float) position.x, (float) position.y, (float) size.x, (float) size.y, 4, 255,
+        RenderUtil.drawRoundedRectShader(context.getMatrices(), (float) position.x, (float) position.y, (float) size.x, (float) size.y, 4, 255,
                 new Color(30, 30, 30),
                 new Color(30, 30, 30),
                 new Color(30, 30, 30),

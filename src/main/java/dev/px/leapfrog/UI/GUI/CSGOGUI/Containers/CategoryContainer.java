@@ -14,7 +14,6 @@ import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
 
 import java.awt.*;
 
@@ -70,7 +69,7 @@ public class CategoryContainer extends Container implements IComponent {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 
 
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -84,7 +83,7 @@ public class CategoryContainer extends Container implements IComponent {
         for(AbstractComponent component : getAbstractComponents()) {
             if(component instanceof CategoryButton button) {
                 if(button == selectedButton) {
-                    RenderUtil.drawRectShaderClientColor(
+                    RenderUtil.drawRoundedRectShaderClientColor(
                             context.getMatrices(),
                             (float) button.getPosition().x - 2,
                             (float) button.getPosition().y - 2,
@@ -98,7 +97,7 @@ public class CategoryContainer extends Container implements IComponent {
         }
 
         // Outline HUD button with client color rounded rect
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 (float) HUDButton.getPosition().x - 2,
                 (float) HUDButton.getPosition().y - 2,

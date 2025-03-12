@@ -5,7 +5,6 @@ import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
-import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -64,7 +63,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
 
         // Draw hover effect
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -77,7 +76,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -94,7 +93,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         float maxSliderY = (float) (getPosition().y + (getSize().y / 2) + SLIDERS_SPACING);
 
         // Draw min slider background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 sliderX,
                 minSliderY,
@@ -106,7 +105,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         );
 
         // Draw max slider background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 sliderX,
                 maxSliderY,
@@ -122,7 +121,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         float maxProgress = calculateProgress(setting.getSecondValue().doubleValue());
 
         // Draw filled portion of min slider
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 sliderX,
                 minSliderY,
@@ -133,7 +132,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         );
 
         // Draw filled portion of max slider
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 sliderX,
                 maxSliderY,
@@ -147,7 +146,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
         float minKnobX = sliderX + (SLIDER_WIDTH * minProgress) - (SLIDER_KNOB_SIZE / 2);
         float maxKnobX = sliderX + (SLIDER_WIDTH * maxProgress) - (SLIDER_KNOB_SIZE / 2);
 
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 minKnobX,
                 minSliderY + (SLIDER_HEIGHT / 2) - (SLIDER_KNOB_SIZE / 2),
@@ -158,7 +157,7 @@ public class BetweenNumberSliderButton extends SettingButton<Number> {
                 Color.WHITE
         );
 
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 maxKnobX,
                 maxSliderY + (SLIDER_HEIGHT / 2) - (SLIDER_KNOB_SIZE / 2),

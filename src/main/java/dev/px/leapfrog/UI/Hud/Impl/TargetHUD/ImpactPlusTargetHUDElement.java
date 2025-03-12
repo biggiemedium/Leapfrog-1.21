@@ -67,17 +67,17 @@ public class ImpactPlusTargetHUDElement extends BaseTargetHUD {
 
         // Draw a background rect with a slight offset
         Color backColor = new Color(30, 30, 30, (int)(180 * animFactor));
-        RenderUtil.drawRectShader(matrices, x + 2, y + 2, width, height, boxRounding, backColor.getAlpha() / 255.0f, backColor);
+        RenderUtil.drawRoundedRectShader(matrices, x + 2, y + 2, width, height, boxRounding, backColor.getAlpha() / 255.0f, backColor);
 
         // Main background
         Color bgColor = new Color(15, 15, 15, (int)(220 * animFactor));
-        RenderUtil.drawRectShader(matrices, x, y, width, height, boxRounding, bgColor.getAlpha() / 255.0f, bgColor);
+        RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, boxRounding, bgColor.getAlpha() / 255.0f, bgColor);
 
         if (getParent().getPulseOnDamage().getValue() && damageFlash > 0.1f) {
             int damageAlpha = (int)(150 * damageFlash * animFactor);
             damageAlpha = Math.max(0, Math.min(255, damageAlpha));
             Color flashColor = new Color(255, 50, 50, damageAlpha);
-            RenderUtil.drawRectShader(matrices, x, y, width, height, boxRounding,
+            RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, boxRounding,
                     damageFlash * 0.3f, flashColor, flashColor, flashColor, flashColor);
         }
 
@@ -94,7 +94,7 @@ public class ImpactPlusTargetHUDElement extends BaseTargetHUD {
             boolean isHeadMode = displayMode.getValue().getName().equalsIgnoreCase("Head");
             if (isHeadMode) {
                 Color headBgColor = new Color(25, 25, 25, (int)(200 * animFactor));
-                RenderUtil.drawRectShader(matrices, headX, headY, headSize, headSize, 5.0f,
+                RenderUtil.drawRoundedRectShader(matrices, headX, headY, headSize, headSize, 5.0f,
                         headBgColor.getAlpha() / 255.0f, headBgColor);
 
                 Identifier skinTexture = mc.getSkinProvider().getSkinTextures(playerEntity.getGameProfile()).texture();
@@ -118,7 +118,7 @@ public class ImpactPlusTargetHUDElement extends BaseTargetHUD {
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             } else {
                 Color modelBgColor = new Color(25, 25, 25, (int)(200 * animFactor));
-                RenderUtil.drawRectShader(matrices, headX, headY, headSize, headSize, 5.0f,
+                RenderUtil.drawRoundedRectShader(matrices, headX, headY, headSize, headSize, 5.0f,
                         modelBgColor.getAlpha() / 255.0f, modelBgColor);
 
                 renderEntityModel(context, playerEntity,
@@ -251,12 +251,12 @@ public class ImpactPlusTargetHUDElement extends BaseTargetHUD {
             int shadowAlpha = (int)(120 * animFactor);
             shadowAlpha = Math.max(0, Math.min(255, shadowAlpha));
             Color shadowColor = new Color(0, 0, 0, shadowAlpha);
-            RenderUtil.drawRectShader(matrices, barX + 1, barY + 1, barWidth, barHeight, 2, shadowColor.getAlpha() / 255.0f, shadowColor);
+            RenderUtil.drawRoundedRectShader(matrices, barX + 1, barY + 1, barWidth, barHeight, 2, shadowColor.getAlpha() / 255.0f, shadowColor);
 
             int bgBarAlpha = (int)(200 * animFactor);
             bgBarAlpha = Math.max(0, Math.min(255, bgBarAlpha));
             Color bgBarColor = new Color(40, 40, 40, bgBarAlpha);
-            RenderUtil.drawRectShader(matrices,
+            RenderUtil.drawRoundedRectShader(matrices,
                     barX, barY, barWidth, barHeight,
                     2, bgBarColor.getAlpha() / 255.0f, bgBarColor);
 
@@ -265,7 +265,7 @@ public class ImpactPlusTargetHUDElement extends BaseTargetHUD {
 
                 Color healthBarColor = new Color(0, 170, 255, (int)(200 * animFactor));
                 // Use rounded rectangle for health bar
-                RenderUtil.drawRectShader(matrices,
+                RenderUtil.drawRoundedRectShader(matrices,
                         barX, barY, filledWidth, barHeight,
                         2, healthBarColor.getAlpha() / 255.0f, healthBarColor);
 

@@ -32,7 +32,7 @@ public class ModeButton extends SettingButton<Mode<?>> {
 
         // Draw hover effect
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -45,7 +45,7 @@ public class ModeButton extends SettingButton<Mode<?>> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -61,7 +61,7 @@ public class ModeButton extends SettingButton<Mode<?>> {
         float modeBoxY = (float) (getPosition().y + (getSize().y - MODE_BOX_HEIGHT) / 2);
 
         // Draw mode box background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 modeBoxX,
                 modeBoxY,

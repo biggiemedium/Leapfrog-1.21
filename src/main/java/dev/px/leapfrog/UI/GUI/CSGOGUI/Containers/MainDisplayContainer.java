@@ -69,7 +69,7 @@ public class MainDisplayContainer extends Container implements IComponent, IKey 
         updateCurrentHandler();
 
         // Draw background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,

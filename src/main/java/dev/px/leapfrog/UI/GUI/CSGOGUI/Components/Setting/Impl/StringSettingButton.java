@@ -45,7 +45,7 @@ public class StringSettingButton extends SettingButton<String> {
         hoverAnimation.setState(isHovered || listening);
 
         if (isHovered || listening) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -57,7 +57,7 @@ public class StringSettingButton extends SettingButton<String> {
             );
         }
 
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -74,7 +74,7 @@ public class StringSettingButton extends SettingButton<String> {
 
         // Draw input box outline when listening
         if (listening) {
-            RenderUtil.drawRectShaderClientColor(
+            RenderUtil.drawRoundedRectShaderClientColor(
                     context.getMatrices(),
                     inputBoxX - 1,
                     inputBoxY - 1,
@@ -86,7 +86,7 @@ public class StringSettingButton extends SettingButton<String> {
         }
 
         // Draw input box background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 inputBoxX,
                 inputBoxY,
@@ -123,7 +123,7 @@ public class StringSettingButton extends SettingButton<String> {
             float cursorX = textX + FontUtil.regular12.getStringWidth(textBeforeCursor);
 
             if (System.currentTimeMillis() % 1000 < 500) {
-                RenderUtil.drawRectShader(
+                RenderUtil.drawRoundedRectShader(
                         context.getMatrices(),
                         cursorX,
                         textY,

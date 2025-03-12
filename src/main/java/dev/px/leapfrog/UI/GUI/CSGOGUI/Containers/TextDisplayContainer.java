@@ -22,7 +22,7 @@ public class TextDisplayContainer extends Container implements IComponent {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,

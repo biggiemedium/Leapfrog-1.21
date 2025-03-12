@@ -1,6 +1,5 @@
 package dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Module;
 
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
@@ -8,7 +7,6 @@ import dev.px.leapfrog.UI.Containers.ComponentList;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.*;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ElementDisplayHandler;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Display.impl.ModuleDisplayHandler;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
@@ -184,7 +182,7 @@ public class ElementButton extends AbstractComponent {
 
     private void drawBackground(DrawContext context, boolean isHovered, float currentHeight) {
         // Draw background with white outline if hovered
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x - 1f,
                 (float) getPosition().y - 1f,
@@ -199,7 +197,7 @@ public class ElementButton extends AbstractComponent {
         );
 
         // Main background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -215,7 +213,7 @@ public class ElementButton extends AbstractComponent {
         float indicatorX = (float) (getPosition().x + getSize().x - TOGGLE_SQUARE_SIZE - TOGGLE_SQUARE_PADDING);
         float indicatorY = (float) (getPosition().y + (getSize().y - TOGGLE_SQUARE_SIZE) / 2);
 
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 indicatorX,
                 indicatorY,

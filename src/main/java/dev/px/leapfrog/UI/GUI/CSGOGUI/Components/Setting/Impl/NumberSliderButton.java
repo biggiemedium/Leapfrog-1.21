@@ -64,7 +64,7 @@ public class NumberSliderButton extends SettingButton<Number> {
 
         // Draw hover effect
         if (isHovered) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -77,7 +77,7 @@ public class NumberSliderButton extends SettingButton<Number> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -99,7 +99,7 @@ public class NumberSliderButton extends SettingButton<Number> {
         float progress = (float) ((currentValue - minValue) / (maxValue - minValue));
 
         // Draw slider background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 sliderX,
                 sliderY,
@@ -111,7 +111,7 @@ public class NumberSliderButton extends SettingButton<Number> {
         );
 
         // Draw filled portion of slider
-        RenderUtil.drawRectShaderClientColor(
+        RenderUtil.drawRoundedRectShaderClientColor(
                 context.getMatrices(),
                 sliderX,
                 sliderY,
@@ -124,7 +124,7 @@ public class NumberSliderButton extends SettingButton<Number> {
         // Draw slider knob
         float knobX = sliderX + (SLIDER_WIDTH * progress) - (SLIDER_KNOB_SIZE / 2);
         float knobY = sliderY + (SLIDER_HEIGHT / 2) - (SLIDER_KNOB_SIZE / 2);
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 knobX,
                 knobY,

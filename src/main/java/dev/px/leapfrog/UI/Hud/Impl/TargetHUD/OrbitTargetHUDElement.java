@@ -23,11 +23,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Orbit Target HUD - A vibrant, modern HUD with circular elements and colorful accents
@@ -36,22 +38,31 @@ public class OrbitTargetHUDElement extends BaseTargetHUD {
 
     private static final float WIDTH = 180;
     private static final float HEIGHT = 65;
-    private static final float BACKGROUND_OPACITY = 230;
-    private static final float CORNER_RADIUS = 6;
-    private static final float ORBIT_RADIUS = 22;
 
-    private final ColorSetting primaryColor = new ColorSetting("Primary Color", this, new Color(65, 165, 245));
-    private final ColorSetting secondaryColor = new ColorSetting("Secondary Color", this, new Color(245, 65, 155));
+    private final NumberSetting backgroundOpacity = new NumberSetting("Background Opacity", this, 160, 0, 255, 1);
     private final BooleanSetting showArmor = new BooleanSetting("Show Armor", this, true);
-    private final BooleanSetting showPing = new BooleanSetting("Show Ping", this, true);
-    private final NumberSetting orbitSpeed = new NumberSetting("Orbit Speed", this, 1.0f, 0.2f, 3.0f, 0.1f);
-    private final BooleanSetting showDecoration = new BooleanSetting("Decorative Elements", this, true);
+    private final BooleanSetting orbitAnimation = new BooleanSetting("Orbit Animation", this, true);
+    private final NumberSetting orbitSpeed = new NumberSetting("Orbit Speed", this, 1.0, 0.1, 3.0, 0.1);
+    private final ColorSetting primaryColor = new ColorSetting("Primary Color", this, new Color(85, 85, 255));
+    private final ColorSetting secondaryColor = new ColorSetting("Secondary Color", this, new Color(255, 85, 255));
 
-    private float orbitAngle = 0;
+    private final List<BackgroundDot> backgroundDots = new ArrayList<>();
+    private static final int BACKGROUND_DOT_COUNT = 8;
+    private final Random random = new Random();
 
     public OrbitTargetHUDElement(String name, TargetHudElement parent) {
         super(name, parent);
         HUDFont = FontUtil.regular16;
+        initBackgroundDots();
+    }
+
+    /**
+     * Initialize the background dots with random positions and velocities
+     */
+    private void initBackgroundDots() {
+        for (int i = 0; i < BACKGROUND_DOT_COUNT; i++) {
+            backgroundDots.add(new BackgroundDot());
+        }
     }
 
     @Override
@@ -60,329 +71,392 @@ public class OrbitTargetHUDElement extends BaseTargetHUD {
                        float animatedHealth, float damageFlash, float glowTimer) {
         if (target == null) return;
 
-        int alpha = (int) (BACKGROUND_OPACITY * animFactor);
+        int alpha = (int) (backgroundOpacity.getValue().intValue() * animFactor);
         alpha = MathHelper.clamp(alpha, 0, 255);
 
-        Color primaryCol = primaryColor.getValue();
-        Color secondaryCol = secondaryColor.getValue();
+        float centerX = x + width / 2;
+        float centerY = y + height / 2;
 
-        Color bgColor = new Color(20, 20, 25, alpha);
-        RenderUtil.drawRectShader(matrices, x, y, width, height, CORNER_RADIUS, bgColor.getAlpha() / 255.0f, bgColor);
+        updateBackgroundDots(x, y, width, height, glowTimer);
+        drawOrbitBackground(matrices, x, y, width, height, centerX, centerY, animFactor, glowTimer);
+        drawBackgroundDots(matrices, x, y, width, height, animFactor);
 
-        if (showDecoration.getValue()) {
-            renderDecorations(matrices, x, y, width, height, animFactor, glowTimer);
-        }
+        float headRadius = 16;
+        float headSize = headRadius * 2;
+        float headX = x + 28 - headRadius;
+        float headY = centerY - headRadius;
+
+        Color headBgColor = new Color(30, 30, 30, alpha);
+        drawFilledCircle(matrices, x + 28, centerY, headRadius + 2, headBgColor);
 
         if (target instanceof PlayerEntity playerEntity) {
             DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
+            Identifier skinTexture = mc.getSkinProvider().getSkinTextures(playerEntity.getGameProfile()).texture();
+
+            RenderSystem.setShaderColor(1f, 1f, 1f, animFactor);
+            RenderSystem.setShaderTexture(0, skinTexture);
+
+            context.drawTexture(skinTexture,
+                    (int)headX, (int)headY,
+                    (int)headSize, (int)headSize,
+                    8f, 8f,
+                    8, 8,
+                    64, 64);
+
+            context.drawTexture(skinTexture,
+                    (int)headX, (int)headY,
+                    (int)headSize, (int)headSize,
+                    40f, 8f,
+                    8, 8,
+                    64, 64);
+
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+
+            drawOrbits(matrices, x + 28, centerY, glowTimer, animFactor);
+
+            String playerName = playerEntity.getName().getString();
+            float nameX = x + 56;
+            float nameY = y + 12;
+
+            FontUtil.regular_bold18.drawString(matrices, playerName, nameX, nameY,
+                    new Color(255, 255, 255, (int)(255 * animFactor)).getRGB());
 
             float health = target.getHealth();
             float maxHealth = target.getMaxHealth();
             float healthPercent = MathHelper.clamp(animatedHealth / maxHealth, 0, 1);
 
-            float circleX = x + ORBIT_RADIUS + 8;
-            float circleY = y + height / 2;
+            float barX = nameX;
+            float barY = nameY + FontUtil.regular_bold18.getFontHeight(playerName) + 4;
+            float barWidth = width - 66;
+            float barHeight = 5;
 
-            renderHeadWithOrbit(matrices, context, playerEntity, circleX, circleY, healthPercent, animFactor, glowTimer);
+            String healthText = getParent().getDecimalFormat().format(health) + " HP";
+            Color healthColor = getHealthColor(healthPercent, animFactor);
 
-            float infoStartX = circleX + ORBIT_RADIUS + 10;
-            float infoY = y + 8;
-            float infoWidth = width - (infoStartX - x) - 8;
+            float textY = barY + barHeight + 2;
+            FontUtil.regular16.drawString(matrices, healthText, barX, textY,
+                    healthColor.getRGB());
 
-            String playerName = playerEntity.getName().getString();
-            float animGradient = (float)Math.sin(glowTimer * Math.PI) * 0.3f + 0.5f;
-            Color nameColor = ColorUtil.interpolateColorC(
-                    Color.WHITE,
-                    ColorUtil.interpolateColorC(primaryCol, secondaryCol, animGradient),
-                    0.3f
-            );
-            FontUtil.regular_bold18.drawString(matrices, playerName, infoStartX, infoY, nameColor.getRGB());
+            float infoSpacing = 4;
+            float infoY = textY + FontUtil.regular16.getFontHeight(healthText) + infoSpacing;
 
-            if (showPing.getValue() && mc.getNetworkHandler() != null) {
-                PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid());
-                if (entry != null) {
-                    int ping = entry.getLatency();
-                    String pingText = ping + "ms";
-                    float pingWidth = FontUtil.regular16.getStringWidth(pingText);
+            Color barBgColor = new Color(40, 40, 40, alpha);
+            RenderUtil.drawRoundedRectShader(matrices, barX, barY, barWidth, barHeight,
+                    barHeight/2, barBgColor.getAlpha() / 255f, barBgColor);
 
-                    Color pingColor = getPingColor(ping, animFactor);
-                    float pingX = x + width - pingWidth - 8;
+            if (healthPercent > 0) {
+                float fillWidth = barWidth * healthPercent;
 
-                    FontUtil.regular16.drawString(matrices, pingText, pingX, infoY + 2, pingColor.getRGB());
+                Color color1 = interpolateColors(primaryColor.getValue(), secondaryColor.getValue(),
+                        (float)Math.sin(glowTimer * 2) * 0.5f + 0.5f, animFactor);
+                Color color2 = interpolateColors(secondaryColor.getValue(), primaryColor.getValue(),
+                        (float)Math.sin(glowTimer * 2) * 0.5f + 0.5f, animFactor);
+
+                RenderUtil.drawRoundedRectShader(matrices, barX, barY, fillWidth, barHeight,
+                        barHeight/2, color1.getAlpha() / 255f, color1, color2, color1, color2);
+
+                if (glowTimer % 1.0 < 0.5 && fillWidth > 10) {
+                    float shinePos = barX + (fillWidth * ((glowTimer * 2) % 1.0f));
+                    float shineWidth = Math.min(20, fillWidth / 4);
+
+                    Color shineColor1 = new Color(255, 255, 255, (int)(120 * animFactor));
+                    Color shineColor2 = new Color(255, 255, 255, 0);
+
+                    drawGradientRect(matrices,
+                            Math.max(barX, shinePos - shineWidth), barY,
+                            shinePos, barY + barHeight,
+                            shineColor2.getRGB(), shineColor1.getRGB());
+
+                    drawGradientRect(matrices,
+                            shinePos, barY,
+                            Math.min(barX + fillWidth, shinePos + shineWidth), barY + barHeight,
+                            shineColor1.getRGB(), shineColor2.getRGB());
                 }
             }
 
-            float healthBarY = infoY + FontUtil.regular_bold18.getFontHeight(playerName) + 3;
-            float barHeight = 5;
-            float barWidth = infoWidth * 0.85f; // Shorter health bar
-
-            renderHealthBar(matrices, infoStartX, healthBarY, barWidth, barHeight, healthPercent, damageFlash, primaryCol, secondaryCol, animFactor, glowTimer);
-
-            float healthTextY = healthBarY + barHeight + 2;
-            String healthText = getParent().getDecimalFormat().format(health) + " HP";
-            Color healthTextColor = getHealthColor(healthPercent, animFactor);
-            FontUtil.regular16.drawString(matrices, healthText, infoStartX, healthTextY, healthTextColor.getRGB());
-
-            float distance = mc.player.distanceTo(target);
-            String distanceText = getParent().getDecimalFormat().format(distance) + "m";
-            float distanceX = infoStartX + 70;
-            FontUtil.regular16.drawString(matrices, distanceText, distanceX, healthTextY,
-                    new Color(200, 200, 200, (int)(255 * animFactor)).getRGB());
-
             if (showArmor.getValue()) {
-                renderArmorItems(matrices, context, playerEntity, x, y, width, height, animFactor, healthTextY);
+                List<ItemStack> armorItems = new ArrayList<>();
+                for (ItemStack stack : playerEntity.getInventory().armor) {
+                    if (!stack.isEmpty()) {
+                        armorItems.add(stack);
+                    }
+                }
+                Collections.reverse(armorItems);
+
+                float itemSize = 16;
+                float itemY = y + height - itemSize - 6;
+                float startX = x + 56;
+                float padding = 2;
+
+                for (int i = 0; i < armorItems.size(); i++) {
+                    ItemStack itemStack = armorItems.get(i);
+                    float itemX = startX + (itemSize + padding) * i;
+
+                    drawFilledCircle(matrices, itemX + itemSize/2, itemY + itemSize/2, itemSize/2,
+                            new Color(30, 30, 30, alpha));
+
+                    RenderSystem.enableDepthTest();
+                    RenderSystem.setShaderColor(1f, 1f, 1f, animFactor);
+
+                    DrawContext context2 = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
+                    context2.drawItem(itemStack, (int)itemX, (int)itemY);
+
+                    RenderSystem.disableDepthTest();
+
+                    if (itemStack.isDamageable() && itemStack.getDamage() > 0) {
+                        float durabilityPct = 1.0f - ((float)itemStack.getDamage() / (float)itemStack.getMaxDamage());
+                        Color durabilityColor = ColorUtil.interpolateColorC(
+                                new Color(255, 60, 60, (int)(200 * animFactor)),
+                                new Color(60, 255, 60, (int)(200 * animFactor)),
+                                durabilityPct);
+
+                        float arcRadius = itemSize/2 + 1;
+                        float arcStart = -90;
+                        float arcEnd = arcStart + 360 * durabilityPct;
+
+                        drawArc(matrices, itemX + itemSize/2, itemY + itemSize/2, arcRadius, arcStart, arcEnd, 2f, durabilityColor);
+                    }
+                }
             }
 
             if (getParent().getPulseOnDamage().getValue() && damageFlash > 0.1f) {
-                int damageAlpha = (int)(100 * damageFlash * animFactor);
-                damageAlpha = MathHelper.clamp(damageAlpha, 0, 255);
-                Color flashColor = new Color(255, 60, 60, damageAlpha);
-
-                RenderUtil.drawRectShader(matrices, x, y, width, height, CORNER_RADIUS,
-                        damageFlash * 0.3f, flashColor, flashColor, flashColor, flashColor);
+                float pulse = damageFlash * 0.3f;
+                drawPulseEffect(matrices, x + 28, centerY, headRadius + 20 * pulse,
+                        new Color(255, 60, 60, (int)(120 * damageFlash * animFactor)));
             }
-
-            orbitAngle += 0.01f * orbitSpeed.getValue().floatValue();
-            if (orbitAngle > 1.0f) orbitAngle -= 1.0f;
         }
     }
 
-    private void renderDecorations(MatrixStack matrices, float x, float y, float width, float height,
-                                   float animFactor, float glowTimer) {
-        Color primaryCol = primaryColor.getValue();
-        Color secondaryCol = secondaryColor.getValue();
-
-        // Bottom accent line
-        float accentAlpha = 0.8f;
-        Color accentColor = ColorUtil.adjustColorAlpha(primaryCol, (int)(180 * accentAlpha * animFactor));
-        Color accentColor2 = ColorUtil.adjustColorAlpha(secondaryCol, (int)(180 * accentAlpha * animFactor));
-
-        RenderUtil.drawRectShader(matrices,
-                x, y + height - 2, width, 2, 0,
-                1.0f, accentColor2, accentColor, accentColor2, accentColor);
-
-        // Left side accent
-        float sideHeight = height * 0.6f;
-        float sideY = y + (height - sideHeight) / 2;
-        Color sideColor = ColorUtil.adjustColorAlpha(primaryCol, (int)(120 * animFactor));
-        Color sideColor2 = ColorUtil.adjustColorAlpha(secondaryCol, (int)(120 * animFactor));
-
-        RenderUtil.drawRectShader(matrices,
-                x, sideY, 2, sideHeight, 0,
-                1.0f, sideColor, sideColor, sideColor2, sideColor2);
-
-        // Animated decorative dots
-        int dotCount = 3;
-        float dotSize = 2;
-        float dotSpace = 5;
-        float dotsStartX = x + width - (dotCount * (dotSize + dotSpace)) - 5;
-        float dotsY = y + height - 6;
-
-        for (int i = 0; i < dotCount; i++) {
-            float dotX = dotsStartX + (dotSize + dotSpace) * i;
-            float pulseFactor = (float)Math.sin(glowTimer * Math.PI * 2 + i * 0.8f);
-            float dotAlpha = 0.5f + 0.5f * pulseFactor;
-
-            float colorMix = (float)i / dotCount;
-            Color dotColor = ColorUtil.interpolateColorC(primaryCol, secondaryCol, colorMix);
-            dotColor = ColorUtil.adjustColorAlpha(dotColor, (int)(255 * dotAlpha * animFactor));
-
-            RenderUtil.drawRectShader(matrices,
-                    dotX, dotsY, dotSize, dotSize,
-                    dotSize / 2, dotColor.getAlpha() / 255.0f, dotColor);
+    /**
+     * Updates the background dots' positions
+     */
+    private void updateBackgroundDots(float x, float y, float width, float height, float glowTimer) {
+        for (BackgroundDot dot : backgroundDots) {
+            dot.update(x, y, width, height, glowTimer);
         }
     }
 
-    private void renderHeadWithOrbit(MatrixStack matrices, DrawContext context, PlayerEntity player,
-                                     float centerX, float centerY, float healthPercent,
-                                     float animFactor, float glowTimer) {
-        float headSize = ORBIT_RADIUS * 1.6f;
-        float headX = centerX - headSize / 2;
-        float headY = centerY - headSize / 2;
+    /**
+     * Draws the animated background dots
+     */
+    private void drawBackgroundDots(MatrixStack matrices, float x, float y, float width, float height, float animFactor) {
+        for (BackgroundDot dot : backgroundDots) {
+            Color dotColor = ColorUtil.interpolateColorC(
+                    secondaryColor.getValue(),
+                    primaryColor.getValue(),
+                    dot.colorFactor);
 
-        // Draw orbit background circle
-        Color bgColor = new Color(30, 30, 35, (int)(200 * animFactor));
-        RenderUtil.drawCircleOutline(matrices, centerX, centerY, ORBIT_RADIUS + 3, 1.5f, bgColor);
+            dotColor = new Color(
+                    dotColor.getRed(),
+                    dotColor.getGreen(),
+                    dotColor.getBlue(),
+                    (int)(dotColor.getAlpha() * dot.opacity * animFactor)
+            );
 
-        // Draw inner glow circle
-        float pulseIntensity = 0.5f + 0.2f * (float)Math.sin(glowTimer * Math.PI * 2);
-        Color innerGlowColor = ColorUtil.adjustColorAlpha(
-                ColorUtil.interpolateColorC(primaryColor.getValue(), secondaryColor.getValue(), 0.5f),
-                (int)(60 * pulseIntensity * animFactor)
+            drawFilledCircle(matrices,
+                    x + dot.position.x,
+                    y + dot.position.y,
+                    dot.size,
+                    dotColor);
+        }
+    }
+
+    /**
+     * Draws the background elements with orbit effect
+     */
+    private void drawOrbitBackground(MatrixStack matrices, float x, float y, float width, float height,
+                                     float centerX, float centerY, float animFactor, float glowTimer) {
+        int alpha = (int)(backgroundOpacity.getValue().intValue() * animFactor);
+        alpha = MathHelper.clamp(alpha, 0, 255);
+
+        float cornerRadius = 12.0f;
+
+        Color bgColor = new Color(20, 20, 25, alpha);
+        Color bgColorDarker = new Color(15, 15, 20, alpha);
+
+        RenderUtil.drawRoundedRectShader(matrices, x, y, width, height, cornerRadius,
+                bgColor.getAlpha() / 255f, bgColor, bgColor, bgColorDarker, bgColorDarker);
+
+        Color accentColor = ColorUtil.interpolateColorC(
+                primaryColor.getValue(),
+                secondaryColor.getValue(),
+                (float)Math.sin(glowTimer * 1.5) * 0.5f + 0.5f
         );
-        RenderUtil.drawCircleOutline(matrices, centerX, centerY, ORBIT_RADIUS - 3, 4f, innerGlowColor);
+        accentColor = new Color(accentColor.getRed(), accentColor.getGreen(), accentColor.getBlue(), alpha / 4);
 
-        // Draw player head
-        Identifier skinTexture = mc.getSkinProvider().getSkinTextures(player.getGameProfile()).texture();
-        RenderSystem.setShaderColor(1f, 1f, 1f, animFactor);
-        RenderSystem.setShaderTexture(0, skinTexture);
+        Color orbitColor = new Color(40, 40, 60, alpha);
+        drawCircleOutline(matrices, x + 28, centerY, HEIGHT/2 - 22, 0.75f, orbitColor);
+        drawCircleOutline(matrices, x + 28, centerY, HEIGHT/2 - 15, 0.75f, orbitColor);
+        drawCircleOutline(matrices, x + 28, centerY, HEIGHT/2 - 8, 0.75f, orbitColor);
 
-        context.drawTexture(skinTexture,
-                (int)headX, (int)headY,
-                (int)headSize, (int)headSize,
-                8f, 8f, 8, 8, 64, 64);
+        if (orbitAnimation.getValue()) {
+            float trailFactor = 0.4f;
+            for (int i = 0; i < 8; i++) {
+                float trailAlpha = trailFactor - (i * (trailFactor / 8));
+                if (trailAlpha <= 0) continue;
 
-        context.drawTexture(skinTexture,
-                (int)headX, (int)headY,
-                (int)headSize, (int)headSize,
-                40f, 8f, 8, 8, 64, 64);
+                float trailAngle = (float) ((glowTimer * orbitSpeed.getValue().floatValue() * 0.7) * Math.PI * 2) - (i * 0.3f);
+                float trailX = x + 28 + (float)Math.cos(trailAngle) * (HEIGHT/2 - 8);
+                float trailY = centerY + (float)Math.sin(trailAngle) * (HEIGHT/2 - 8);
+                float size = 2f - (i * 0.2f);
 
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-
-        // Draw orbiting health indicators
-        renderHealthOrbit(matrices, centerX, centerY, healthPercent, animFactor, glowTimer);
-    }
-
-    private void renderHealthOrbit(MatrixStack matrices, float centerX, float centerY,
-                                   float healthPercent, float animFactor, float glowTimer) {
-        int totalOrbs = 16;
-        int visibleOrbs = Math.max(1, (int)(healthPercent * totalOrbs));
-        float orbitRadius = ORBIT_RADIUS + 3;
-
-        Color healthColor = getHealthColor(healthPercent, animFactor);
-        Color primaryCol = primaryColor.getValue();
-        Color secondaryCol = secondaryColor.getValue();
-
-        float pulseScale = 1.0f;
-        if (healthPercent < 0.3f) {
-            pulseScale = 0.8f + 0.4f * (float)Math.sin(glowTimer * Math.PI * 4);
-        }
-
-        for (int i = 0; i < totalOrbs; i++) {
-            float angle = ((float)i / totalOrbs) + orbitAngle;
-            angle = angle * (float)(2 * Math.PI);
-
-            float orbX = centerX + (float)Math.cos(angle) * orbitRadius;
-            float orbY = centerY + (float)Math.sin(angle) * orbitRadius;
-
-            float orbSize = 2.5f;
-
-            if (i < visibleOrbs) {
-                float colorMix = (float)i / totalOrbs;
-                Color orbColor;
-
-                if (healthPercent < 0.3f) {
-                    orbColor = ColorUtil.interpolateColorC(
-                            healthColor,
-                            new Color(255, 60, 60, healthColor.getAlpha()),
-                            colorMix);
-                } else {
-                    orbColor = ColorUtil.interpolateColorC(
-                            ColorUtil.interpolateColorC(primaryCol, healthColor, 0.7f),
-                            ColorUtil.interpolateColorC(secondaryCol, healthColor, 0.3f),
-                            colorMix);
-                }
-
-                if (i == visibleOrbs - 1) {
-                    orbSize *= pulseScale;
-
-                    Color glowColor = ColorUtil.adjustColorAlpha(orbColor, (int)(80 * animFactor));
-                    RenderUtil.drawCircleOutline(matrices, orbX, orbY, orbSize + 1, 1f, glowColor);
-                }
-
-                RenderUtil.drawCircleOutline(matrices, orbX, orbY, orbSize, orbSize, orbColor);
-            } else {
-                Color orbColor = new Color(50, 50, 55, (int)(120 * animFactor));
-                RenderUtil.drawCircleOutline(matrices, orbX, orbY, 1.5f, 0.5f, orbColor);
+                Color trailColor = ColorUtil.adjustColorAlpha(
+                        secondaryColor.getValue(),
+                        (int)(alpha * trailAlpha)
+                );
+                drawFilledCircle(matrices, trailX, trailY, size, trailColor);
             }
+
+            float glowSize = 1.5f + (float)Math.sin(glowTimer * 2) * 0.5f;
+            Color glowColor = ColorUtil.adjustColorAlpha(accentColor, alpha / 3);
+            drawFilledCircle(matrices, x + width - 12, centerY, glowSize * 2, glowColor);
+            drawFilledCircle(matrices, x + 12, centerY, glowSize * 1.5f, glowColor);
+            drawFilledCircle(matrices, centerX, y + 12, glowSize * 1.5f, glowColor);
+            drawFilledCircle(matrices, centerX, y + height - 12, glowSize * 1.5f, glowColor);
         }
     }
 
-    private void renderHealthBar(MatrixStack matrices, float x, float y, float width, float height,
-                                 float healthPercent, float damageFlash, Color primaryColor, Color secondaryColor,
-                                 float animFactor, float glowTimer) {
-        float barRounding = height / 2; // Rounded corners
+    /**
+     * Draws orbiting elements around the player head
+     */
+    private void drawOrbits(MatrixStack matrices, float centerX, float centerY, float glowTimer, float animFactor) {
+        if (!orbitAnimation.getValue()) return;
 
-        Color bgColor = new Color(40, 40, 45, (int)(180 * animFactor));
-        RenderUtil.drawRectShader(matrices, x, y, width, height, barRounding, bgColor.getAlpha() / 255.0f, bgColor);
+        float speed = orbitSpeed.getValue().floatValue();
 
-        if (healthPercent > 0) {
-            float fillWidth = width * healthPercent;
+        float orbit1Angle = (float) ((glowTimer * speed * 0.7) * Math.PI * 2);
+        float orbit2Angle = (float) (-(glowTimer * speed * 0.5) * Math.PI * 2);
+        float orbit3Angle = (float) ((glowTimer * speed * 0.3) * Math.PI * 2);
 
-            Color healthColor = getHealthColor(healthPercent, animFactor);
-            Color accentColor = ColorUtil.interpolateColorC(primaryColor, secondaryColor,
-                    (float)(0.5f + 0.5f * Math.sin(glowTimer * Math.PI)));
+        float orbit1Radius = 26;
+        float orbit1X = centerX + (float)Math.cos(orbit1Angle) * orbit1Radius;
+        float orbit1Y = centerY + (float)Math.sin(orbit1Angle) * orbit1Radius;
+        drawOrbitNode(matrices, orbit1X, orbit1Y, 4f, primaryColor.getValue(), animFactor);
 
-            Color topLeft = healthColor;
-            Color topRight = ColorUtil.interpolateColorC(healthColor, accentColor, 0.8f);
-            Color bottomLeft = ColorUtil.interpolateColorC(healthColor, accentColor, 0.2f);
-            Color bottomRight = accentColor;
+        float orbit2Radius = 32;
+        float orbit2X = centerX + (float)Math.cos(orbit2Angle) * orbit2Radius;
+        float orbit2Y = centerY + (float)Math.sin(orbit2Angle) * orbit2Radius;
+        drawOrbitNode(matrices, orbit2X, orbit2Y, 3f, secondaryColor.getValue(), animFactor);
 
-            RenderUtil.drawRectShader(matrices, x, y, fillWidth, height, barRounding,
-                    1.0f, topLeft, topRight, bottomLeft, bottomRight);
+        float orbit3Radius = 38;
+        float orbit3X = centerX + (float)Math.cos(orbit3Angle) * orbit3Radius;
+        float orbit3Y = centerY + (float)Math.sin(orbit3Angle) * orbit3Radius;
+        drawOrbitNode(matrices, orbit3X, orbit3Y, 2.5f,
+                ColorUtil.interpolateColorC(primaryColor.getValue(), secondaryColor.getValue(), 0.5f),
+                animFactor);
+    }
 
-            float shineX = (float)(x + (fillWidth * 0.7f) + Math.sin(animFactor * Math.PI * 2) * (fillWidth * 0.2f));
-            float shineWidth = fillWidth * 0.2f;
+    /**
+     * Draws a single orbiting node
+     */
+    private void drawOrbitNode(MatrixStack matrices, float x, float y, float size, Color color, float animFactor) {
+        Color nodeColor = ColorUtil.adjustColorAlpha(color, (int)(color.getAlpha() * animFactor));
+        drawFilledCircle(matrices, x, y, size, nodeColor);
 
-            if (shineWidth > 3) {
-                Color shineColor1 = new Color(255, 255, 255, (int)(70 * animFactor));
-                Color shineColor2 = new Color(255, 255, 255, 0);
+        Color glowColor = ColorUtil.adjustColorAlpha(color, (int)(color.getAlpha() * animFactor * 0.5f));
+        drawFilledCircle(matrices, x, y, size * 1.5f, glowColor);
+    }
 
-                drawGradientRect(matrices, shineX - shineWidth/2, y,
-                        shineX + shineWidth/2, y + height,
-                        shineColor2.getRGB(), shineColor1.getRGB(), shineColor1.getRGB(), shineColor2.getRGB());
-            }
+    /**
+     * Draws a pulse effect (expanding circle)
+     */
+    private void drawPulseEffect(MatrixStack matrices, float centerX, float centerY, float radius, Color color) {
+        drawCircleOutline(matrices, centerX, centerY, radius, 2f, color);
+    }
+
+    /**
+     * Draws a filled circle
+     */
+    private void drawFilledCircle(MatrixStack matrices, float x, float y, float radius, Color color) {
+        int segments = Math.max(20, (int)(radius * 2));
+        float angleStep = (float) (2 * Math.PI / segments);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_FAN,
+                VertexFormats.POSITION_COLOR);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        bufferBuilder.vertex(matrix, x, y, 0).color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+
+        for (int i = 0; i <= segments; i++) {
+            float angle = i * angleStep;
+            float vertX = x + (float)Math.cos(angle) * radius;
+            float vertY = y + (float)Math.sin(angle) * radius;
+            bufferBuilder.vertex(matrix, vertX, vertY, 0)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+        }
+
+        BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+        RenderSystem.disableBlend();
+    }
+
+    /**
+     * Draws a circle outline
+     */
+    private void drawCircleOutline(MatrixStack matrices, float x, float y, float radius, float thickness, Color color) {
+        int segments = Math.max(20, (int)(radius * 2));
+        float angleStep = (float) (2 * Math.PI / segments);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP,
+                VertexFormats.POSITION_COLOR);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        for (int i = 0; i <= segments; i++) {
+            float angle = i * angleStep;
+            float cos = (float)Math.cos(angle);
+            float sin = (float)Math.sin(angle);
+
+            float outerX = x + cos * (radius + thickness/2);
+            float outerY = y + sin * (radius + thickness/2);
+            float innerX = x + cos * (radius - thickness/2);
+            float innerY = y + sin * (radius - thickness/2);
+
+            bufferBuilder.vertex(matrix, outerX, outerY, 0)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+            bufferBuilder.vertex(matrix, innerX, innerY, 0)
+                    .color(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+        }
+
+        BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+        RenderSystem.disableBlend();
+    }
+
+    /**
+     * Draws an arc (partial circle)
+     */
+    private void drawArc(MatrixStack matrices, float x, float y, float radius,
+                         float startAngleDegrees, float endAngleDegrees, float thickness, Color color) {
+        float startAngle = (float)Math.toRadians(startAngleDegrees);
+        float endAngle = (float)Math.toRadians(endAngleDegrees);
+
+        int segments = Math.max(1, (int)((endAngleDegrees - startAngleDegrees) / 5));
+        float angleStep = (endAngle - startAngle) / segments;
+
+        for (int i = 0; i < segments; i++) {
+            float angle1 = startAngle + i * angleStep;
+            float angle2 = startAngle + (i + 1) * angleStep;
+
+            float x1 = x + (float)Math.cos(angle1) * radius;
+            float y1 = y + (float)Math.sin(angle1) * radius;
+            float x2 = x + (float)Math.cos(angle2) * radius;
+            float y2 = y + (float)Math.sin(angle2) * radius;
+
+            RenderUtil.drawLine(matrices, x1, y1, x2, y2, thickness, color.getRGB());
         }
     }
 
-    private void renderArmorItems(MatrixStack matrices, DrawContext context, PlayerEntity player,
-                                  float x, float y, float width, float height, float animFactor, float topAlignY) {
-        List<ItemStack> armorItems = new ArrayList<>();
-        for (ItemStack stack : player.getInventory().armor) {
-            if (!stack.isEmpty()) {
-                armorItems.add(stack);
-            }
-        }
-        Collections.reverse(armorItems);
-
-        float itemSize = 16;
-        float itemSpacing = 2;
-        float totalWidth = armorItems.size() * (itemSize + itemSpacing) - itemSpacing;
-        float startX = x + width - totalWidth - 8;
-        float itemY = topAlignY;
-
-        if (!armorItems.isEmpty()) {
-            Color bgColor = new Color(20, 20, 25, (int)(100 * animFactor));
-            RenderUtil.drawRectShader(matrices,
-                    startX - 2, itemY - 2,
-                    totalWidth + 4, itemSize + 4,
-                    3, bgColor.getAlpha() / 255.0f, bgColor);
-        }
-
-        for (int i = 0; i < armorItems.size(); i++) {
-            ItemStack itemStack = armorItems.get(i);
-            float itemX = startX + i * (itemSize + itemSpacing);
-
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1f, 1f, 1f, animFactor);
-            context.drawItem(itemStack, (int)itemX, (int)itemY);
-
-            if (itemStack.isDamageable() && itemStack.getDamage() > 0) {
-                float durabilityPct = 1.0f - ((float)itemStack.getDamage() / (float)itemStack.getMaxDamage());
-
-                Color startColor = new Color(255, 60, 60, (int)(180 * animFactor));
-                Color midColor = new Color(255, 200, 40, (int)(180 * animFactor));
-                Color endColor = new Color(60, 255, 60, (int)(180 * animFactor));
-
-                Color durabilityColor;
-                if (durabilityPct < 0.5f) {
-                    durabilityColor = ColorUtil.interpolateColorC(startColor, midColor, durabilityPct * 2);
-                } else {
-                    durabilityColor = ColorUtil.interpolateColorC(midColor, endColor, (durabilityPct - 0.5f) * 2);
-                }
-
-                RenderUtil.drawRectShader(matrices,
-                        itemX, itemY + itemSize - 2,
-                        itemSize * durabilityPct, 2,
-                        1.0f, durabilityColor.getAlpha() / 255.0f, durabilityColor);
-            }
-
-            RenderSystem.disableDepthTest();
-        }
-    }
-
+    /**
+     * Draws a horizontal gradient rectangle
+     */
     private void drawGradientRect(MatrixStack matrices, float x, float y, float right, float bottom,
-                                  int c1, int c2, int c3, int c4) {
+                                  int startColor, int endColor) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -391,39 +465,60 @@ public class OrbitTargetHUDElement extends BaseTargetHUD {
                 VertexFormats.POSITION_COLOR);
         Matrix4f matrix = matrices.peek().getPositionMatrix();
 
-        bufferBuilder.vertex(matrix, x, bottom, 0).color(c3);
-        bufferBuilder.vertex(matrix, right, bottom, 0).color(c4);
-        bufferBuilder.vertex(matrix, right, y, 0).color(c2);
-        bufferBuilder.vertex(matrix, x, y, 0).color(c1);
+        bufferBuilder.vertex(matrix, x, bottom, 0).color(startColor);
+        bufferBuilder.vertex(matrix, right, bottom, 0).color(endColor);
+        bufferBuilder.vertex(matrix, right, y, 0).color(endColor);
+        bufferBuilder.vertex(matrix, x, y, 0).color(startColor);
 
         BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
         RenderSystem.disableBlend();
     }
 
+    /**
+     * Get color based on health percentage
+     */
     private Color getHealthColor(float healthPercent, float animFactor) {
         int alpha = (int)(255 * animFactor);
         alpha = MathHelper.clamp(alpha, 0, 255);
 
         if (healthPercent <= 0.2f) {
-            return new Color(255, 50, 50, alpha);
-        } else if (healthPercent <= 0.5f) {
-            return new Color(255, 200, 40, alpha);
-        } else {
-            return new Color(50, 255, 100, alpha);
-        }
-    }
-
-    private Color getPingColor(int ping, float animFactor) {
-        int alpha = (int)(255 * animFactor);
-        alpha = MathHelper.clamp(alpha, 0, 255);
-
-        if (ping > 200) {
             return new Color(255, 60, 60, alpha);
-        } else if (ping > 100) {
+        } else if (healthPercent <= 0.5f) {
             return new Color(255, 200, 40, alpha);
         } else {
             return new Color(60, 255, 100, alpha);
         }
+    }
+
+    /**
+     * Get color based on ping value
+     */
+    private Color getPingColor(int ping, float animFactor) {
+        int alpha = (int)(255 * animFactor);
+        alpha = MathHelper.clamp(alpha, 0, 255);
+
+        if (ping < 50) {
+            return new Color(60, 255, 60, alpha);
+        } else if (ping < 100) {
+            return new Color(255, 255, 60, alpha);
+        } else if (ping < 300) {
+            return new Color(255, 160, 60, alpha);
+        } else {
+            return new Color(255, 60, 60, alpha);
+        }
+    }
+
+    /**
+     * Interpolate between colors with alpha adjustment
+     */
+    private Color interpolateColors(Color color1, Color color2, float factor, float alphaFactor) {
+        Color interpolated = ColorUtil.interpolateColorC(color1, color2, factor);
+        return new Color(
+                interpolated.getRed(),
+                interpolated.getGreen(),
+                interpolated.getBlue(),
+                (int)(interpolated.getAlpha() * alphaFactor)
+        );
     }
 
     @Override
@@ -434,5 +529,73 @@ public class OrbitTargetHUDElement extends BaseTargetHUD {
     @Override
     public float getHeight() {
         return HEIGHT;
+    }
+
+    /**
+     * A class representing an animated background dot
+     */
+    private class BackgroundDot {
+        private final Vector2f position;
+        private final Vector2f velocity;
+        private float size;
+        private float opacity;
+        private float colorFactor;
+        private float angle;
+        private float angularVelocity;
+
+        public BackgroundDot() {
+            this.position = new Vector2f(0, 0);
+            this.velocity = new Vector2f(
+                    random.nextFloat() * 0.6f - 0.3f,
+                    random.nextFloat() * 0.6f - 0.3f
+            );
+            this.size = 1.5f + random.nextFloat() * 2.5f;
+            this.opacity = 0.2f + random.nextFloat() * 0.6f;
+            this.colorFactor = random.nextFloat();
+            this.angle = random.nextFloat() * 360f;
+            this.angularVelocity = (random.nextFloat() * 0.4f + 0.1f) * (random.nextBoolean() ? 1 : -1);
+
+            resetPosition(0, 0, WIDTH, HEIGHT);
+        }
+
+        /**
+         * Reset the position of this dot within the bounds
+         */
+        private void resetPosition(float x, float y, float width, float height) {
+            position.x = x + random.nextFloat() * width;
+            position.y = y + random.nextFloat() * height;
+        }
+
+        /**
+         * Update the position and appearance of this dot
+         */
+        public void update(float x, float y, float width, float height, float glowTimer) {
+            position.x += velocity.x;
+            position.y += velocity.y;
+
+            angle += angularVelocity;
+            if (angle > 360) angle -= 360;
+            if (angle < 0) angle += 360;
+
+            float wobble = (float)Math.sin(angle * Math.PI / 180) * 0.5f;
+            size = 1.5f + wobble;
+
+            colorFactor = (colorFactor + 0.005f) % 1.0f;
+
+            opacity = 0.2f + 0.6f * ((float)Math.sin(glowTimer * 1.5 + angle) * 0.5f + 0.5f);
+
+            if (position.x < 0 || position.x > width) {
+                velocity.x = -velocity.x;
+            }
+
+            if (position.y < 0 || position.y > height) {
+                velocity.y = -velocity.y;
+            }
+
+            if (position.x < -20 || position.x > width + 20 ||
+                    position.y < -20 || position.y > height + 20) {
+                resetPosition(x, y, width, height);
+            }
+        }
     }
 }

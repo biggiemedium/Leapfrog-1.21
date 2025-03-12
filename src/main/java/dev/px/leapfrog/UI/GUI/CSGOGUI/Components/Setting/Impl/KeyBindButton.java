@@ -41,7 +41,7 @@ public class KeyBindButton extends SettingButton<Bind> {
 
         // Draw hover effect
         if (isHovered || listening) {
-            RenderUtil.drawRectShader(
+            RenderUtil.drawRoundedRectShader(
                     context.getMatrices(),
                     (float) getPosition().x - 1f,
                     (float) getPosition().y - 1f,
@@ -54,7 +54,7 @@ public class KeyBindButton extends SettingButton<Bind> {
         }
 
         // Draw base background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 (float) getPosition().x,
                 (float) getPosition().y,
@@ -72,7 +72,7 @@ public class KeyBindButton extends SettingButton<Bind> {
         // Draw client color background if listening
         if (listening) {
             // Draw client colored outline
-            RenderUtil.drawRectShaderClientColor(
+            RenderUtil.drawRoundedRectShaderClientColor(
                     context.getMatrices(),
                     bindBoxX - 1,
                     bindBoxY - 1,
@@ -83,7 +83,7 @@ public class KeyBindButton extends SettingButton<Bind> {
             );
 
             // Draw client color background
-            RenderUtil.drawRectShaderClientColor(
+            RenderUtil.drawRoundedRectShaderClientColor(
                     context.getMatrices(),
                     bindBoxX,
                     bindBoxY,
@@ -95,7 +95,7 @@ public class KeyBindButton extends SettingButton<Bind> {
         }
 
         // Draw bind box background
-        RenderUtil.drawRectShader(
+        RenderUtil.drawRoundedRectShader(
                 context.getMatrices(),
                 bindBoxX,
                 bindBoxY,
