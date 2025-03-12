@@ -64,7 +64,7 @@ public class ElementButton extends AbstractComponent {
         settings.getComponents().clear();
         float currentY = (float) (getPosition().y + getSize().y + SETTINGS_SPACING);
 
-        for (Setting<?> s : this.element.getSettings()) {
+        for (Setting<?> s : this.element.getAllSettings()) {
             if (s instanceof BooleanSetting) {
                 BooleanButton button = new BooleanButton(
                         new Vec2d(getPosition().x + SETTINGS_PADDING, currentY),

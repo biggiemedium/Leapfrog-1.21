@@ -12,12 +12,16 @@ public class PositionManager implements Global {
     private Vec3d position;
     private Vec2d rotations;
     private boolean onGround;
+    private int onGroundTicks;
+    private int offGroundTicks;
 
     public PositionManager() {
         Leapfrog.EVENT_BUS.register(this);
         this.position = new Vec3d(0, 0, 0);
         this.rotations = new Vec2d(0, 0);
         this.onGround = false;
+        this.onGroundTicks = 0;
+        this.offGroundTicks = 0;
     }
 
     @Subscribe
@@ -28,12 +32,85 @@ public class PositionManager implements Global {
     }
 
     public void update(double x, double y, double z, float yaw, float pitch, boolean onGround) {
-        this.position.x = x;
-        this.position.y = y;
-        this.position.z = z;
-        this.rotations.x = yaw;
-        this.rotations.y = pitch;
+        this.position = new Vec3d(x, y, z);
+        this.rotations = new Vec2d(yaw, pitch);
         this.onGround = onGround;
+
+        if (onGround) {
+            this.onGroundTicks++;
+            this.offGroundTicks = 0;
+        } else {
+            this.offGroundTicks++;
+            this.onGroundTicks = 0;
+        }
     }
 
+    /**
+     * Gets the current player position
+     * @return The player's position as a Vec3d
+     */
+    public Vec3d getPosition() {
+        return position;
+    }
+
+    /**
+     * Gets the current player rotations
+     * @return The player's rotations as a Vec2d (yaw, pitch)
+     */
+    public Vec2d getRotations() {
+        return rotations;
+    }
+
+    /**
+     * Gets the current ground state
+     * @return True if the player is on the ground, false otherwise
+     */
+    public boolean isOnGround() {
+        return onGround;
+    }
+
+    /**
+     * Gets the number of consecutive ticks the player has been on the ground
+     * @return Number of on-ground ticks
+     */
+    public int getOnGroundTicks() {
+        return onGroundTicks;
+    }
+
+    /**
+     * Gets the number of consecutive ticks the player has been off the ground
+     * @return Number of off-ground ticks
+     */
+    public int getOffGroundTicks() {
+        return offGroundTicks;
+    }
+
+    /**
+     * Check if the player is in air for at least the specified number of ticks
+     * @param ticks Minimum number of ticks in air
+     * @return True if player has been in air for at least the specified ticks
+     */
+    public boolean isInAir(int ticks) {
+        return offGroundTicks >= ticks;
+    }
+
+    /**
+     * Check if the player has been on ground for at least the specified number of ticks
+     * @param ticks Minimum number of ticks on ground
+     * @return True if player has been on ground for at least the specified ticks
+     */
+    public boolean isOnGround(int ticks) {
+        return onGroundTicks >= ticks;
+    }
+
+    /**
+     * Reset the position and state tracking
+     */
+    public void reset() {
+        this.position = new Vec3d(0, 0, 0);
+        this.rotations = new Vec2d(0, 0);
+        this.onGround = false;
+        this.onGroundTicks = 0;
+        this.offGroundTicks = 0;
+    }
 }

@@ -2,7 +2,7 @@ package dev.px.leapfrog.mixin.Network;
 
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Release.Release;
+import dev.px.leapfrog.Util.Entity.CapeUser;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.util.Identifier;
@@ -36,28 +36,18 @@ public class MixinPlayerListEntry {
         }
     }
 
-    private void daTexture(GameProfile profile) { // im about to crash out
+    private void daTexture(GameProfile profile) {
         if (hasCapeLoaded) return;
         hasCapeLoaded = true;
 
-        if(Leapfrog.RELEASE == Release.DEVELOPMENT) {
-            customCapeTexture = Identifier.of("leapfrog", "capes/devcape.png");
-            return;
-        }
+        String playerName = profile.getName();
+        CapeUser capeUser = Leapfrog.CAPE.findCapeUser(playerName);
 
-        Leapfrog.CAPE.getCapes().forEach(cape -> {
-            if(profile.getName().equalsIgnoreCase(cape.getName())) {
-                switch (cape.getStatus()) {
-                    case User -> {
-                        customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
-                    }
-                    case Developer -> {
-                        customCapeTexture = Identifier.of("leapfrog", "capes/devcape.png");
-                    }
-                }
+        if (capeUser != null) {
+            switch (capeUser.getStatus()) {
+                case User -> customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
+                case Developer -> customCapeTexture = Identifier.of("leapfrog", "capes/devcape.png");
             }
-        });
-
+        }
     }
-
 }

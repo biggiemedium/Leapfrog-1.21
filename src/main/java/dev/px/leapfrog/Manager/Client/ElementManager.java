@@ -33,6 +33,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         //register(new RadarElement());
         register(new ServerElement());
         register(new SessionStatsElement());
+        register(new SpotifyElement());
         register(new SpeedElement());
         register(new TargetHudElement());
         register(new WatermarkElement());

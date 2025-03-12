@@ -5,7 +5,7 @@ import dev.px.leapfrog.Event.Event;
 
 public class PacketEvent extends Event {
 
-    private final Packet packet;
+    private Packet packet;
 
     public PacketEvent(Packet packet) {
         this.packet = packet;
@@ -19,4 +19,7 @@ public class PacketEvent extends Event {
         return packet;
     }
 
+    public void setPacket(Packet packet) {
+        this.packet = packet;
+    }
 }

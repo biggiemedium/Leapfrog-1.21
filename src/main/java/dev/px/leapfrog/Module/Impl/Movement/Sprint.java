@@ -10,5 +10,9 @@ public class Sprint extends Module {
 
     }
 
+    @Override
+    protected void onDisable() {
+
+    }
 
 }

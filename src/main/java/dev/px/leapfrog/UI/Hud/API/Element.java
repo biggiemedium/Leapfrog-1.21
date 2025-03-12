@@ -3,6 +3,7 @@ package dev.px.leapfrog.UI.Hud.API;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.Draggable;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.Setting.SettingHolder;
@@ -20,6 +21,8 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.ArrayList;
+import java.util.List;
 
 public abstract class Element extends SettingHolder implements Global {
 
@@ -157,6 +160,101 @@ public abstract class Element extends SettingHolder implements Global {
                 this.toggle();
             }
         }
+    }
+
+    /**
+     * Called when the element is enabled. Override this in subclasses for custom enable behavior.
+     */
+    protected void onEnable() {
+    }
+
+    /**
+     * Called when the element is disabled. Override this in subclasses for custom disable behavior.
+     */
+    protected void onDisable() {
+    }
+
+    /**
+     * Handles the process of enabling this element, registering any necessary events and initializing settings.
+     */
+    public final void superEnable() {
+        Leapfrog.EVENT_BUS.register(this);
+
+        this.settings.stream()
+                .filter(value -> value instanceof dev.px.leapfrog.Setting.Impl.ModeSetting)
+                .forEach(value -> ((dev.px.leapfrog.Setting.Impl.ModeSetting) value).getValue().register());
+
+        this.settings.stream()
+                .filter(value -> value instanceof BooleanSetting)
+                .forEach(value -> {
+                    final BooleanSetting booleanValue = (BooleanSetting) value;
+                    if (booleanValue.getMode() != null && booleanValue.getValue()) {
+                        booleanValue.getMode().register();
+                    }
+                });
+
+        this.onEnable();
+    }
+
+    /**
+     * Handles the process of disabling this element, unregistering events and cleaning up settings.
+     */
+    public final void superDisable() {
+        try {
+            Leapfrog.EVENT_BUS.unregister(this);
+
+            this.settings.stream()
+                    .filter(value -> value instanceof dev.px.leapfrog.Setting.Impl.ModeSetting)
+                    .forEach(value -> ((dev.px.leapfrog.Setting.Impl.ModeSetting) value).getValue().unregister());
+
+            this.settings.stream()
+                    .filter(value -> value instanceof BooleanSetting)
+                    .forEach(value -> {
+                        final BooleanSetting booleanValue = (BooleanSetting) value;
+                        if (booleanValue.getMode() != null) {
+                            booleanValue.getMode().unregister();
+                        }
+                    });
+
+            this.onDisable();
+        } catch (IllegalArgumentException ignored) {
+
+        }
+    }
+
+    @Override
+    public void toggle() {
+        this.setToggled(!toggled);
+    }
+
+    @Override
+    public void setToggled(boolean toggled) {
+        if (this.toggled == toggled) {
+            return;
+        }
+
+        this.toggled = toggled;
+        if (toggled) {
+            superEnable();
+        } else {
+            superDisable();
+        }
+    }
+
+    public java.util.List<Setting<?>> getAllSettings() {
+        ArrayList<Setting<?>> allValues = new ArrayList<>();
+
+        this.settings.forEach(value -> {
+            List<Setting<?>> subValues = value.getSubValues();
+
+            allValues.add(value);
+
+            if (subValues != null) {
+                allValues.addAll(subValues);
+            }
+        });
+
+        return allValues;
     }
 
     public void mouseReleased(double mouseX, double mouseY, int button) {

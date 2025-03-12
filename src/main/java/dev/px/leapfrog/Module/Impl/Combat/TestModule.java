@@ -15,9 +15,15 @@ import dev.px.leapfrog.mixin.Accessor.IMixinRenderTickCounterDynamic;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.VehicleMoveC2SPacket;
 
 import java.awt.*;
+import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 @Development
 @Module.ModuleInterface(name = "Test Module", type = Type.Combat, description = "Test module for development", keyBind = 71)
@@ -27,39 +33,80 @@ public class TestModule extends Module {
 
     }
 
-    private final NumberSetting amount = new NumberSetting("Amount", this, 2, 2, 5, 1);
+    private final BooleanSetting movementDisabler = new BooleanSetting("Movement", this, true);
+    private final BooleanSetting sprintDisabler = new BooleanSetting("Sprint", this, false);
 
-    private int ticks;
+    private static final Random rand = new Random();
+    private final ConcurrentLinkedQueue<PlayerMoveC2SPacket> packetQueue = new ConcurrentLinkedQueue<>();
+    private int tickCounter = 0;
+    private boolean spoofed = false;
 
     @Override
     public void onEnable() {
-        LOGGER.info("Module Enabled");
+        LOGGER.info("GrimDisabler Enabled");
+        tickCounter = 0;
+        spoofed = false;
+        packetQueue.clear();
         super.onEnable();
-        if(isNullCheck()) return;
-
-
     }
 
     @Override
     public void onDisable() {
+        LOGGER.info("GrimDisabler Disabled");
+        packetQueue.clear();
         super.onDisable();
     }
 
     @Subscribe
-    public void update(PlayerMotionEvent event) {
-        if(isNullCheck() ) return;
-        if(mc.player.isOnGround()) {
-            ticks++;
-        } else {
-            ticks = 0;
+    public void tick(PlayerTickEvent event) {
+        if (isNullCheck()) return;
+
+        tickCounter++;
+
+        if (movementDisabler.getValue() && tickCounter % 20 == 0) { // Every 1 second
+            spoofMovement();
+            spoofed = true;
+        }
+
+        if (sprintDisabler.getValue() && tickCounter % 2 == 0) { // Every 2 ticks
+            spoofSprint();
+        }
+
+        // Release queued packets periodically
+        if (tickCounter % 40 == 0 && !packetQueue.isEmpty()) {
+            packetQueue.forEach(this::sendPacket);
+            packetQueue.clear();
         }
     }
 
-    @Subscribe
-    public void predict(PlayerSlowDownEvent event) {
-        if(ticks % this.amount.getValue().intValue() != 0) {
-            event.setMultiplier(1.0f, 1.0f);
-            event.cancel();
+    private void spoofMovement() {
+        double x = mc.player.getX();
+        double y = mc.player.getY();
+        double z = mc.player.getZ();
+        boolean onGround = mc.player.isOnGround();
+
+        // Verus-inspired sequence
+        PlayerMoveC2SPacket p1 = new PlayerMoveC2SPacket.PositionAndOnGround(x, y, z, onGround);
+        PlayerMoveC2SPacket p2 = new PlayerMoveC2SPacket.PositionAndOnGround(x, y - 0.015625, z, false);
+        PlayerMoveC2SPacket p3 = new PlayerMoveC2SPacket.PositionAndOnGround(x, y, z, onGround);
+
+        sendPacket(p1);
+        packetQueue.add(p2); // Queue the offset packet
+        sendPacket(p3);
+    }
+
+    private void spoofSprint() {
+        ClientCommandC2SPacket packet = new ClientCommandC2SPacket(
+                mc.player,
+                tickCounter % 4 == 0 ? ClientCommandC2SPacket.Mode.START_SPRINTING : ClientCommandC2SPacket.Mode.STOP_SPRINTING
+        );
+        sendPacket(packet);
+    }
+
+    private void sendPacket(PlayerMoveC2SPacket packet) {
+        if (mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendPacket(packet);
         }
     }
+
 }

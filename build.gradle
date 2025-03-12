@@ -53,6 +53,11 @@ dependencies {
 
 	implementation 'com.google.guava:guava:31.1-jre'
 	//implementation 'club.minnced:java-discord-rpc:2.0.2'
+
+	// spotify
+	//implementation fileTree(dir: 'lib', include: ['*.jar'])
+	implementation group: 'net.java.dev.jna', name: 'jna', version: '4.5.0'
+	implementation group: 'net.java.dev.jna', name: 'jna-platform', version: '4.5.0'
 }
 
 processResources {

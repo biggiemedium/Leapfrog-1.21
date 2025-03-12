@@ -35,10 +35,12 @@ public class Leapfrog implements ClientModInitializer {
 	public static CommandManager COMMAND;
 	public static FontManager FONT;
 	public static ElementManager ELEMENT;
+	public static PositionManager POSITION;
 	public static HoleManager HOLE;
 	public static NanoVGManager NANOVG;
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
+	public static SpotifyManager SPOTIFY;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -49,6 +51,8 @@ public class Leapfrog implements ClientModInitializer {
 
 		DISCORD = new DiscordManager();
 		LOGGER.info("DiscordManager initialized successfully.");
+
+		SPOTIFY = new SpotifyManager();
 
 		FONT = new FontManager();
 
@@ -78,6 +82,8 @@ public class Leapfrog implements ClientModInitializer {
 		ELEMENT = new ElementManager();
 
 		HOLE = new HoleManager();
+
+		POSITION = new PositionManager();
 
 		NOTIFICATION = new NotificationManager();
 

@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
+import dev.px.leapfrog.Module.Impl.Movement.jesus.GrimJesus;
 import dev.px.leapfrog.Module.Impl.Movement.jesus.KharuJesus;
 import dev.px.leapfrog.Module.Impl.Movement.jesus.NCPJesus;
 import dev.px.leapfrog.Module.Impl.Movement.jesus.VanillaJesus;
@@ -18,6 +19,7 @@ public class Jesus extends Module {
             .add(new VanillaJesus("Vanilla", this))
             .add(new NCPJesus("NCP", this))
             .add(new KharuJesus("Kharu", this))
+            .add(new GrimJesus("Grim", this))
             .setDefault("NCP");
 
     @Override

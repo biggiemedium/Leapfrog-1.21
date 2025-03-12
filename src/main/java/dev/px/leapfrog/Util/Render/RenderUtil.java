@@ -2,11 +2,9 @@ package dev.px.leapfrog.Util.Render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Render.Shaders.Impl.BlurShader;
+import dev.px.leapfrog.Util.Render.Shaders.Impl.ArcShader;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.HUDShader;
-import dev.px.leapfrog.Util.Render.Shaders.Impl.OutlinedHUDShader;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.RoundedGradientShader;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
@@ -18,39 +16,36 @@ import java.awt.*;
 
 public class RenderUtil implements Global {
 
-    public static RoundedGradientShader ROUNDED_GRADIENT;
-    public static BlurShader BLUR;
+    public static RoundedGradientShader ROUNDED_GRADIENT_SHADER;
     public static HUDShader HUD_SHADER;
-    public static OutlinedHUDShader OUTLINED_HUD_SHADER;
-
+    public static ArcShader ARC_SHADER;
 
     public static void initShaders() {
-        ROUNDED_GRADIENT = new RoundedGradientShader();
-        BLUR = new BlurShader();
+        ROUNDED_GRADIENT_SHADER = new RoundedGradientShader();
         HUD_SHADER = new HUDShader();
-        OUTLINED_HUD_SHADER = new OutlinedHUDShader();
+        ARC_SHADER = new ArcShader();
     }
 
     public static void drawRectShaderClientColor(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        ROUNDED_GRADIENT.setParameters(x, y, width, height, radius, alpha);
-        ROUNDED_GRADIENT.use();
+        ROUNDED_GRADIENT_SHADER.setParameters(x, y, width, height, radius, alpha);
+        ROUNDED_GRADIENT_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }
 
     public static void drawRectShader(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, Color c1, Color c2, Color c3, Color c4) {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        ROUNDED_GRADIENT.setParameters(x, y, width, height, radius, alpha, c1, c2, c3, c4);
-        ROUNDED_GRADIENT.use();
+        ROUNDED_GRADIENT_SHADER.setParameters(x, y, width, height, radius, alpha, c1, c2, c3, c4);
+        ROUNDED_GRADIENT_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }
 
     public static void drawRectShader(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, Color color) {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
-        ROUNDED_GRADIENT.setParameters(x, y, width, height, radius, alpha, color, color, color, color);
-        ROUNDED_GRADIENT.use();
+        ROUNDED_GRADIENT_SHADER.setParameters(x, y, width, height, radius, alpha, color, color, color, color);
+        ROUNDED_GRADIENT_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }
@@ -122,6 +117,14 @@ public class RenderUtil implements Global {
             bufferBuilder.vertex(posMatrix, x - normalizedY * width, y - normalizedX * width, 0.0F).color(color);
             BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
             RenderSystem.disableBlend();
+    }
+
+    public static void drawArc(MatrixStack matrices, float x, float y, float width, float height, float radius, float thickness, float start, float end, Color c1, Color c2) {
+        BufferBuilder bb = preShaderDraw(matrices, x - width / 2f, y - height / 2f, x + width / 2f, y + height / 2f);
+        ARC_SHADER.setParameters(x, y, width, height, radius, thickness, start, end, c1, c2);
+        ARC_SHADER.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
     }
 
 

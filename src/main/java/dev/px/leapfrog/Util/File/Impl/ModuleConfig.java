@@ -5,10 +5,14 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.File.File;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.awt.Color;
+import java.util.List;
 
 /**
  * Module configuration manager for saving and loading module settings
@@ -34,12 +38,18 @@ public class ModuleConfig extends File {
             moduleJson.addProperty("enabled", module.isToggled());
             moduleJson.addProperty("visible", module.isDrawn());
 
-            int index = 0;
-            for (Setting<?> setting : module.getSettings()) {
-                index++;
+            // Save keybind separately
+            if (module.getKeybind() != null) {
+                JsonObject keyBindJson = new JsonObject();
+                keyBindJson.addProperty("key", module.getKeybind().getValue().getBind());
+                moduleJson.add("keybind", keyBindJson);
+            }
+
+            // Save all settings including sub-settings
+            for (Setting<?> setting : module.getAllSettings()) {
                 JsonObject valueJson = new JsonObject();
                 saveSettingValue(valueJson, setting);
-                settingsJson.add(setting.getName() + "*" + index, valueJson);
+                settingsJson.add(setting.getName(), valueJson);
             }
 
             moduleJson.add("settings", settingsJson);
@@ -81,6 +91,10 @@ public class ModuleConfig extends File {
                 valueJson.addProperty("blue", color.getBlue());
                 valueJson.addProperty("alpha", color.getAlpha());
             }
+            else if (setting instanceof BindSetting) {
+                Bind bind = ((BindSetting) setting).getValue();
+                valueJson.addProperty("key", bind.getBind());
+            }
             else if (setting instanceof ListSetting && !(setting instanceof ModeSetting)) {
                 ListSetting<?> listSetting = (ListSetting<?>) setting;
                 Object value = listSetting.getValue();
@@ -93,7 +107,21 @@ public class ModuleConfig extends File {
                 value = value.replace("%", "<percentsign>");
                 valueJson.addProperty("value", value);
             }
-        } catch (Exception ignored) {}
+
+            // Save sub-settings
+            List<Setting<?>> subSettings = setting.getSubValues();
+            if (subSettings != null && !subSettings.isEmpty()) {
+                JsonObject subSettingsJson = new JsonObject();
+                for (Setting<?> subSetting : subSettings) {
+                    JsonObject subValueJson = new JsonObject();
+                    saveSettingValue(subValueJson, subSetting);
+                    subSettingsJson.add(subSetting.getName(), subValueJson);
+                }
+                valueJson.add("subSettings", subSettingsJson);
+            }
+        } catch (Exception e) {
+            // Silent fail for individual settings to prevent complete config loss
+        }
     }
 
     @Override
@@ -115,14 +143,22 @@ public class ModuleConfig extends File {
                 module.setDrawn(moduleJson.get("visible").getAsBoolean());
             }
 
+            // Load keybind
+            if (moduleJson.has("keybind") && module.getKeybind() != null) {
+                JsonObject keyBindJson = moduleJson.getAsJsonObject("keybind");
+                if (keyBindJson.has("key")) {
+                    int key = keyBindJson.get("key").getAsInt();
+                    module.getKeybind().setValue(new Bind(key));
+                }
+            }
+
             if (moduleJson.has("settings")) {
                 JsonObject settingsJson = moduleJson.getAsJsonObject("settings");
-                int index = 0;
-                for (Setting<?> setting : module.getSettings()) {
-                    index++;
-                    String key = setting.getName() + "*" + index;
-                    if (settingsJson.has(key)) {
-                        loadSettingValue(settingsJson.getAsJsonObject(key), setting);
+
+                // Load all settings including sub-settings
+                for (Setting<?> setting : module.getAllSettings()) {
+                    if (settingsJson.has(setting.getName())) {
+                        loadSettingValue(settingsJson.getAsJsonObject(setting.getName()), setting);
                     }
                 }
             }
@@ -193,6 +229,12 @@ public class ModuleConfig extends File {
                     ((ColorSetting) setting).setValue(color);
                 }
             }
+            else if (setting instanceof BindSetting) {
+                if (valueJson.has("key")) {
+                    int key = valueJson.get("key").getAsInt();
+                    ((BindSetting) setting).setValue(new Bind(key));
+                }
+            }
             else if (setting instanceof ListSetting && !(setting instanceof ModeSetting)) {
                 ListSetting<?> listSetting = (ListSetting<?>) setting;
                 if (valueJson.has("value")) {
@@ -220,7 +262,23 @@ public class ModuleConfig extends File {
                     ((StringSetting) setting).setValue(value);
                 }
             }
-        } catch (Exception ignored) {}
+
+            // Load sub-settings
+            if (valueJson.has("subSettings")) {
+                JsonObject subSettingsJson = valueJson.getAsJsonObject("subSettings");
+                List<Setting<?>> subSettings = setting.getSubValues();
+
+                if (subSettings != null) {
+                    for (Setting<?> subSetting : subSettings) {
+                        if (subSettingsJson.has(subSetting.getName())) {
+                            loadSettingValue(subSettingsJson.getAsJsonObject(subSetting.getName()), subSetting);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Silent fail for individual settings to prevent complete config loss
+        }
     }
 
     /**

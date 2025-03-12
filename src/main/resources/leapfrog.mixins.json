@@ -4,7 +4,9 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"MixinMinecraftClient",
+		"Input.MixinInput",
       	"Input.MixinKeyboard",
+		"Input.MixinKeyboardInput",
 		"GUI.MixinScreen",
 		"GUI.MixinSplashOverlay",
 		"GUI.MixinTitleScreen",
@@ -14,6 +16,7 @@
 		"Render.MixinGameRenderer",
 		"Render.MixinParticleRenderer",
 		"Render.MixinInGameHud",
+		"Entity.MixinEntity",
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",
 		"Entity.MixinLivingEntity",
@@ -27,6 +30,8 @@
 		"Accessor.IMixinPlayerMoveC2SPacket",
 		"Accessor.IMixinClientWorld",
 		"Accessor.IMixinRenderTickCounterDynamic",
+		"Accessor.IMixinEntityVelocityUpdateS2CPacket",
+		"Accessor.IMixinExplosionS2CPacket",
 		"World.MixinClientWorld",
 		"Block.MixinBlockCollisionSpliterator"
 
