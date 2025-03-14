@@ -32,6 +32,7 @@
 		"Accessor.IMixinRenderTickCounterDynamic",
 		"Accessor.IMixinEntityVelocityUpdateS2CPacket",
 		"Accessor.IMixinExplosionS2CPacket",
+		"Accessor.IMixinLivingEntity",
 		"World.MixinClientWorld",
 		"Block.MixinBlockCollisionSpliterator"
 

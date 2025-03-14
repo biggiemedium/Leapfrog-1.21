@@ -19,7 +19,6 @@ public class DateTimeElement extends TextElement {
     private final BooleanSetting showHour = new BooleanSetting("Show Hour", this, true);
     private final BooleanSetting showMinute = new BooleanSetting("Show Minute", this, true);
     private final BooleanSetting showSecond = new BooleanSetting("Show Second", this, true);
-    private final BooleanSetting showLabels = new BooleanSetting("Show Labels", this, true);
 
     public DateTimeElement() {
         super();

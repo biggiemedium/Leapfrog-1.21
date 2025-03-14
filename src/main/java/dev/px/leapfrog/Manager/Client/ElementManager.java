@@ -22,17 +22,17 @@ public class ElementManager extends ArrayList<Element> implements Global {
     public ElementManager() {
         Leapfrog.EVENT_BUS.register(this);
 
+        register(new ArmorElement());
         register(new ArrayListElement());
         register(new CompassElement());
         register(new CrystalPVPElement());
         register(new CoordinateElement());
         register(new DateTimeElement());
         register(new FPSElement());
+        register(new GreetingElement());
         register(new PingElement());
         register(new PotionsElement());
-        //register(new RadarElement());
         register(new ServerElement());
-        register(new SessionStatsElement());
         register(new SpotifyElement());
         register(new SpeedElement());
         register(new TargetHudElement());

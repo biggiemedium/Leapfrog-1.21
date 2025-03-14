@@ -9,4 +9,7 @@ public class MovementUtil implements Global {
         mc.player.setVelocity(new Vec3d(0, 0, 0));
     }
 
+    public static boolean isMoving() {
+        return mc.player.forwardSpeed != 0 || mc.player.sidewaysSpeed != 0;
+    }
 }

@@ -1,5 +1,7 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Render.RenderPotionOverlayEvent;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.UI.Hud.API.Anchor;
 import dev.px.leapfrog.UI.Hud.API.Element;
@@ -31,6 +33,8 @@ public class PotionsElement extends Element {
     private final NumberSetting iconSize = new NumberSetting("Icon Size", this, 18, 12, 24, 1,
             () -> showIcons.getValue());
     private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 300, 100, 1000, 0);
+
+    private final BooleanSetting hideIngameOverlay = new BooleanSetting("Hide Game overlay", this, true);
 
     private final Map<RegistryEntry<StatusEffect>, PotionEffectData> potionEffects = new HashMap<>();
 
@@ -222,6 +226,13 @@ public class PotionsElement extends Element {
             }
 
             currentY += animatedHeight + spacing.getValue().floatValue();
+        }
+    }
+
+    @Subscribe
+    public void hideIngamePotionOverlay(RenderPotionOverlayEvent event) {
+        if(hideIngameOverlay.getValue()) {
+            event.cancel();
         }
     }
 

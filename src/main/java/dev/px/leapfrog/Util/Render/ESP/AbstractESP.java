@@ -29,7 +29,7 @@ public abstract class AbstractESP {
         this.window = mc.getWindow();
     }
 
-    protected Vector3f projectOn2D(float x, float y, float z) {
+    public Vector3f projectOn2D(float x, float y, float z) {
         int scaleFactor = (int) window.getScaleFactor();
 
         Matrix4f modelView = new Matrix4f();

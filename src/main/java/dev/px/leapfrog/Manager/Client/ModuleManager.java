@@ -1,6 +1,5 @@
 package dev.px.leapfrog.Manager.Client;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -8,10 +7,10 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.TestModule;
 import dev.px.leapfrog.Module.Impl.Combat.TriggerBot;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
-import dev.px.leapfrog.Module.Impl.Movement.Jesus;
-import dev.px.leapfrog.Module.Impl.Movement.NoSlow;
-import dev.px.leapfrog.Module.Impl.Movement.Sprint;
+import dev.px.leapfrog.Module.Impl.Movement.*;
+import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
 import dev.px.leapfrog.Module.Impl.Visual.BlockHighlight;
+import dev.px.leapfrog.Module.Impl.Visual.ESP;
 import dev.px.leapfrog.Module.Impl.Visual.FakePlayer;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Impl.Visual.NoRender;
@@ -26,11 +25,18 @@ public class ModuleManager extends ArrayList<Module> {
         register(new TriggerBot());
         register(new Velocity());
 
+        register(new Anchor());
+        register(new AntiFall());
+        register(new ElytraRecast());
+        register(new GuiMove());
         register(new Jesus());
         register(new NoSlow());
         register(new Sprint());
 
+        register(new AntiAFK());
+
         register(new BlockHighlight());
+        register(new ESP());
         register(new FakePlayer());
         register(new NoRender());
     }

@@ -17,7 +17,7 @@ import java.text.DecimalFormat;
 public class TargetHudElement extends Element {
 
     private final ModeSetting mode = new ModeSetting("Mode", this)
-            .add(new SimpleTargetHUDElement("Simple", this))
+            //.add(new SimpleTargetHUDElement("Simple", this))
             .add(new OrbitTargetHUDElement("Orbit", this))
             .add(new ImpactPlusTargetHUDElement("Impact+", this))
             .add(new AstralTargetHUDElement("Astral", this))

@@ -73,7 +73,7 @@ public class CrystalPVPElement extends Element {
             new TrackedItem(Items.TOTEM_OF_UNDYING, "Totems"),
             new TrackedItem(Items.END_CRYSTAL, "Crystals"),
             new TrackedItem(Items.OBSIDIAN, "Obsidian"),
-            new TrackedItem(Items.ENCHANTED_GOLDEN_APPLE, "G. Apples"),
+            new TrackedItem(Items.ENCHANTED_GOLDEN_APPLE, "God Apples"),
             new TrackedItem(Items.EXPERIENCE_BOTTLE, "XP Bottles"),
             new TrackedItem(Items.RESPAWN_ANCHOR, "Anchors")
     );

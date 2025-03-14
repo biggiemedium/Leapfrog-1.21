@@ -3,7 +3,7 @@ package dev.px.leapfrog.Module.api;
 public enum Type {
     Combat,
     Exploit,
-    Misc,
+    Utility,
     Movement,
     Visual;
 }

@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin;
 
+import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Render.RenderUtil;
@@ -7,6 +8,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.RunArgs;
 import net.minecraft.client.gui.screen.Overlay;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.SplashOverlay;
 import net.minecraft.client.resource.ResourceReloadLogger;
 import net.minecraft.client.util.Window;
@@ -51,6 +53,15 @@ public abstract class MixinMinecraftClient {
     public void mixin$initializeGame(CallbackInfo ci) {
         long cx = NanoVGGL3.nvgCreate(NanoVGGL3.NVG_ANTIALIAS);
 
+    }
+
+    @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
+    public void onScreenUpdate(Screen screen, CallbackInfo ci) {
+        RenderScreenEvent event = new RenderScreenEvent(screen);
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "getWindowTitle", at = @At("RETURN"), cancellable = true)

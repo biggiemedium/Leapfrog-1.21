@@ -101,6 +101,38 @@ public class SpotifyElement extends Element {
         float x = (float) getPosition().x;
         float y = (float) getPosition().y;
 
+        Track currentTrack = spotifyManager != null && spotifyManager.getAPI().hasTrack() ?
+                spotifyManager.getAPI().getTrack() : null;
+
+        // If no track is playing, just render a simple text message
+        if (currentTrack == null) {
+            String noTrackMessage = showPrefix.getValue() ? "[Spotify] No track playing" : "No track playing";
+            float textWidth = HUDFont.getStringWidth(noTrackMessage);
+            float textHeight = HUDFont.getFontHeight(noTrackMessage);
+
+            float width = textWidth + (BACKGROUND_PADDING * 2);
+            float height = textHeight + (BACKGROUND_PADDING * 2);
+            setSize(new Vec2d(width, height));
+
+            RenderUtil.drawHUDElement(
+                    matrices,
+                    x, y,
+                    width, height,
+                    CORNER_RADIUS,
+                    backgroundAlpha.isVisible() ? backgroundAlpha.getValue().intValue() : 200
+            );
+
+            HUDFont.drawString(
+                    matrices,
+                    noTrackMessage,
+                    x + BACKGROUND_PADDING,
+                    y + BACKGROUND_PADDING,
+                    WHITE_COLOR.getRGB()
+            );
+            return;
+        }
+
+        // Normal rendering when a track is playing
         BufferedImage art = albumArt.get();
 
         int artSize = 40;
@@ -131,12 +163,9 @@ public class SpotifyElement extends Element {
             RenderUtil.drawImage(matrices, contentX, contentY, art, artSize, artSize);
         }
 
-        Track currentTrack = spotifyManager != null && spotifyManager.getAPI().hasTrack() ?
-                spotifyManager.getAPI().getTrack() : null;
-
         float textY = contentY + 2;
 
-        if (showTitle.getValue() && currentTrack != null) {
+        if (showTitle.getValue()) {
             String title = currentTrack.getName();
             if (title.length() > maxTitleLength.getValue().intValue()) {
                 title = title.substring(0, maxTitleLength.getValue().intValue()) + "...";
@@ -145,7 +174,7 @@ public class SpotifyElement extends Element {
             textY += HUDFont.getFontHeight(title) + 2;
         }
 
-        if (showArtist.getValue() && currentTrack != null) {
+        if (showArtist.getValue()) {
             String artist = currentTrack.getArtist();
             if (artist.length() > maxArtistLength.getValue().intValue()) {
                 artist = artist.substring(0, maxArtistLength.getValue().intValue()) + "...";
@@ -153,7 +182,7 @@ public class SpotifyElement extends Element {
             HUDFont.drawString(matrices, artist, textStartX, textY, WHITE_COLOR.getRGB());
         }
 
-        if (showProgress.getValue() && currentTrack != null && spotifyManager != null && spotifyManager.getAPI().hasPosition()) {
+        if (showProgress.getValue() && spotifyManager != null && spotifyManager.getAPI().hasPosition()) {
             int position = spotifyManager.getAPI().getPosition();
             int length = currentTrack.getLength();
 
@@ -164,14 +193,6 @@ public class SpotifyElement extends Element {
                 float progressFill = (float) position / length * progressWidth;
 
                 // Draw progress bar background
-              // RenderUtil.drawRect(
-              //         matrices,
-              //         progressBarStartX,
-              //         progressBarY,
-              //         progressBarStartX + progressWidth,
-              //         progressBarY + progressBarHeight.getValue().floatValue(),
-              //         new Color(40, 40, 40, 200).getRGB()
-              // );
                 RenderUtil.drawRoundedRectShader(matrices,
                         progressBarStartX,
                         progressBarY,
