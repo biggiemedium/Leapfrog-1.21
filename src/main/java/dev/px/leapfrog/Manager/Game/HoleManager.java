@@ -80,6 +80,10 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
         }
     }
 
+    /**
+     * Analyzes a position to determine if it is a valid hole
+     * @param pos Position to analyze
+     */
     private void analyzeHole(BlockPos pos) {
         if (!isValidHolePosition(pos)) return;
 
@@ -88,9 +92,11 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
         HoleMaterial material = getHoleMaterial(pos, type);
         if (material != HoleMaterial.NONE) {
-            this.put(pos, new Hole(pos, type));
+            this.put(pos, new Hole(pos, type, material));  // Pass the material directly
         }
     }
+
+
 
     private HoleType getHoleType(BlockPos pos) {
         if (isSingleHole(pos)) {
@@ -166,10 +172,16 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
         return offsets;
     }
 
+    /**
+     * Checks if a position is valid for a hole
+     * @param pos Position to check
+     * @return True if the position is valid
+     */
     private boolean isValidHolePosition(BlockPos pos) {
         return mc.world.getBlockState(pos).isAir() &&
                 mc.world.getBlockState(pos.up()).isAir() &&
-                mc.world.getBlockState(pos.up(2)).isAir();
+                mc.world.getBlockState(pos.up(2)).isAir() &&
+                !mc.world.getBlockState(pos.down()).isAir(); // Check that there's a floor
     }
 
     private boolean isSurroundedBySolidBlocks(BlockPos pos) {

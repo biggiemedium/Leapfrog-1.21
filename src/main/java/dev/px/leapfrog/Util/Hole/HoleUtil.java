@@ -22,11 +22,13 @@ public class HoleUtil implements Global {
     public static Hole isHole(BlockPos pos, HoleType type) {
         if (type == HoleType.SINGLE) {
             if (isSingleHole(pos)) {
-                return new Hole(pos, HoleType.SINGLE);
+                HoleMaterial material = calculateMaterial(pos, HoleType.SINGLE);
+                return new Hole(pos, HoleType.SINGLE, material);
             }
         } else if (type == HoleType.DOUBLE) {
             if (isDoubleHole(pos)) {
-                return new Hole(pos, HoleType.DOUBLE);
+                HoleMaterial material = calculateMaterial(pos, HoleType.DOUBLE);
+                return new Hole(pos, HoleType.DOUBLE, material);
             }
         }
         return null;
@@ -42,6 +44,8 @@ public class HoleUtil implements Global {
         if (!mc.world.getBlockState(pos).isAir()) return false;
         if (!mc.world.getBlockState(pos.up()).isAir()) return false;
         if (!mc.world.getBlockState(pos.up(2)).isAir()) return false;
+        // Ensure there is a floor
+        if (isAir(mc.world.getBlockState(pos.down()).getBlock())) return false;
 
         // Check surroundings are indestructible
         for (Direction dir : Direction.values()) {
@@ -51,9 +55,9 @@ public class HoleUtil implements Global {
             Block block = state.getBlock();
 
             if (dir == Direction.DOWN) {
-                if (isAir(block)) return false;
+                if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) return false;
             } else {
-                if (isAir(block)) return false;
+                if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) return false;
             }
         }
 
@@ -66,19 +70,21 @@ public class HoleUtil implements Global {
      * @return true if position is part of a valid double hole
      */
     private static boolean isDoubleHole(BlockPos pos) {
-        // First check if this position itself is air
+        // First check if this position itself is air with a solid floor
         if (!mc.world.getBlockState(pos).isAir()) return false;
         if (!mc.world.getBlockState(pos.up()).isAir()) return false;
         if (!mc.world.getBlockState(pos.up(2)).isAir()) return false;
+        if (isAir(mc.world.getBlockState(pos.down()).getBlock())) return false;
 
         // Check all four possible adjacent positions to find the second part of the hole
         for (Direction dir : Direction.Type.HORIZONTAL) {
             BlockPos adjacent = pos.offset(dir);
 
-            // Check if adjacent block has air
+            // Check if adjacent block has air with solid floor
             if (!mc.world.getBlockState(adjacent).isAir() ||
                     !mc.world.getBlockState(adjacent.up()).isAir() ||
-                    !mc.world.getBlockState(adjacent.up(2)).isAir()) {
+                    !mc.world.getBlockState(adjacent.up(2)).isAir() ||
+                    isAir(mc.world.getBlockState(adjacent.down()).getBlock())) {
                 continue;
             }
 
@@ -90,9 +96,17 @@ public class HoleUtil implements Global {
                 if (checkDir == Direction.UP || checkDir == dir) continue;
 
                 BlockState state = mc.world.getBlockState(pos.offset(checkDir));
-                if (isAir(state.getBlock())) {
-                    valid = false;
-                    break;
+                Block block = state.getBlock();
+                if (checkDir == Direction.DOWN) {
+                    if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
+                        valid = false;
+                        break;
+                    }
+                } else {
+                    if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
+                        valid = false;
+                        break;
+                    }
                 }
             }
 
@@ -103,9 +117,17 @@ public class HoleUtil implements Global {
                 if (checkDir == Direction.UP || checkDir == dir.getOpposite()) continue;
 
                 BlockState state = mc.world.getBlockState(adjacent.offset(checkDir));
-                if (isAir(state.getBlock())) {
-                    valid = false;
-                    break;
+                Block block = state.getBlock();
+                if (checkDir == Direction.DOWN) {
+                    if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
+                        valid = false;
+                        break;
+                    }
+                } else {
+                    if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
+                        valid = false;
+                        break;
+                    }
                 }
             }
 
@@ -138,6 +160,7 @@ public class HoleUtil implements Global {
         boolean hasBedrock = false;
         boolean hasObsidian = false;
 
+        // For single holes, check all surrounding blocks
         if (type == HoleType.SINGLE) {
             for (Direction dir : Direction.values()) {
                 if (dir == Direction.UP) continue;
@@ -149,6 +172,47 @@ public class HoleUtil implements Global {
                 } else if (block == Blocks.OBSIDIAN || block == Blocks.CRYING_OBSIDIAN ||
                         block == Blocks.ENDER_CHEST) {
                     hasObsidian = true;
+                }
+            }
+        } else if (type == HoleType.DOUBLE) {
+            // For double holes, need to find the second position
+            BlockPos secondPos = null;
+
+            // Find the second position in the double hole
+            for (Direction dir : Direction.Type.HORIZONTAL) {
+                BlockPos adjacent = pos.offset(dir);
+                if (isSingleHole(adjacent)) {
+                    secondPos = adjacent;
+                    break;
+                }
+            }
+
+            if (secondPos != null) {
+                // Check all blocks surrounding both positions except the shared wall
+                for (Direction dir : Direction.values()) {
+                    if (dir == Direction.UP) continue;
+
+                    // Check first position
+                    Block block1 = mc.world.getBlockState(pos.offset(dir)).getBlock();
+                    if (secondPos.equals(pos.offset(dir))) continue; // Skip shared wall
+
+                    if (block1 == Blocks.BEDROCK) {
+                        hasBedrock = true;
+                    } else if (block1 == Blocks.OBSIDIAN || block1 == Blocks.CRYING_OBSIDIAN ||
+                            block1 == Blocks.ENDER_CHEST) {
+                        hasObsidian = true;
+                    }
+
+                    // Check second position
+                    Block block2 = mc.world.getBlockState(secondPos.offset(dir)).getBlock();
+                    if (pos.equals(secondPos.offset(dir))) continue; // Skip shared wall
+
+                    if (block2 == Blocks.BEDROCK) {
+                        hasBedrock = true;
+                    } else if (block2 == Blocks.OBSIDIAN || block2 == Blocks.CRYING_OBSIDIAN ||
+                            block2 == Blocks.ENDER_CHEST) {
+                        hasObsidian = true;
+                    }
                 }
             }
         }

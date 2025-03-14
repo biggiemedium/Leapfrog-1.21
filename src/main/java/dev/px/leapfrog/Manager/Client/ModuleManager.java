@@ -9,11 +9,8 @@ import dev.px.leapfrog.Module.Impl.Combat.TriggerBot;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Module.Impl.Movement.*;
 import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
-import dev.px.leapfrog.Module.Impl.Visual.BlockHighlight;
-import dev.px.leapfrog.Module.Impl.Visual.ESP;
-import dev.px.leapfrog.Module.Impl.Visual.FakePlayer;
+import dev.px.leapfrog.Module.Impl.Visual.*;
 import dev.px.leapfrog.Module.api.Type;
-import dev.px.leapfrog.Module.Impl.Visual.NoRender;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
@@ -35,9 +32,10 @@ public class ModuleManager extends ArrayList<Module> {
 
         register(new AntiAFK());
 
-        register(new BlockHighlight());
+        register(new BlockOverlay());
         register(new ESP());
         register(new FakePlayer());
+        register(new HoleESP());
         register(new NoRender());
     }
 
