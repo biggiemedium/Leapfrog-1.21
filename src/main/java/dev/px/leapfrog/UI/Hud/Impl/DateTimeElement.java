@@ -19,6 +19,7 @@ public class DateTimeElement extends TextElement {
     private final BooleanSetting showHour = new BooleanSetting("Show Hour", this, true);
     private final BooleanSetting showMinute = new BooleanSetting("Show Minute", this, true);
     private final BooleanSetting showSecond = new BooleanSetting("Show Second", this, true);
+    private final BooleanSetting use12HourFormat = new BooleanSetting("12-Hour Format", this, false);
 
     public DateTimeElement() {
         super();
@@ -31,7 +32,6 @@ public class DateTimeElement extends TextElement {
 
         // Date components
         if (showYear.getValue() || showMonth.getValue() || showDay.getValue()) {
-            //result.append("[Date] ");
             List<String> dateComponents = new ArrayList<>();
 
             if (showYear.getValue()) {
@@ -50,15 +50,30 @@ public class DateTimeElement extends TextElement {
         // Time components
         if (showHour.getValue() || showMinute.getValue() || showSecond.getValue()) {
             if (result.length() > 0) {
-                //  result.append(" [Time] ");
-            } else {
-                result.append("[Time] ");
+                result.append(" "); // Add space between date and time
             }
 
             List<String> timeComponents = new ArrayList<>();
+            int hour = now.getHour();
+            String amPm = "";
+
+            // Handle 12-hour format conversion
+            if (use12HourFormat.getValue()) {
+                if (hour == 0) {
+                    hour = 12;
+                    amPm = " AM";
+                } else if (hour == 12) {
+                    amPm = " PM";
+                } else if (hour > 12) {
+                    hour -= 12;
+                    amPm = " PM";
+                } else {
+                    amPm = " AM";
+                }
+            }
 
             if (showHour.getValue()) {
-                timeComponents.add(String.format("%02d", now.getHour()));
+                timeComponents.add(String.format("%02d", hour));
             }
             if (showMinute.getValue()) {
                 timeComponents.add(String.format("%02d", now.getMinute()));
@@ -67,9 +82,9 @@ public class DateTimeElement extends TextElement {
                 timeComponents.add(String.format("%02d", now.getSecond()));
             }
 
-            result.append(String.join(":", timeComponents));
+            result.append(String.join(":", timeComponents)).append(amPm);
         }
 
-        return result.length() > 0 ? result.toString() : "[DateTime] No components selected";
+        return result.length() > 0 ? result.toString() : "No components selected";
     }
 }

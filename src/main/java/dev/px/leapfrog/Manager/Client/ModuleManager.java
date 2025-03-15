@@ -33,6 +33,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AntiAFK());
 
         register(new BlockOverlay());
+        register(new BreakOverlay());
         register(new ESP());
         register(new FakePlayer());
         register(new HoleESP());

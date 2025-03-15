@@ -13,7 +13,7 @@ import net.minecraft.util.Identifier;
 import java.awt.Color;
 
 /**
- * @author biggiemedium
+ * @author PX
  * @created 2025-03-02 04:33:39
  */
 @Element.ElementInterface(

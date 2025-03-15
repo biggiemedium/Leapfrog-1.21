@@ -2,6 +2,7 @@ package dev.px.leapfrog.mixin;
 
 import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
 import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.SharedConstants;
@@ -19,6 +20,7 @@ import org.checkerframework.checker.units.qual.A;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.nanovg.NanoVGGL2;
 import org.lwjgl.nanovg.NanoVGGL3;
+import org.lwjgl.opengl.GL;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -49,11 +51,42 @@ public abstract class MixinMinecraftClient {
         Leapfrog.LEAPFROG.initClient();
     }
 
-    @Inject(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MinecraftClient;inGameHud:Lnet/minecraft/client/gui/hud/InGameHud;"))
-    public void mixin$initializeGame(CallbackInfo ci) {
-        long cx = NanoVGGL3.nvgCreate(NanoVGGL3.NVG_ANTIALIAS);
+    /**
+     * Initialize NanoVG after the game window is created but before any rendering occurs
+     */
+    @Inject(method = "<init>", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/GameRenderer;preloadPrograms(Lnet/minecraft/resource/ResourceFactory;)V",
+            shift = At.Shift.AFTER))
+    private void initNanoVG(RunArgs args, CallbackInfo ci) {
+        try {
+            // Ensure OpenGL capabilities are set
+            if (GL.getCapabilities() == null) {
+                GL.createCapabilities();
+            }
 
+            // Only create the NanoVG manager if it doesn't exist
+            if (Leapfrog.NANOVG == null) {
+                Leapfrog.LOGGER.info("Creating and initializing NanoVG from MinecraftClient mixin hook");
+                Leapfrog.NANOVG = new NanoVGManager();
+            } else if (!Leapfrog.NANOVG.isInitialized()) {
+                Leapfrog.LOGGER.info("Initializing existing NanoVG from MinecraftClient mixin hook");
+                Leapfrog.NANOVG.initializeNanoVG();
+            }
+        } catch (Exception e) {
+            Leapfrog.LOGGER.error("Failed to initialize NanoVG in mixin: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
+
+    @Inject(method = "onResolutionChanged", at = @At("TAIL"))
+    private void onResolutionChanged(CallbackInfo ci) {
+        if (Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized()) {
+            Leapfrog.LOGGER.info("Window resolution changed, reinitializing NanoVG...");
+            Leapfrog.NANOVG.shutdown();
+            Leapfrog.NANOVG.initializeNanoVG();
+        }
+    }
+
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     public void onScreenUpdate(Screen screen, CallbackInfo ci) {
@@ -68,8 +101,8 @@ public abstract class MixinMinecraftClient {
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
         StringBuilder builder = new StringBuilder(Leapfrog.NAME);
         builder.append(" | v" + Leapfrog.VERSION);
-        if(Leapfrog.RELEASE == Release.DEVELOPMENT) {
-            builder.append(" " + "- development");
+        if(Leapfrog.RELEASE != Release.RELEASE) {
+            builder.append(" " + (Leapfrog.RELEASE == Release.DEVELOPMENT ?  "- development" : "- beta"));
         }
         cir.setReturnValue(builder.toString());
     }

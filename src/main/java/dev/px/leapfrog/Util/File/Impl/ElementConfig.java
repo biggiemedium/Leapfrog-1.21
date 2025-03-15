@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Configuration manager for HUD elements
  *
- * @author biggiemedium
+ * @author PX
  */
 public class ElementConfig extends File {
 

@@ -17,7 +17,7 @@ import java.awt.Color;
 /**
  * HUD Element that displays the player's armor with durability information
  *
- * @author biggiemedium
+ * @author PX
  * @since 2025-03-13
  */
 @Element.ElementInterface(

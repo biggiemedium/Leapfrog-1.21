@@ -70,17 +70,14 @@ public class HoleUtil implements Global {
      * @return true if position is part of a valid double hole
      */
     private static boolean isDoubleHole(BlockPos pos) {
-        // First check if this position itself is air with a solid floor
         if (!mc.world.getBlockState(pos).isAir()) return false;
         if (!mc.world.getBlockState(pos.up()).isAir()) return false;
         if (!mc.world.getBlockState(pos.up(2)).isAir()) return false;
         if (isAir(mc.world.getBlockState(pos.down()).getBlock())) return false;
 
-        // Check all four possible adjacent positions to find the second part of the hole
         for (Direction dir : Direction.Type.HORIZONTAL) {
             BlockPos adjacent = pos.offset(dir);
 
-            // Check if adjacent block has air with solid floor
             if (!mc.world.getBlockState(adjacent).isAir() ||
                     !mc.world.getBlockState(adjacent.up()).isAir() ||
                     !mc.world.getBlockState(adjacent.up(2)).isAir() ||
@@ -88,10 +85,8 @@ public class HoleUtil implements Global {
                 continue;
             }
 
-            // Check surroundings of both positions
             boolean valid = true;
 
-            // Check current position surroundings except the shared side
             for (Direction checkDir : Direction.values()) {
                 if (checkDir == Direction.UP || checkDir == dir) continue;
 
@@ -112,7 +107,6 @@ public class HoleUtil implements Global {
 
             if (!valid) continue;
 
-            // Check adjacent position surroundings except the shared side
             for (Direction checkDir : Direction.values()) {
                 if (checkDir == Direction.UP || checkDir == dir.getOpposite()) continue;
 

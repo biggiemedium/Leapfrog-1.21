@@ -16,7 +16,7 @@ import java.util.*;
 
 /**
  * HUD element that displays all active modules
- * @author biggiemedium
+ * @author PX
  * @since 2025-03-13 18:45:54
  */
 @Element.ElementInterface(name = "Module List", description = "Shows all active modules", x = 5, y = 5, anchor = Anchor.TOP_RIGHT)
@@ -140,6 +140,9 @@ public class ArrayListElement extends Element {
 
         for (Module module : Leapfrog.MODULE) {
             if (module.isToggled()) {
+                if(module.getDrawn().getValue()) {
+                    continue;
+                }
                 modules.add(module);
             }
         }

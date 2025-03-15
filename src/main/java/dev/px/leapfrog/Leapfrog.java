@@ -37,7 +37,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static ElementManager ELEMENT;
 	public static PositionManager POSITION;
 	public static HoleManager HOLE;
-	public static NanoVGManager NANOVG;
+	public static NanoVGManager NANOVG; // we call this on preinit so we make the object static
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
@@ -77,7 +77,7 @@ public class Leapfrog implements ClientModInitializer {
 		COMMAND = new CommandManager();
 		LOGGER.info("CommandManager initialized successfully.");
 
-		NANOVG = new NanoVGManager();
+		//NANOVG = new NanoVGManager();
 
 		ELEMENT = new ElementManager();
 

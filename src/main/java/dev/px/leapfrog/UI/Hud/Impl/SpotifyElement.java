@@ -45,6 +45,7 @@ public class SpotifyElement extends Element {
     private String cachedDisplayText = "";
     private final AtomicReference<BufferedImage> albumArt = new AtomicReference<>(null);
     private String lastTrackId = "";
+    private long lastArtRequest = 0;
 
     private static final float CORNER_RADIUS = 4.0f;
     private static final float BACKGROUND_PADDING = 4.0f;
@@ -134,6 +135,7 @@ public class SpotifyElement extends Element {
 
         // Normal rendering when a track is playing
         BufferedImage art = albumArt.get();
+        boolean hasArt = art != null && showAlbumArt.getValue();
 
         int artSize = 40;
         float totalHeight = Math.max(50, artSize + (BACKGROUND_PADDING * 2));
@@ -141,10 +143,15 @@ public class SpotifyElement extends Element {
 
         float contentX = x + BACKGROUND_PADDING;
         float contentY = y + BACKGROUND_PADDING;
-        float textStartX = contentX + (showAlbumArt.getValue() && art != null ? artSize + TEXT_PADDING : 0);
+
+        // Calculate text starting position based on art presence
+        float textStartX = contentX;
+        if (hasArt) {
+            textStartX = contentX + artSize + TEXT_PADDING;
+        }
 
         // Calculate space needed for album art if present
-        float albumArtSpace = showAlbumArt.getValue() && art != null ? artSize + TEXT_PADDING : 0;
+        float albumArtSpace = hasArt ? artSize + TEXT_PADDING : 0;
 
         // Position progress bar below content
         float progressBarY = y + totalHeight - BACKGROUND_PADDING - progressBarHeight.getValue().floatValue() - 4;
@@ -159,12 +166,14 @@ public class SpotifyElement extends Element {
                 backgroundAlpha.isVisible() ? backgroundAlpha.getValue().intValue() : 200
         );
 
-        if (art != null && showAlbumArt.getValue()) {
+        // Render album art if available and enabled
+        if (hasArt) {
             RenderUtil.drawImage(matrices, contentX, contentY, art, artSize, artSize);
         }
 
         float textY = contentY + 2;
 
+        // Render track title
         if (showTitle.getValue()) {
             String title = currentTrack.getName();
             if (title.length() > maxTitleLength.getValue().intValue()) {
@@ -174,6 +183,7 @@ public class SpotifyElement extends Element {
             textY += HUDFont.getFontHeight(title) + 2;
         }
 
+        // Render artist name
         if (showArtist.getValue()) {
             String artist = currentTrack.getArtist();
             if (artist.length() > maxArtistLength.getValue().intValue()) {
@@ -182,6 +192,7 @@ public class SpotifyElement extends Element {
             HUDFont.drawString(matrices, artist, textStartX, textY, WHITE_COLOR.getRGB());
         }
 
+        // Render progress bar
         if (showProgress.getValue() && spotifyManager != null && spotifyManager.getAPI().hasPosition()) {
             int position = spotifyManager.getAPI().getPosition();
             int length = currentTrack.getLength();
@@ -242,6 +253,8 @@ public class SpotifyElement extends Element {
 
     private void updateTrackInfo() {
         long currentTime = System.currentTimeMillis();
+
+        // Update cached display text and check if art needs to be updated
         if (currentTime - lastUpdate > refreshRate.getValue().intValue()) {
             lastUpdate = currentTime;
             cachedDisplayText = generateDisplayText();
@@ -249,10 +262,13 @@ public class SpotifyElement extends Element {
             if (spotifyManager != null && spotifyManager.getAPI().hasTrack()) {
                 Track currentTrack = spotifyManager.getAPI().getTrack();
                 if (currentTrack != null) {
-                    if (!currentTrack.getId().equals(lastTrackId) ||
-                            (albumArt.get() == null && showAlbumArt.getValue() &&
-                                    displayMode.getValue().getName().equals("Spotify"))) {
+                    // Check if track changed or we need to request art
+                    boolean newTrack = !currentTrack.getId().equals(lastTrackId);
+                    boolean artMissing = albumArt.get() == null && showAlbumArt.getValue() &&
+                            displayMode.getValue().getName().equals("Spotify");
+                    boolean shouldRetryArt = currentTime - lastArtRequest > 30000; // Retry every 30s
 
+                    if (newTrack || (artMissing && shouldRetryArt)) {
                         lastTrackId = currentTrack.getId();
                         if (showAlbumArt.getValue() && displayMode.getValue().getName().equals("Spotify")) {
                             requestAlbumArt(currentTrack);
@@ -319,8 +335,9 @@ public class SpotifyElement extends Element {
         if (spotifyManager != null && track != null) {
             try {
                 LOGGER.info("Requesting album art for track: " + track.getName());
-                albumArt.set(null);
+                lastArtRequest = System.currentTimeMillis();
 
+                // Request album art asynchronously
                 spotifyManager.getOpenSpotifyAPI().requestImageAsync(track, image -> {
                     if (image != null) {
                         LOGGER.info("Album art received for: " + track.getName());

@@ -15,7 +15,7 @@ public class Hole implements Global {
 
     private final Pair<BlockPos, HoleType> hole;
     private final HoleMaterial material;
-    private final Box boundingBox;
+    private Box boundingBox;
 
     /**
      * Creates a new hole at the specified position with the given type and material
@@ -57,6 +57,8 @@ public class Hole implements Global {
 
         return HoleMaterial.NONE;
     }
+
+
 
     /**
      * Gets all blocks surrounding the hole to check for safe materials

@@ -12,7 +12,7 @@ import java.util.Calendar;
 
 /**
  * HUD Element that displays time-based greetings with the player's name
- * @author biggiemediumDon
+ * @author PXDon
  * @since 2025-03-13
  */
 @Element.ElementInterface(
@@ -125,9 +125,9 @@ public class GreetingElement extends TextElement {
             /* Night greetings */
             switch (style.getName()) {
                 case "Casual":
-                    return "Night,";
+                    return "Late night,";
                 case "Formal":
-                    return "Good night,";
+                    return "Late greetings,";
                 case "Simple":
                 default:
                     return "Hi,";

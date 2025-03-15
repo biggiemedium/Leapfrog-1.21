@@ -33,6 +33,7 @@
 		"Accessor.IMixinEntityVelocityUpdateS2CPacket",
 		"Accessor.IMixinExplosionS2CPacket",
 		"Accessor.IMixinLivingEntity",
+		"Accessor.IMixinWorldRenderer",
 		"World.MixinClientWorld",
 		"Block.MixinBlockCollisionSpliterator"
 

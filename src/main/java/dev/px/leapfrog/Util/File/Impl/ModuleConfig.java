@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Module configuration manager for saving and loading module settings
  *
- * @author biggiemedium
+ * @author PX
  * @created 2025-03-02 04:46:10
  */
 public class ModuleConfig extends File {
@@ -36,7 +36,7 @@ public class ModuleConfig extends File {
             JsonObject settingsJson = new JsonObject();
 
             moduleJson.addProperty("enabled", module.isToggled());
-            moduleJson.addProperty("visible", module.isDrawn());
+            moduleJson.addProperty("visible", module.getDrawn().getValue());
 
             // Save keybind separately
             if (module.getKeybind() != null) {

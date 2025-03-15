@@ -45,7 +45,7 @@ public class AntiFall extends Module {
 
         if (mc.player.isFallFlying()) return false;
 
-        if (mode.equals("Grim2b2t"))
+        if (mode.equals("Grim"))
             return mc.player.fallDistance > 3.0f;
 
         if (fallDistance.getValue().getName().equalsIgnoreCase("Custom")) {

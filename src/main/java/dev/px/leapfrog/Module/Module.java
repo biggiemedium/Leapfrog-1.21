@@ -34,7 +34,7 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
     protected String description;
     private Type type;
     protected BindSetting keybind;
-    private boolean drawn;
+    protected BooleanSetting drawn;
 
     public Module() {
         super();
@@ -45,6 +45,7 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
             this.type = moduleInfo.type();
             this.toggled = moduleInfo.toggled();
             this.keybind = new BindSetting("Keybind", this, new Bind(getModule().keyBind()));
+            this.drawn = new BooleanSetting("Drawn", this, false);
         } else {
             throw new RuntimeException("No ModuleInterface annotation in class " + this.getClass().getName());
         }
@@ -188,12 +189,12 @@ public class Module extends SettingHolder implements Comparable<Module>, Feature
         return keybind;
     }
 
-    public boolean isDrawn() {
+    public BooleanSetting getDrawn() {
         return drawn;
     }
 
     public void setDrawn(boolean drawn) {
-        this.drawn = drawn;
+        this.drawn.setValue(drawn);
     }
 
     @Override

@@ -10,15 +10,17 @@ import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Hole.Hole;
 import dev.px.leapfrog.Util.Hole.HoleMaterial;
 import dev.px.leapfrog.Util.Hole.HoleType;
+import dev.px.leapfrog.Util.Render.Font.FontRenderer;
+import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.*;
 
 import java.awt.*;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 
 @Module.ModuleInterface(name = "HoleESP", type = Type.Visual)
 public class HoleESP extends Module {
@@ -26,19 +28,23 @@ public class HoleESP extends Module {
     private final BooleanSetting renderBedrock = new BooleanSetting("RenderBedrock", this, true);
     private final BooleanSetting renderObsidian = new BooleanSetting("RenderObsidian", this, true);
     private final BooleanSetting renderMixed = new BooleanSetting("RenderMixed", this, true);
+    private final BooleanSetting showESP = new BooleanSetting("ShowESP", this, true);
 
-    private final ColorSetting bedrockColor = new ColorSetting("BedrockColor", this, new Color(103, 30, 243, 255));
-    private final ColorSetting obsidianColor = new ColorSetting("ObsidianColor", this, new Color(34, 133, 241, 255));
-    private final ColorSetting mixedColor = new ColorSetting("MixedColor", this, new Color(76, 180, 255, 255));
+    private final ColorSetting bedrockColor = new ColorSetting("BedrockColor", this, new Color(61, 229, 42, 255), () -> !showESP.getValue());
+    private final ColorSetting obsidianColor = new ColorSetting("ObsidianColor", this, new Color(165, 72, 215, 255), () -> !showESP.getValue());
+    private final ColorSetting mixedColor = new ColorSetting("MixedColor", this, new Color(34, 133, 241, 255), () -> !showESP.getValue());
 
-    private final ModeSetting renderMode = new ModeSetting("RenderMode", this)
-            .add(new SubMode("Both"))
+    private final ModeSetting renderMode = new ModeSetting("RenderMode", this, () -> !showESP.getValue())
+            .add(new SubMode("Glow"))
             .add(new SubMode("Outline"))
+            .add(new SubMode("Both"))
             .add(new SubMode("Fill"))
             .setDefault("Both");
 
-    private final NumberSetting lineWidth = new NumberSetting("LineWidth", this, 1.5f, 0.5f, 5.0f, 1);
-    private final NumberSetting height = new NumberSetting("Height", this, 1.0f, 0.3f, 2.0f, 1);
+    private final NumberSetting lineWidth = new NumberSetting("LineWidth", this, 1.5f, 0.5f, 5.0f, 1, () -> !showESP.getValue());
+    private final NumberSetting height = new NumberSetting("Height", this, 1.0f, 0.3f, 2.0f, 1, () -> !showESP.getValue());
+    private final NumberSetting glowHeight = new NumberSetting("GlowHeight", this, 0.5f, 0.1f, 1.0f, 1,
+            () -> !showESP.getValue() && renderMode.getValue().getName().equalsIgnoreCase("Glow"));
     private final NumberSetting range = new NumberSetting("RenderRange", this, 10f, 5f, 30f, 0);
     private final BooleanSetting showDouble = new BooleanSetting("ShowDoubleHoles", this, true);
     private final BooleanSetting fadeWithDistance = new BooleanSetting("FadeWithDistance", this, true);
@@ -46,6 +52,12 @@ public class HoleESP extends Module {
     private final BooleanSetting alwaysRenderVisible = new BooleanSetting("AlwaysRender", this, true);
     private final NumberSetting minOpacity = new NumberSetting("MinOpacity", this, 0.2f, 0.1f, 1.0f, 1);
     private final NumberSetting maxHoles = new NumberSetting("MaxHoles", this, 16, 4, 64, 0);
+
+    private final BooleanSetting showText = new BooleanSetting("ShowText", this, false);
+    private final ColorSetting textColor = new ColorSetting("TextColor", this, new Color(255, 255, 255, 255), () -> !showText.getValue());
+    private final NumberSetting textYOffset = new NumberSetting("TextYOffset", this, 0.6f, 0.0f, 1.5f, 2, () -> !showText.getValue());
+
+    private final Set<BlockPos> renderedPositions = new HashSet<>();
 
     @Subscribe
     public void onRender3D(Render3DEvent event) {
@@ -61,24 +73,31 @@ public class HoleESP extends Module {
         String mode = renderMode.getValue().getName();
         float width = lineWidth.getValue().floatValue();
         float boxHeight = height.getValue().floatValue();
+        float gHeight = glowHeight.getValue().floatValue();
         float minAlpha = minOpacity.getValue().floatValue();
         int renderedCount = 0;
         int maxToRender = maxHoles.getValue().intValue();
 
         setupRenderState();
+        renderedPositions.clear();
 
         for (Hole hole : holes) {
             if (renderedCount >= maxToRender) break;
 
+            HoleType holeType = hole.getType();
+            if (holeType == HoleType.DOUBLE && !showDouble.getValue()) continue;
+
             BlockPos holePos = hole.getPosition();
+
+            if (renderedPositions.contains(holePos)) continue;
+            renderedPositions.add(holePos);
+
             if (hideInHole.getValue() && playerPos.equals(holePos)) continue;
-            if (hole.getType() == HoleType.DOUBLE && !showDouble.getValue()) continue;
 
             double distanceSq = holePos.getSquaredDistance(mc.player.getPos());
             if (distanceSq > renderRangeSq) continue;
 
             HoleMaterial material = hole.getMaterial();
-
             if (!shouldRenderMaterial(material)) continue;
 
             Color color = getColorForMaterial(material);
@@ -88,7 +107,15 @@ public class HoleESP extends Module {
             }
 
             Box box = calculateHoleBox(hole, boxHeight);
-            renderHole(matrixStack, box, color, mode, width);
+
+            if (showESP.getValue()) {
+                renderHole(matrixStack, box, color, mode, width, gHeight);
+            }
+
+            if (showText.getValue()) {
+                renderHoleText(matrixStack, hole, textColor.getValue());
+            }
+
             renderedCount++;
         }
 
@@ -104,12 +131,57 @@ public class HoleESP extends Module {
         };
     }
 
+    private void renderHoleText(MatrixStack stack, Hole hole, Color color) {
+        BlockPos pos = hole.getPosition();
+        String text = hole.getType() == HoleType.SINGLE ? "Single" : "Double";
+
+        Vec3d holeCenter;
+        if (hole.getType() == HoleType.SINGLE) {
+            holeCenter = new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        } else {
+            Box box = hole.getBoundingBox();
+            if (box != null) {
+                holeCenter = new Vec3d(
+                        (box.minX + box.maxX) / 2,
+                        box.minY,
+                        (box.minZ + box.maxZ) / 2
+                );
+            } else {
+                BlockPos second = findSecondHolePos(pos);
+                if (second != null) {
+                    holeCenter = new Vec3d(
+                            (pos.getX() + second.getX()) / 2.0 + 0.5,
+                            pos.getY(),
+                            (pos.getZ() + second.getZ()) / 2.0 + 0.5
+                    );
+                } else {
+                    holeCenter = new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                }
+            }
+        }
+
+        float yOffset = textYOffset.getValue().floatValue();
+
+        FontRenderer fontRenderer = FontUtil.regular_bold14;
+        if (fontRenderer != null) {
+            WorldRendererUtil.drawTextIn3D(
+                    text,
+                    holeCenter,
+                    0,
+                    yOffset,
+                    0,
+                    color,
+                    fontRenderer
+            );
+        }
+    }
+
     private Color getColorForMaterial(HoleMaterial material) {
         return switch (material) {
             case BEDROCK -> bedrockColor.getValue();
             case OBSIDIAN -> obsidianColor.getValue();
             case MIXED -> mixedColor.getValue();
-            default -> Color.WHITE; // Fallback
+            default -> Color.WHITE;
         };
     }
 
@@ -133,16 +205,92 @@ public class HoleESP extends Module {
         RenderSystem.disableBlend();
     }
 
+    /**
+     * Calculates the bounding box for a hole
+     * @param hole The hole object
+     * @param height The desired rendering height
+     * @return Box encompassing the entire hole (both positions for double holes)
+     */
     private Box calculateHoleBox(Hole hole, float height) {
-        Box box = hole.getBoundingBox();
-        return new Box(
-                box.minX,
-                box.minY,
-                box.minZ,
-                box.maxX,
-                box.minY + height,
-                box.maxZ
-        );
+        BlockPos pos = hole.getPosition();
+
+        if (hole.getType() == HoleType.SINGLE) {
+            return new Box(
+                    pos.getX(),
+                    pos.getY(),
+                    pos.getZ(),
+                    pos.getX() + 1.0,
+                    pos.getY() + height,
+                    pos.getZ() + 1.0
+            );
+        } else {
+            BlockPos second = findSecondHolePos(pos);
+            if (second != null) {
+                renderedPositions.add(second); // Mark second position as rendered
+
+                return new Box(
+                        Math.min(pos.getX(), second.getX()),
+                        pos.getY(),
+                        Math.min(pos.getZ(), second.getZ()),
+                        Math.max(pos.getX(), second.getX()) + 1.0,
+                        pos.getY() + height,
+                        Math.max(pos.getZ(), second.getZ()) + 1.0
+                );
+            } else {
+                for (Direction dir : Direction.Type.HORIZONTAL) {
+                    BlockPos adjacent = pos.offset(dir);
+                    if (mc.world.getBlockState(adjacent).isAir() &&
+                            mc.world.getBlockState(adjacent.up()).isAir()) {
+
+                        renderedPositions.add(adjacent);
+
+                        return new Box(
+                                Math.min(pos.getX(), adjacent.getX()),
+                                pos.getY(),
+                                Math.min(pos.getZ(), adjacent.getZ()),
+                                Math.max(pos.getX(), adjacent.getX()) + 1.0,
+                                pos.getY() + height,
+                                Math.max(pos.getZ(), adjacent.getZ()) + 1.0
+                        );
+                    }
+                }
+            }
+
+            return new Box(
+                    pos.getX(),
+                    pos.getY(),
+                    pos.getZ(),
+                    pos.getX() + 1.0,
+                    pos.getY() + height,
+                    pos.getZ() + 1.0
+            );
+        }
+    }
+
+    /**
+     * Finds the second position of a double hole
+     * @param pos First hole position
+     * @return Second hole position or null if not found
+     */
+    private BlockPos findSecondHolePos(BlockPos pos) {
+        if (mc.world == null) return null;
+
+        for (Direction dir : Direction.Type.HORIZONTAL) {
+            BlockPos adjacent = pos.offset(dir);
+
+            if (!mc.world.getBlockState(adjacent).isAir() ||
+                    !mc.world.getBlockState(adjacent.up()).isAir()) {
+                continue;
+            }
+
+            if (Leapfrog.HOLE.containsKey(adjacent)) {
+                Hole adjacentHole = Leapfrog.HOLE.get(adjacent);
+                if (adjacentHole != null && adjacentHole.getType() == HoleType.DOUBLE) {
+                    return adjacent;
+                }
+            }
+        }
+        return null;
     }
 
     private float getDistanceAlpha(double distanceSq, float maxDistanceSq, float minAlpha) {
@@ -159,7 +307,13 @@ public class HoleESP extends Module {
         );
     }
 
-    private void renderHole(MatrixStack stack, Box box, Color color, String mode, float lineWidth) {
+    private void renderHole(MatrixStack stack, Box box, Color color, String mode, float lineWidth, float glowHeight) {
+        if (mode.equals("Glow")) {
+            Color topColor = new Color(color.getRed(), color.getGreen(), color.getBlue(), 0);
+            WorldRendererUtil.drawGlowingBox(stack, box, glowHeight, color, topColor);
+            return;
+        }
+
         if (mode.equals("Both") || mode.equals("Fill")) {
             Color fillColor = new Color(
                     color.getRed(),
