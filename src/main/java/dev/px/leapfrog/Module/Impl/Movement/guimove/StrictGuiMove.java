@@ -14,7 +14,7 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
  */
 public class StrictGuiMove extends StandardGuiMove {
 
-    private final NumberSetting hoverHeight = new NumberSetting("HoverHeight", this, 0.0656, 0.00001, 0.1, 0.00001);
+    private final NumberSetting hoverHeight = new NumberSetting("HoverHeight", this, 0.0656, 0.00001, 0.1, 5);
 
     /**
      * Constructs a new Strict GuiMove mode

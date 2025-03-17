@@ -39,7 +39,7 @@ public class HoleESP extends Module {
             .add(new SubMode("Outline"))
             .add(new SubMode("Both"))
             .add(new SubMode("Fill"))
-            .setDefault("Both");
+            .setDefault("Glow");
 
     private final NumberSetting lineWidth = new NumberSetting("LineWidth", this, 1.5f, 0.5f, 5.0f, 1, () -> !showESP.getValue());
     private final NumberSetting height = new NumberSetting("Height", this, 1.0f, 0.3f, 2.0f, 1, () -> !showESP.getValue());

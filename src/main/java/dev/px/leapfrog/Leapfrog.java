@@ -41,6 +41,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
+	public static InventoryManager INVENTORY;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -88,6 +89,8 @@ public class Leapfrog implements ClientModInitializer {
 		NOTIFICATION = new NotificationManager();
 
 		CONFIG = new ConfigManager();
+
+		INVENTORY = new InventoryManager();
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

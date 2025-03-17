@@ -7,6 +7,7 @@ import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Global;
 import net.minecraft.block.Portal;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
@@ -20,6 +21,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.JumpingMount;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerAbilities;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ElytraItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -95,7 +97,7 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
     }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    public void onTick(CallbackInfo ci) {
+    public void onTickPre(CallbackInfo ci) {
         PlayerTickEvent event = new PlayerTickEvent(Event.Stage.Pre);
         Leapfrog.EVENT_BUS.post(event);
         if(event.isCancelled()) {

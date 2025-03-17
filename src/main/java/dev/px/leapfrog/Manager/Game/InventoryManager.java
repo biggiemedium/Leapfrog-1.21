@@ -1,274 +1,182 @@
 package dev.px.leapfrog.Manager.Game;
 
 
+import com.google.common.collect.Lists;
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
+import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Network.PacketUtil;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.collection.DefaultedList;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 
-public class InventoryManager extends HashMap<Item, Integer> implements Global {
+/**
+ * @author Shoreline Client
+ * Sorry for skidding but I don't think this client is going public so its fine
+ */
+public class InventoryManager implements Global {
+
+    private int slot;
 
     public InventoryManager() {
-        refreshItemCache();
+        Leapfrog.EVENT_BUS.register(this);
+    }
+
+    @Subscribe
+    public void onPacketSent(PacketSendEvent event) {
+        if (event.getPacket() instanceof UpdateSelectedSlotC2SPacket packet) {
+            slot = packet.getSelectedSlot();
+        }
+    }
+
+    @Subscribe
+    public void onPacketRecieve(PacketReceiveEvent event) {
+        if (event.getPacket() instanceof UpdateSelectedSlotS2CPacket packet) {
+            slot = packet.getSlot();
+        }
     }
 
     /**
-     * Updates the local cache of inventory items.
+     * Sets the server slot via a {@link UpdateSelectedSlotC2SPacket}
+     * @param barSlot the player hotbar slot 0-8
+     * @see InventoryManager#setSlotForced(int)
+     * @apiNote Method will not do anything if the slot provided is already the server slot
      */
-    public void refreshItemCache() {
-        this.clear();
-        if (isNullCheck()) return;
+    public void setSlot(final int barSlot) {
+        if (slot != barSlot && PlayerInventory.isValidHotbarIndex(barSlot)) {
+            setSlotForced(barSlot);
+        }
+    }
 
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty()) {
-                Item item = stack.getItem();
-                this.put(item, this.getOrDefault(item, 0) + stack.getCount());
+    /**
+     * Sets the server & client slot
+     * @param barSlot the player hotbar slot 0-8
+     * @apiNote Method will not do anything if the slot provided is already the server slot
+     * @see InventoryManager#setSlotForced(int)
+     * @see InventoryManager#setSlot(int)
+     */
+    public void setClientSlot(final int barSlot) {
+        if (mc.player.getInventory().selectedSlot != barSlot
+                && PlayerInventory.isValidHotbarIndex(barSlot)) {
+            mc.player.getInventory().selectedSlot = barSlot;
+            setSlotForced(barSlot);
+        }
+    }
+
+    /**
+     * Sends a {@link UpdateSelectedSlotC2SPacket} without any slot chekcs
+     * @param barSlot the player hotbar slot 0-8
+     */
+    public void setSlotForced(final int barSlot) {
+        PacketUtil.sendPacket(new UpdateSelectedSlotC2SPacket(barSlot));
+    }
+
+    /**
+     * Syncs the server slot to the client slot
+     */
+    public void syncToClient() {
+        if (isDesynced()) {
+            setSlotForced(mc.player.getInventory().selectedSlot);
+        }
+    }
+
+    public boolean isDesynced()
+    {
+        return mc.player.getInventory().selectedSlot != slot;
+    }
+
+    public void closeScreen() {
+        PacketUtil.sendPacket(new CloseHandledScreenC2SPacket(mc.player.currentScreenHandler.syncId));
+    }
+
+    /**
+     * @param slot
+     */
+    public void pickupSlot(final int slot) {
+        click(slot, 0, SlotActionType.PICKUP);
+    }
+
+    public void quickMove(final int slot) {
+        click(slot, 0, SlotActionType.QUICK_MOVE);
+    }
+
+    /**
+     * @param slot
+     */
+    public void throwSlot(final int slot) {
+        click(slot, 0, SlotActionType.THROW);
+    }
+
+    /**
+     * @param slot
+     * @param button
+     * @param type
+     */
+    private void click(int slot, int button, SlotActionType type) {
+        ScreenHandler screenHandler = mc.player.currentScreenHandler;
+        DefaultedList<Slot> defaultedList = screenHandler.slots;
+        int i = defaultedList.size();
+        ArrayList<ItemStack> list = Lists.newArrayListWithCapacity(i);
+        for (Slot slot1 : defaultedList) {
+            list.add(slot1.getStack().copy());
+        }
+        screenHandler.onSlotClick(slot, button, type, mc.player);
+        Int2ObjectOpenHashMap<ItemStack> int2ObjectMap = new Int2ObjectOpenHashMap<>();
+        for (int j = 0; j < i; ++j) {
+            ItemStack itemStack2;
+            ItemStack itemStack = list.get(j);
+            if (ItemStack.areEqual(itemStack, itemStack2 = defaultedList.get(j).getStack())) continue;
+            int2ObjectMap.put(j, itemStack2.copy());
+        }
+        mc.player.networkHandler.sendPacket(new ClickSlotC2SPacket(screenHandler.syncId, screenHandler.getRevision(), slot, button, type, screenHandler.getCursorStack().copy(), int2ObjectMap));
+    }
+
+    /**
+     * @param item
+     * @return
+     */
+    public int count(Item item) {
+        ItemStack offhandStack = mc.player.getOffHandStack();
+        int itemCount = offhandStack.getItem() == item ? offhandStack.getCount() : 0;
+        for (int i = 0; i < 36; i++) {
+            ItemStack slot = mc.player.getInventory().getStack(i);
+            if (slot.getItem() == item) {
+                itemCount += slot.getCount();
             }
         }
+        return itemCount;
     }
 
     /**
-     * Finds the slot containing a specific item.
+     * @return
      */
-    public int findItemInInventory(Item item) {
-        if (isNullCheck()) return -1;
-
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty() && stack.getItem() == item) {
-                return i;
-            }
-        }
-        return -1;
+    public int getServerSlot() {
+        return slot;
     }
 
     /**
-     * Swaps items between two inventory slots.
+     * @return
      */
-    public boolean swapSlots(int sourceSlot, int destinationSlot) {
-        if (isNullCheck()) return false;
-
-        if (sourceSlot < 0 || sourceSlot >= mc.player.getInventory().size() ||
-                destinationSlot < 0 || destinationSlot >= mc.player.getInventory().size()) {
-            return false;
+    public ItemStack getServerItem() {
+        if (mc.player != null && getServerSlot() != -1) {
+            return mc.player.getInventory().getStack(getServerSlot());
         }
-
-        ItemStack sourceStack = mc.player.getInventory().getStack(sourceSlot).copy();
-        ItemStack destStack = mc.player.getInventory().getStack(destinationSlot).copy();
-
-        mc.player.getInventory().setStack(sourceSlot, destStack);
-        mc.player.getInventory().setStack(destinationSlot, sourceStack);
-        refreshItemCache();
-        return true;
+        return null;
     }
-
-    /**
-     * Gets the total count of a specific item in the inventory.
-     */
-    public int getItemCount(Item item) {
-        return this.getOrDefault(item, 0);
-    }
-
-    /**
-     * Checks if the player has at least the specified amount of an item.
-     */
-    public boolean hasItem(Item item, int amount) {
-        return getItemCount(item) >= amount;
-    }
-
-    /**
-     * Gets all slots containing a specific item.
-     */
-    public List<Integer> getAllSlotsWithItem(Item item) {
-        List<Integer> slots = new ArrayList<>();
-        if (isNullCheck()) return slots;
-
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty() && stack.getItem() == item) {
-                slots.add(i);
-            }
-        }
-        return slots;
-    }
-
-    /**
-     * Moves an item to the specified hotbar slot.
-     */
-    public boolean moveToHotbar(Item item, int hotbarSlot) {
-        if (isNullCheck() || hotbarSlot < 0 || hotbarSlot > 8) {
-            return false;
-        }
-
-        int itemSlot = findItemInInventory(item);
-        if (itemSlot == -1) {
-            return false;
-        }
-
-        return swapSlots(itemSlot, hotbarSlot);
-    }
-
-    /**
-     * Sorts inventory items by category and quantity.
-     */
-    public void sortInventory() {
-        if (isNullCheck()) return;
-
-        List<ItemStack> allItems = new ArrayList<>();
-
-        for (int i = 9; i < 36; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty()) {
-                allItems.add(stack.copy());
-                mc.player.getInventory().setStack(i, ItemStack.EMPTY);
-            }
-        }
-
-        allItems.sort(Comparator
-                .comparing((ItemStack stack) -> stack.getItem().getClass().getName())
-                .thenComparing(ItemStack::toString)
-                .thenComparing(ItemStack::getCount, Comparator.reverseOrder()));
-
-        int slot = 9;
-        for (ItemStack stack : allItems) {
-            if (slot < 36) {
-                mc.player.getInventory().setStack(slot++, stack);
-            }
-        }
-
-        refreshItemCache();
-    }
-
-    /**
-     * Finds the best tool in inventory for the given task.
-     */
-    public ItemStack findBestTool(String toolType) {
-        if (isNullCheck()) return ItemStack.EMPTY;
-
-        ItemStack bestTool = ItemStack.EMPTY;
-        float bestEfficiency = -1;
-
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.isEmpty()) continue;
-
-            float efficiency = calculateToolEfficiency(stack, toolType);
-            if (efficiency > bestEfficiency) {
-                bestEfficiency = efficiency;
-                bestTool = stack;
-            }
-        }
-
-        return bestTool;
-    }
-
-    /**
-     * Calculates efficiency of a tool for a specific task type.
-     */
-    private float calculateToolEfficiency(ItemStack tool, String toolType) {
-        if (tool.isEmpty()) return 0;
-
-        String itemName = tool.getItem().toString().toLowerCase();
-        boolean isRightType = itemName.contains(toolType.toLowerCase());
-
-        if (!isRightType) return 0;
-
-        if (itemName.contains("netherite")) return 9.0f;
-        if (itemName.contains("diamond")) return 8.0f;
-        if (itemName.contains("iron")) return 6.0f;
-        if (itemName.contains("stone")) return 4.0f;
-        if (itemName.contains("gold")) return 12.0f;
-        if (itemName.contains("wooden")) return 2.0f;
-
-        return 1.0f;
-    }
-
-    /**
-     * Auto-refills an item in the hotbar when it runs out.
-     */
-    public boolean refillHotbarSlot(int hotbarSlot) {
-        if (isNullCheck() || hotbarSlot < 0 || hotbarSlot > 8) {
-            return false;
-        }
-
-        ItemStack currentStack = mc.player.getInventory().getStack(hotbarSlot);
-
-        if (!currentStack.isEmpty()) {
-            return false;
-        }
-
-        ItemStack lastItem = mc.player.getInventory().getStack(hotbarSlot + 36);
-        if (lastItem.isEmpty()) {
-            return false;
-        }
-
-        Item itemToRefill = lastItem.getItem();
-        List<Integer> availableSlots = getAllSlotsWithItem(itemToRefill);
-
-        for (int slot : availableSlots) {
-            if (slot >= 9 && slot < 36) {
-                swapSlots(slot, hotbarSlot);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Drops all items of a specific type.
-     */
-    public void dropAllItems(Item itemToDrop) {
-        if (isNullCheck()) return;
-
-        List<Integer> slots = getAllSlotsWithItem(itemToDrop);
-        for (int slot : slots) {
-            mc.player.dropItem(mc.player.getInventory().getStack(slot), true);
-        }
-
-        refreshItemCache();
-    }
-
-    /**
-     * Gets the first empty slot in the inventory
-     */
-    public int getFirstEmptySlot() {
-        if (isNullCheck()) return -1;
-
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            if (mc.player.getInventory().getStack(i).isEmpty()) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Counts total empty slots in inventory
-     */
-    public int getEmptySlotsCount() {
-        if (isNullCheck()) return 0;
-
-        int count = 0;
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            if (mc.player.getInventory().getStack(i).isEmpty()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /**
-     * Checks if the inventory is full
-     */
-    public boolean isInventoryFull() {
-        return getEmptySlotsCount() == 0;
-    }
-
 }

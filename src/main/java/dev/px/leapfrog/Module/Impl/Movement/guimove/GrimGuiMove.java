@@ -8,9 +8,6 @@ import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
 import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
 
-/**
- * Grim-specific implementation of GuiMove
- */
 public class GrimGuiMove extends StandardGuiMove {
 
     /**

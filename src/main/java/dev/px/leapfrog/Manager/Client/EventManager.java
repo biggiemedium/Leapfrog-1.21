@@ -3,12 +3,15 @@ package dev.px.leapfrog.Manager.Client;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
+import dev.px.leapfrog.Event.Player.PlayerDeathEvent;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.Notification.Notification;
 import dev.px.leapfrog.UI.Notification.NotificationType;
 import dev.px.leapfrog.Util.Global;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
 import org.lwjgl.glfw.GLFW;
@@ -44,5 +47,17 @@ public class EventManager implements Global {
         } else {
             Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Disabled", event.getModule().getName() + " has been toggled", NotificationType.ERROR, 3_000);
         }
+    }
+
+    @Subscribe
+    public void onUpdate(PlayerTickEvent event) {
+        if(isNullCheck()) return;
+
+        for(PlayerEntity e : mc.world.getPlayers()) {
+            if(e.isDead() || e.getHealth() == 0) {
+                Leapfrog.EVENT_BUS.post(new PlayerDeathEvent(e));
+            }
+        }
+
     }
 }

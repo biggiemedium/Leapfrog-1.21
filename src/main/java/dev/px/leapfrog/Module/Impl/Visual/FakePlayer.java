@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
@@ -277,5 +278,10 @@ public class FakePlayer extends Module {
                 }
             }
         }
+    }
+
+    @Subscribe
+    public void onWorldChange(WorldChangeEvent event) {
+        this.toggle();
     }
 }
