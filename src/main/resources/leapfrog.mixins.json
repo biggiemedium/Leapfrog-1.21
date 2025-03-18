@@ -24,6 +24,7 @@
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",
 		"Entity.MixinLivingEntity",
+		"Entity.MixinPlayerEntity",
 		"Network.MixinPlayerListEntry",
 		"Network.MixinClientCommonNetworkHandler",
 		"Network.MixinClientConnection",

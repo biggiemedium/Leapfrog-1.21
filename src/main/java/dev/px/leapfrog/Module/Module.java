@@ -1,17 +1,14 @@
 package dev.px.leapfrog.Module;
 
-import com.sun.jdi.BooleanValue;
 import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BindSetting;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
-import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.ADT.Bind;
-import dev.px.leapfrog.Util.Interfaces.Feature;
 import dev.px.leapfrog.Util.Interfaces.MetaData;
 import net.minecraft.client.network.PendingUpdateManager;
 import net.minecraft.client.network.SequencedPacketCreator;
@@ -23,12 +20,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * @author PX
  */
-public class Module extends SettingHolder implements Comparable<Module>, Feature, MetaData {
+public class Module extends SettingHolder implements Comparable<Module>, MetaData {
 
     protected String name;
     protected String description;

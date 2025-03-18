@@ -1,11 +1,13 @@
 package dev.px.leapfrog.mixin.Network;
 
+import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Network.Packet.SilentPacketEvent;
 import dev.px.leapfrog.Leapfrog;
 import io.netty.channel.Channel;
 import net.minecraft.network.ClientConnection;
+import net.minecraft.network.DisconnectionInfo;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,14 +56,8 @@ public class MixinClientConnection {
         }
     }
 
-    /**
-     * Sends a packet silently without triggering events
-     * @param packet The packet to send
-     */
-    public void sendSilent(Packet<?> packet) {
-        if(packet == null) return;
-        if(channel != null && channel.isOpen()) {
-            channel.writeAndFlush(new SilentPacketEvent(packet));
-        }
+    @Inject(method = "disconnect(Lnet/minecraft/network/DisconnectionInfo;)V", at = @At("TAIL"), cancellable = true)
+    public void onDisconnect(DisconnectionInfo disconnectionInfo, CallbackInfo ci) {
+        Leapfrog.EVENT_BUS.post(new DisconnectEvent());
     }
 }

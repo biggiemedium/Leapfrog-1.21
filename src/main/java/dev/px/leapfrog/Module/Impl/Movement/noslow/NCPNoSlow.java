@@ -2,7 +2,7 @@ package dev.px.leapfrog.Module.Impl.Movement.noslow;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
-import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
+import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
 import dev.px.leapfrog.Module.Impl.Movement.NoSlow;
 import dev.px.leapfrog.Setting.Mode;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;

@@ -11,6 +11,10 @@ public class Event extends Cancellable {
         this.stage = Stage.Pre;
     }
 
+    public Event(Stage stage) {
+        this.stage = stage;
+    }
+
     public Stage getStage() {
         return stage;
     }

@@ -8,6 +8,7 @@ import dev.px.leapfrog.Module.Impl.Combat.TestModule;
 import dev.px.leapfrog.Module.Impl.Combat.TriggerBot;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Module.Impl.Exploit.ExtendedFirework;
+import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
 import dev.px.leapfrog.Module.Impl.Movement.*;
 import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
 import dev.px.leapfrog.Module.Impl.Utility.AutoGG;
@@ -27,6 +28,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new Velocity());
 
         register(new ExtendedFirework());
+        register(new RotationAdjustments());
 
         register(new Anchor());
         register(new AntiFall());

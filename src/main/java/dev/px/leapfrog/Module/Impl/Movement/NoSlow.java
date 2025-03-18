@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
+import dev.px.leapfrog.Module.Impl.Movement.noslow.GrimNoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.noslow.NCPNoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.noslow.SimpleNoSlow;
 import dev.px.leapfrog.Module.api.Type;
@@ -15,6 +16,7 @@ public class NoSlow extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
         .add(new SimpleNoSlow("Simple", this))
+            .add(new GrimNoSlow("Grim", this))
             .add(new NCPNoSlow("NCP", this))
             .setDefault("Simple");
 

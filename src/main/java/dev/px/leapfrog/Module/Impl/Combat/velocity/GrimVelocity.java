@@ -1,30 +1,34 @@
 package dev.px.leapfrog.Module.Impl.Combat.velocity;
 
 import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
-import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ModeSetting;
-import dev.px.leapfrog.Setting.Impl.SubMode;
 import dev.px.leapfrog.Setting.Mode;
-import dev.px.leapfrog.mixin.Accessor.IMixinEntityVelocityUpdateS2CPacket;
-import dev.px.leapfrog.mixin.Accessor.IMixinExplosionS2CPacket;
+import dev.px.leapfrog.Util.Network.PacketUtil;
+import dev.px.leapfrog.mixin.Accessor.IMixinClientWorld;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Direction;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 /**
- * Grim anticheat velocity bypass
- * Based on techniques used in modern clients to bypass Grim's velocity checks
+ * GrimVelocity mode that prevents knockback on Grim anticheat
  */
 public class GrimVelocity extends Mode<Velocity> {
+
+    /**
+     * Flag to track if velocity cancellation is active
+     */
+    private boolean cancelVelocity;
+
     /**
      * Constructs a new GrimVelocity mode
      *
@@ -35,137 +39,107 @@ public class GrimVelocity extends Mode<Velocity> {
         super(name, parent);
     }
 
-    private final ModeSetting mode = new ModeSetting("Mode", this)
-            .add(new SubMode("New"))
-            .add(new SubMode("Old"))
-            .setDefault("New");
-    private final BooleanSetting explosions = new BooleanSetting("Explosions", this, true);
-    private final BooleanSetting pauseOnFlag = new BooleanSetting("PauseOnFlag", this, true);
-
-    private boolean flag = false;
-    private int grimTicks = 0;
-    private int flagCooldown = 0;
-
-    /**
-     * Handles incoming packets to cancel or modify velocity
-     */
     @Subscribe
-    public void onPacketReceive(PacketReceiveEvent event) {
-        if (mc.player == null) return;
+    public void onPacket(PacketReceiveEvent event) {
+        if(isNullCheck()) return;
 
-        // Flag detection (teleport packets)
-        if (event.getPacket() instanceof PlayerPositionLookS2CPacket) {
-            if (pauseOnFlag.getValue()) {
-                flagCooldown = 5;
-            }
-            return;
-        }
-
-        // Process ping packets for old Grim mode
-        if (mode.getValue().equals("Old") && event.getPacket() instanceof CommonPingS2CPacket && grimTicks > 0) {
-            event.cancel();
-            grimTicks--;
-            return;
-        }
-
-        // Process velocity packets
         if (event.getPacket() instanceof EntityVelocityUpdateS2CPacket packet) {
-            if (packet.getEntityId() == mc.player.getId()) {
-                if (flagCooldown > 0) return;
-
-                if (mode.getValue().equals("Old")) {
-                    event.cancel();
-                    grimTicks = 6; // Set the tick counter
-                } else { // New mode
-                    event.cancel();
-                    flag = true; // Set flag for later processing
-                }
+            if (packet.getEntityId() != mc.player.getId()) {
+                return;
             }
-        }
 
-        // Process explosion packets
-        if (explosions.getValue() && event.getPacket() instanceof ExplosionS2CPacket explosion) {
-            if (flagCooldown > 0) return;
+            // Only cancel when anticheat has passed safety threshold
+            if(Leapfrog.ANTICHEAT.hasPassed(100)) {
+                event.cancel();
+                cancelVelocity = true;
+            }
+        } else if(event.getPacket() instanceof ExplosionS2CPacket packet) {
+            // Only cancel when anticheat has passed safety threshold
+            if(Leapfrog.ANTICHEAT.hasPassed(100)) {
+                event.cancel();
+                cancelVelocity = true;
 
-            if (mode.getValue().equals("Old")) {
-                // Cancel explosion velocity
-                IMixinExplosionS2CPacket accessor = (IMixinExplosionS2CPacket) explosion;
-                accessor.setPlayerVelocityX(0);
-                accessor.setPlayerVelocityY(0);
-                accessor.setPlayerVelocityZ(0);
-            } else { // New mode
-                // Cancel explosion velocity
-                IMixinExplosionS2CPacket accessor = (IMixinExplosionS2CPacket) explosion;
-                accessor.setPlayerVelocityX(0);
-                accessor.setPlayerVelocityY(0);
-                accessor.setPlayerVelocityZ(0);
-                flag = true; // Set flag for later processing
+                // Play explosion sound to make it look like explosion still happened
+                mc.execute(() -> {
+                    ((IMixinClientWorld) mc.world).playSoundHook(
+                            packet.getX(), packet.getY(), packet.getZ(),
+                            SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+                            SoundCategory.BLOCKS,
+                            4.0f,
+                            (1.0f + (ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.2f) * 0.7f,
+                            false,
+                            ThreadLocalRandom.current().nextLong()
+                    );
+                });
             }
         }
     }
 
-    /**
-     * Handles tick updates to process velocity bypass logic
-     */
     @Subscribe
     public void onTick(PlayerTickEvent event) {
-        if (mc.player == null) return;
+        if(isNullCheck()) return;
 
-        // Handle flag cooldown
-        if (flagCooldown > 0) {
-            flagCooldown--;
+        if(event.getStage() == Event.Stage.Pre && cancelVelocity) {
+            // Send packets to fix rotation after velocity
+            float yaw = Leapfrog.ROTATION.getServerYaw();
+            float pitch = Leapfrog.ROTATION.getServerPitch();
+
+            PacketUtil.sendPacket(new PlayerMoveC2SPacket.Full(
+                    mc.player.getX(),
+                    mc.player.getY(),
+                    mc.player.getZ(),
+                    yaw, pitch,
+                    mc.player.isOnGround()
+            ));
+
+            PacketUtil.sendPacket(new PlayerActionC2SPacket(
+                    PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
+                    mc.player.isCrawling() ? mc.player.getBlockPos() : mc.player.getBlockPos().up(),
+                    Direction.DOWN
+            ));
+
+            cancelVelocity = false;
         }
+    }
 
-        // Handle grimTicks for old mode
-        if (grimTicks > 0) {
-            grimTicks--;
-        }
+    @Override
+    public void onDisable() {
+        super.onDisable();
 
-        // Process flag for new Grim mode
-        if (mode.getValue().getName().equalsIgnoreCase("New") && flag) {
-            if (flagCooldown <= 0) {
-                // Send special packets to bypass Grim checks
-                float lastYaw = mc.player.getYaw();
-                float lastPitch = mc.player.getPitch();
+        // Send cleanup packets when disabling
+        if (cancelVelocity && mc.player != null) {
+            float yaw = Leapfrog.ROTATION.getServerYaw();
+            float pitch = Leapfrog.ROTATION.getServerPitch();
 
-                // Send a full movement packet
-                mc.getNetworkHandler().sendPacket(new PlayerMoveC2SPacket.Full(
-                        mc.player.getX(),
-                        mc.player.getY(),
-                        mc.player.getZ(),
-                        lastYaw,
-                        lastPitch,
-                        mc.player.isOnGround()
-                ));
+            PacketUtil.sendPacket(new PlayerMoveC2SPacket.Full(
+                    mc.player.getX(),
+                    mc.player.getY(),
+                    mc.player.getZ(),
+                    yaw, pitch,
+                    mc.player.isOnGround()
+            ));
 
-                // Send block action packet to confuse anticheat
-                mc.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(
-                        PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
-                        BlockPos.ofFloored(mc.player.getPos()),
+            if (!mc.player.isCrawling()) {
+                PacketUtil.sendPacket(new PlayerActionC2SPacket(
+                        PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
+                        mc.player.getBlockPos().up(),
                         Direction.DOWN
                 ));
             }
-            flag = false;
+
+            PacketUtil.sendPacket(new PlayerActionC2SPacket(
+                    PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK,
+                    mc.player.isCrawling() ? mc.player.getBlockPos() : mc.player.getBlockPos().up(),
+                    Direction.DOWN
+            ));
+
+            cancelVelocity = false;
         }
     }
 
-    /**
-     * Resets state when the mode is enabled
-     */
     @Override
     public void onEnable() {
-        grimTicks = 0;
-        flag = false;
-        flagCooldown = 0;
-    }
-
-    /**
-     * Resets state when the mode is disabled
-     */
-    @Override
-    public void onDisable() {
-        grimTicks = 0;
-        flag = false;
-        flagCooldown = 0;
+        super.onEnable();
+        cancelVelocity = false;
     }
 }

@@ -3,7 +3,6 @@ package dev.px.leapfrog.Manager.Managers;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Manager;
-import dev.px.leapfrog.Util.Interfaces.Feature;
 import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;

@@ -4,10 +4,11 @@ import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
-import dev.px.leapfrog.Event.Player.PlayerSlowDownEvent;
+import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Event.Player.NoSlow.PlayerUsingItemEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Interfaces.MixinHooks.IClientEntityPlayer;
 import net.minecraft.block.Portal;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
@@ -21,7 +22,6 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.JumpingMount;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerAbilities;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ElytraItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPlayerEntity.class)
-public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity {
+public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity implements IClientEntityPlayer {
 
     @Shadow private float mountJumpStrength;
 
@@ -82,6 +82,14 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     @Shadow private boolean inSneakingPose;
 
+    @Shadow private float lastYaw;
+
+    @Shadow private float lastPitch;
+
+    @Shadow public abstract void init();
+
+    @Shadow private boolean usingItem;
+
     public MixinClientPlayerEntity(ClientWorld world, GameProfile profile) {
         super(world, profile);
     }
@@ -105,7 +113,7 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         }
     }
 
-    @Inject(method = "tick", at = @At("TAIL"), cancellable = true)
+    @Inject(method = "tick", at = @At("RETURN"), cancellable = true)
     public void onTickPost(CallbackInfo ci) {
         PlayerTickEvent event = new PlayerTickEvent(Event.Stage.Post);
         Leapfrog.EVENT_BUS.post(event);
@@ -125,6 +133,7 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         PlayerMotionEvent event = new PlayerMotionEvent(getX(), this.getBoundingBox().minY, getZ(), getYaw(), getPitch(), isOnGround(), Event.Stage.Post);
         Leapfrog.EVENT_BUS.post(event);
     }
+
 
     @Inject(method = "tickMovement", at = @At("HEAD"), cancellable = true)
     public void onLivingUpdate(CallbackInfo ci) {
@@ -150,6 +159,12 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         float f = (float)this.getAttributeValue(EntityAttributes.PLAYER_SNEAKING_SPEED);
         this.input.tick(this.shouldSlowDown(), f);
         this.client.getTutorialManager().onMovement(this.input);
+
+        PlayerUsingItemEvent event1 = new PlayerUsingItemEvent();
+        Leapfrog.EVENT_BUS.post(event1);
+        if(event1.isCancelled()) {
+            this.usingItem = false;
+        }
 
         PlayerSlowDownEvent event = new PlayerSlowDownEvent(0.2F, 0.2F);
         Leapfrog.EVENT_BUS.post(event);
@@ -313,4 +328,13 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     }
 
+    @Override
+    public float getLastSpoofedYaw() {
+        return this.lastYaw;
+    }
+
+    @Override
+    public float getLastSpoofedPitch() {
+        return this.lastPitch;
+    }
 }

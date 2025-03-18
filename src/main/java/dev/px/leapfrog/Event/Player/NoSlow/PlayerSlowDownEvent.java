@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Event.Player;
+package dev.px.leapfrog.Event.Player.NoSlow;
 
 import dev.px.leapfrog.Event.Event;
 
