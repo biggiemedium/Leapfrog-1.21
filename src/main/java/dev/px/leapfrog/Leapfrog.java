@@ -37,13 +37,14 @@ public class Leapfrog implements ClientModInitializer {
 	public static ElementManager ELEMENT;
 	public static PositionManager POSITION;
 	public static HoleManager HOLE;
-	public static NanoVGManager NANOVG; // we call this on preinit so we make the object static
+	public static NanoVGManager NANOVG; /// @see dev.px.leapfrog.mixin.MixinMinecraftClient we call this on preinit
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
 	public static InventoryManager INVENTORY;
 	public static AntiCheatManager ANTICHEAT;
 	public static RotationManager ROTATION;
+	public static TickManager TICK;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -97,6 +98,8 @@ public class Leapfrog implements ClientModInitializer {
 		ANTICHEAT = new AntiCheatManager();
 
 		ROTATION = new RotationManager();
+
+		TICK = new TickManager();
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

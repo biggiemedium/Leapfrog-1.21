@@ -7,13 +7,16 @@ import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Util.Math.Timer;
 import dev.px.leapfrog.Util.Network.PacketUtil;
 import dev.px.leapfrog.Util.Release.Development;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3d;
@@ -30,7 +33,8 @@ public class TestModule extends Module {
 
     }
 
-
+    private boolean activated = false;
+    private Timer boostTimer = new Timer();
 
     @Override
     public void onEnable() {
@@ -44,5 +48,6 @@ public class TestModule extends Module {
         super.onDisable();
     }
 
-  
+
+
 }

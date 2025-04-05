@@ -33,6 +33,7 @@ public interface IMixinPlayerMoveC2SPacket {
     @Accessor("yaw")
     float getYaw();
 
+    @Mutable
     @Accessor("yaw")
     void setYaw(float yaw);
 

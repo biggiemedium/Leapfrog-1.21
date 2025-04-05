@@ -1,12 +1,16 @@
 package dev.px.leapfrog.mixin.GUI.Chat;
 
 import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
+import dev.px.leapfrog.Event.Render.RenderChatBackgroundEvent;
 import dev.px.leapfrog.Leapfrog;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChatHud.class)
@@ -39,6 +43,27 @@ public class MixinChatHUD {
         if(event.isCancelled()) {
             ci.cancel();
         }
+    }
+
+    /**
+     * Modifies the color argument of fill method calls to make background transparent
+     * when chat background clearing is enabled
+     */
+    @ModifyArg(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            ),
+            index = 4
+    )
+    private int modifyChatBackgroundColor(int originalColor) {
+        RenderChatBackgroundEvent event = new RenderChatBackgroundEvent();
+        Leapfrog.EVENT_BUS.post(event);
+        if (event.isCancelled()) {
+            return 0; // Make background transparent by setting alpha to 0
+        }
+        return originalColor;
     }
 
 }

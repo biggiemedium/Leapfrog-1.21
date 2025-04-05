@@ -26,9 +26,11 @@ import net.minecraft.item.ElytraItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +38,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import static dev.px.leapfrog.Util.Global.mc;
 
 @Mixin(ClientPlayerEntity.class)
 public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity implements IClientEntityPlayer {
@@ -90,6 +94,22 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     @Shadow private boolean usingItem;
 
+    @Shadow protected abstract void sendMovementPackets();
+
+    @Shadow private boolean lastSneaking;
+
+    @Shadow private double lastX;
+
+    @Shadow private double lastBaseY;
+
+    @Shadow private double lastZ;
+
+    @Shadow private int ticksSinceLastPositionPacketSent;
+
+    @Shadow private boolean lastOnGround;
+
+    @Shadow private boolean autoJumpEnabled;
+
     public MixinClientPlayerEntity(ClientWorld world, GameProfile profile) {
         super(world, profile);
     }
@@ -113,6 +133,13 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         }
     }
 
+    @Inject(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tick()V", shift = At.Shift.BEFORE, ordinal = 0),
+            cancellable = true)
+    public void onTickHook(CallbackInfo ci) {
+        Leapfrog.ROTATION.onUpdate(); // I don't usually like to hard code stuff in like this but its necessary for this
+    }
+
     @Inject(method = "tick", at = @At("RETURN"), cancellable = true)
     public void onTickPost(CallbackInfo ci) {
         PlayerTickEvent event = new PlayerTickEvent(Event.Stage.Post);
@@ -122,18 +149,75 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         }
     }
 
+    // From Rise client -> We just replace movement packets with our own values
     @Inject(method = "sendMovementPackets", at = @At("HEAD"), cancellable = true)
-    public void onPlayerMotionUpdatePre(CallbackInfo ci) {
-        PlayerMotionEvent event = new PlayerMotionEvent(getX(), this.getBoundingBox().minY, getZ(), getYaw(), getPitch(), isOnGround(), Event.Stage.Pre);
-        Leapfrog.EVENT_BUS.post(event);
-    }
+    public void hookMovementPackets(CallbackInfo ci) {
 
-    @Inject(method = "sendMovementPackets", at = @At("TAIL"), cancellable = true)
-    public void onPlayerMotionUpdatePost(CallbackInfo ci) {
-        PlayerMotionEvent event = new PlayerMotionEvent(getX(), this.getBoundingBox().minY, getZ(), getYaw(), getPitch(), isOnGround(), Event.Stage.Post);
+        PlayerMotionEvent event = new PlayerMotionEvent(mc.player.getX(), mc.player.getY(),
+                mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), Event.Stage.Pre);
         Leapfrog.EVENT_BUS.post(event);
-    }
+        double x = event.getX();
+        double y = event.getY();
+        double z = event.getZ();
+        float yaw = event.getYaw();
+        float pitch = event.getPitch();
+        boolean ground = event.isOnGround();
 
+        if(event.isCancelled()) {
+            ci.cancel();
+
+            this.sendMovementPackets();
+            boolean bl = this.isSneaking();
+            if (bl != this.lastSneaking) {
+                ClientCommandC2SPacket.Mode mode = bl ? ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY : ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY;
+                this.networkHandler.sendPacket(new ClientCommandC2SPacket(this, mode));
+                this.lastSneaking = bl;
+            }
+
+            if (this.isCamera()) {
+                double d = x - this.lastX;
+                double e = y - this.lastBaseY;
+                double f = z - this.lastZ;
+                double g = (double)(yaw - this.lastYaw);
+                double h = (double)(pitch - this.lastPitch);
+                ++this.ticksSinceLastPositionPacketSent;
+                boolean bl2 = MathHelper.squaredMagnitude(d, e, f) > MathHelper.square(2.0E-4) || this.ticksSinceLastPositionPacketSent >= 20;
+                boolean bl3 = g != 0.0 || h != 0.0;
+                if (this.hasVehicle()) {
+                    Vec3d vec3d = this.getVelocity();
+                    this.networkHandler.sendPacket(new PlayerMoveC2SPacket.Full(vec3d.x, -999.0, vec3d.z, this.getYaw(), this.getPitch(), ground));
+                    bl2 = false;
+                } else if (bl2 && bl3) {
+                    this.networkHandler.sendPacket(new PlayerMoveC2SPacket.Full(x, y, z, yaw, pitch, ground));
+                } else if (bl2) {
+                    this.networkHandler.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(x, y, z, ground));
+                } else if (bl3) {
+                    this.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, ground));
+                } else if (this.lastOnGround != this.isOnGround()) {
+                    this.networkHandler.sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(ground));
+                }
+
+                if (bl2) {
+                    this.lastX = x;
+                    this.lastBaseY = y;
+                    this.lastZ = z;
+                    this.ticksSinceLastPositionPacketSent = 0;
+                }
+
+                if (bl3) {
+                    this.lastYaw = yaw;
+                    this.lastPitch = pitch;
+                }
+
+                this.lastOnGround = ground;
+                this.autoJumpEnabled = (Boolean)this.client.options.getAutoJump().getValue();
+            }
+        }
+
+        PlayerMotionEvent event2 = new PlayerMotionEvent(mc.player.getX(), mc.player.getY(),
+                mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), Event.Stage.Post);
+        Leapfrog.EVENT_BUS.post(event2);
+    }
 
     @Inject(method = "tickMovement", at = @At("HEAD"), cancellable = true)
     public void onLivingUpdate(CallbackInfo ci) {

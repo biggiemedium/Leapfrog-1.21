@@ -19,6 +19,7 @@ import dev.px.leapfrog.Util.Network.PacketUtil;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,7 @@ public class RotationManager implements Global {
     private final List<Rotation> requests = new ArrayList<>();
     // Relevant rotation values
     private float serverYaw, serverPitch, lastServerYaw, lastServerPitch, prevJumpYaw, prevYaw, prevPitch;
-    boolean rotate;
+    private boolean rotate;
 
     // The current in use rotation
     private Rotation rotation;
@@ -48,7 +49,7 @@ public class RotationManager implements Global {
 
     @Subscribe
     public void onPacketOutbound(PacketSendEvent event) {
-        if (mc.player == null || mc.world == null) {
+        if (isNullCheck()) {
             return;
         }
         if (event.getPacket() instanceof PlayerMoveC2SPacket packet && packet.changesLook()) {
@@ -59,6 +60,9 @@ public class RotationManager implements Global {
         }
     }
 
+    /**
+     * @see dev.px.leapfrog.mixin.Entity.MixinClientPlayerEntity#onTickHook(CallbackInfo)
+     */
     public void onUpdate() {
         if (requests.isEmpty()) {
             rotation = null;
@@ -89,7 +93,7 @@ public class RotationManager implements Global {
 
                 if (rotate) {
                     removeRotation(rotation);
-                    event.cancel();
+                    event.cancel(); // why tf isnt it working
                     event.setYaw(rotation.getYaw());
                     event.setPitch(rotation.getPitch());
                     rotate = false;
@@ -112,7 +116,7 @@ public class RotationManager implements Global {
 //    }
 
     @Subscribe
-    public void onPlayerUpdate(PlayerMotionEvent event) {
+    public void onPlayerUpdate(PlayerTickEvent event) {
         if (event.getStage() == Event.Stage.Post) {
             lastServerYaw = ((IClientEntityPlayer) mc.player).getLastSpoofedYaw();
             lastServerPitch = ((IClientEntityPlayer) mc.player).getLastSpoofedPitch();
@@ -121,7 +125,11 @@ public class RotationManager implements Global {
 
     @Subscribe
     public void onKeyboardTick(InputMoveEvent event) {
-        if(Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class) && ((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
+        if(isNullCheck()) return;
+        if(!Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class)) {
+            return;
+        }
+        if(!((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
             return;
         }
 
@@ -138,7 +146,10 @@ public class RotationManager implements Global {
 
     @Subscribe
     public void onUpdateVelocity(PlayerUpdateVelocityEvent event) {
-        if(Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class) && ((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
+        if(!Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class)) {
+            return;
+        }
+        if(!((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
             return;
         }
         if (rotation != null) {
@@ -149,7 +160,10 @@ public class RotationManager implements Global {
 
     @Subscribe
     public void onPlayerJump(PlayerJumpEvent event) {
-        if(Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class) && ((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
+        if(!Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class)) {
+            return;
+        }
+        if(!((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).getGrimFixState()) {
             return;
         }
         if (rotation != null) {
@@ -179,8 +193,7 @@ public class RotationManager implements Global {
      */
     public void setRotation(Rotation rotation) {
 
-        if (rotation.getPriority() == MAX_VALUE)
-        {
+        if (rotation.getPriority() == MAX_VALUE) {
             this.rotation = rotation;
         }
 
@@ -218,19 +231,15 @@ public class RotationManager implements Global {
         }
     }
 
-    public void setRotationSilentSync(boolean grim)
-    {
+    public void setRotationSilentSync(boolean grim) {
         float yaw = mc.player.getYaw();
         float pitch = mc.player.getPitch();
-        if (grim)
-        {
+        if (grim) {
             setRotation(new Rotation(MAX_VALUE, yaw, pitch, true));
             PacketUtil.sendPacket(new PlayerMoveC2SPacket.Full(
                     mc.player.getX(), mc.player.getY(), mc.player.getZ(), yaw, pitch, mc.player.isOnGround()));
             // Managers.NETWORK.sendSequencedPacket((s) -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, s));
-        }
-        else
-        {
+        } else {
             PacketUtil.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, mc.player.isOnGround()));
         }
     }
@@ -250,7 +259,7 @@ public class RotationManager implements Global {
      * @return
      */
     public boolean isDoneRotating() {
-        return rotateTicks >  ((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).preserveTicks.getValue().floatValue();
+        return rotateTicks > ((RotationAdjustments) Leapfrog.MODULE.getModule(RotationAdjustments.class)).preserveTicks.getValue().floatValue();
     }
 
     public boolean isRotating() {
@@ -258,11 +267,11 @@ public class RotationManager implements Global {
     }
 
     public float getRotationYaw() {
-        return rotation != null ? rotation.getYaw() : mc.player != null ? mc.player.getYaw() : 0.0f;
+        return rotation.getYaw();
     }
 
     public float getRotationPitch() {
-        return rotation != null ? rotation.getPitch() : mc.player != null ? mc.player.getPitch() : 0.0f;
+        return rotation.getPitch();
     }
 
     /**

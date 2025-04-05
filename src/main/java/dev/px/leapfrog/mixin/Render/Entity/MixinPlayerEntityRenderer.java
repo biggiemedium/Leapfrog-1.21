@@ -51,7 +51,7 @@ public class MixinPlayerEntityRenderer {
     at = @At("HEAD"), cancellable = true)
     public void onRender(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo ci) {
         RenderPlayerEvent renderPlayerEvent = new RenderPlayerEvent(abstractClientPlayerEntity);
-        Leapfrog.EVENT_BUS.register(renderPlayerEvent);
+        Leapfrog.EVENT_BUS.post(renderPlayerEvent);
         yaw = abstractClientPlayerEntity.getYaw();
         prevYaw = abstractClientPlayerEntity.prevYaw;
         bodyYaw = abstractClientPlayerEntity.bodyYaw;

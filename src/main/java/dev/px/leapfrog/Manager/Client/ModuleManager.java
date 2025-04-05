@@ -4,14 +4,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Impl.Combat.TestModule;
-import dev.px.leapfrog.Module.Impl.Combat.TriggerBot;
-import dev.px.leapfrog.Module.Impl.Combat.Velocity;
+import dev.px.leapfrog.Module.Impl.Combat.*;
 import dev.px.leapfrog.Module.Impl.Exploit.ExtendedFirework;
 import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
 import dev.px.leapfrog.Module.Impl.Movement.*;
 import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
-import dev.px.leapfrog.Module.Impl.Utility.AutoGG;
 import dev.px.leapfrog.Module.Impl.Utility.MiddleClick;
 import dev.px.leapfrog.Module.Impl.Utility.XCarry;
 import dev.px.leapfrog.Module.Impl.Visual.*;
@@ -23,14 +20,18 @@ import dev.px.leapfrog.Util.Release.Release;
 public class ModuleManager extends ArrayList<Module> {
 
     public ModuleManager() {
+
+        register(new AutoTotem());
         register(new TestModule());
-        register(new TriggerBot());
+        register(new AutoXP());
+        register(new KillAura());
         register(new Velocity());
 
         register(new ExtendedFirework());
         register(new RotationAdjustments());
 
         register(new Anchor());
+        register(new AntiAim());
         register(new AntiFall());
         register(new ElytraRecast());
         register(new GuiMove());
@@ -45,6 +46,7 @@ public class ModuleManager extends ArrayList<Module> {
 
         register(new BlockOverlay());
         register(new BreakOverlay());
+        register(new ChatAdjustments());
         register(new ESP());
         register(new FakePlayer());
         register(new HoleESP());

@@ -25,6 +25,7 @@
 		"Entity.MixinAbstractClientPlayerEntity",
 		"Entity.MixinLivingEntity",
 		"Entity.MixinPlayerEntity",
+		"Entity.MixinFireworkEntity",
 		"Network.MixinPlayerListEntry",
 		"Network.MixinClientCommonNetworkHandler",
 		"Network.MixinClientConnection",
@@ -39,6 +40,7 @@
 		"Accessor.IMixinExplosionS2CPacket",
 		"Accessor.IMixinLivingEntity",
 		"Accessor.IMixinWorldRenderer",
+		"Accessor.IMixinFireworkRocketEntity",
 		"World.MixinClientWorld",
 		"Block.MixinBlockCollisionSpliterator"
 

@@ -6,9 +6,11 @@ import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Render.Font.FontRenderer;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.math.*;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import java.awt.*;
@@ -516,6 +518,66 @@ public class WorldRendererUtil implements Global {
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         endRender();
+    }
+
+    /**
+     * Draws a circle around an entity in 3D space
+     *
+     * @param entity The entity to draw a circle around
+     * @param radius The radius of the circle
+     * @param color The color of the circle
+     * @param shade Whether to apply a shading effect to the circle
+     */
+    public static void drawCircle(MatrixStack matrices, Entity entity, final double radius, final int color, final boolean shade) {
+        Camera camera = mc.gameRenderer.getCamera();
+        float tickDelta = mc.getRenderTickCounter().getLastFrameDuration();
+
+        double x = MathHelper.lerp(tickDelta, entity.prevX, entity.getX()) - camera.getPos().x;
+        double y = MathHelper.lerp(tickDelta, entity.prevY, entity.getY()) - camera.getPos().y + 1.0 + Math.sin(System.currentTimeMillis() / 2E+2);
+        double z = MathHelper.lerp(tickDelta, entity.prevZ, entity.getZ()) - camera.getPos().z;
+
+        matrices.push();
+        matrices.translate(x, y, z);
+
+        float alpha = (float) ColorHelper.Argb.getAlpha(color) / 255.0f;
+        float red = (float) ColorHelper.Argb.getRed(color) / 255.0f;
+        float green = (float) ColorHelper.Argb.getGreen(color) / 255.0f;
+        float blue = (float) ColorHelper.Argb.getBlue(color) / 255.0f;
+
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        BufferBuilder BUFFER = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+        
+
+        for (float i = 0; i < Math.PI * 2; i += Math.PI * 2 / 64.0F) {
+            float vecX = (float) (radius * Math.cos(i));
+            float vecZ = (float) (radius * Math.sin(i));
+
+            if (shade) {
+                float offset = (float) -Math.cos(System.currentTimeMillis() / 2E+2) / 2.0F;
+                BUFFER.vertex(matrix, vecX, offset, vecZ)
+                        .color(red, green, blue, 0.0F);
+
+                BUFFER.vertex(matrix, vecX, 0, vecZ)
+                        .color(red, green, blue, 0.85F);
+            } else {
+                BUFFER.vertex(matrix, vecX, 0, vecZ)
+                        .color(red, green, blue, alpha);
+            }
+        }
+
+        BufferRenderer.drawWithGlobalProgram(BUFFER.end());
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+
+        matrices.pop();
     }
 
     /**

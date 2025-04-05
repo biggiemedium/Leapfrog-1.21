@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
 import dev.px.leapfrog.Event.Player.PlayerDeathEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
@@ -15,6 +16,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.profiling.jfr.event.PacketReceivedEvent;
 import org.lwjgl.glfw.GLFW;
+
+import java.awt.*;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class EventManager implements Global {
 
@@ -60,4 +65,5 @@ public class EventManager implements Global {
         }
 
     }
+
 }

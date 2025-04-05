@@ -4,10 +4,11 @@ import dev.px.leapfrog.Util.Global;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.SwordItem;
+import net.minecraft.item.*;
+import net.minecraft.registry.tag.EntityTypeTags;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -54,5 +55,30 @@ public class PlayerUtil implements Global {
         return onLiquid;
     }
 
+    public static boolean isHolding(Item item) {
+        ItemStack itemStack = mc.player.getMainHandStack();
+        if (!itemStack.isEmpty() && itemStack.getItem() == item) {
+            return true;
+        }
+        itemStack = mc.player.getOffHandStack();
+        return !itemStack.isEmpty() && itemStack.getItem() == item;
+    }
+
+    /**
+     *
+     * @param fallDistance
+     * @param damageMultiplier
+     * @return
+     *
+     */
+    public static int computeFallDamage(float fallDistance, float damageMultiplier) {
+        if (mc.player.getType().isIn(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
+            return 0;
+        } else {
+            final StatusEffectInstance statusEffectInstance = mc.player.getStatusEffect(StatusEffects.JUMP_BOOST);
+            final float f = statusEffectInstance == null ? 0.0F : (float)(statusEffectInstance.getAmplifier() + 1);
+            return MathHelper.ceil((fallDistance - 3.0F - f) * damageMultiplier);
+        }
+    }
 
 }
