@@ -1,17 +1,15 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
-import dev.px.leapfrog.Event.Player.PlayerMoveEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMoveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
-import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
-import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.mixin.Accessor.IMixinLivingEntity;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;

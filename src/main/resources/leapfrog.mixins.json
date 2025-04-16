@@ -8,6 +8,7 @@
       	"Input.MixinKeyboard",
 		"Input.MixinKeyboardInput",
 		"Input.MixinMouse",
+		"Input.MixinClientPlayerInteractionManager",
 		"GUI.MixinScreen",
 		"GUI.MixinSplashOverlay",
 		"GUI.MixinTitleScreen",
@@ -30,19 +31,21 @@
 		"Network.MixinClientCommonNetworkHandler",
 		"Network.MixinClientConnection",
 		"Network.MixinClientPlayNetworkHandler",
+		"Network.Packet.MixinPlayerInteractEntityC2SPacket",
 		"Accessor.IMixinNativeImage",
 		"Accessor.IMixinMinecraftClient",
 		"Accessor.IMixinPlayerClient",
-		"Accessor.IMixinPlayerMoveC2SPacket",
 		"Accessor.IMixinClientWorld",
 		"Accessor.IMixinRenderTickCounterDynamic",
-		"Accessor.IMixinEntityVelocityUpdateS2CPacket",
-		"Accessor.IMixinExplosionS2CPacket",
 		"Accessor.IMixinLivingEntity",
 		"Accessor.IMixinWorldRenderer",
 		"Accessor.IMixinFireworkRocketEntity",
+		"Accessor.Packet.IMixinEntityVelocityUpdateS2CPacket",
+		"Accessor.Packet.IMixinExplosionS2CPacket",
+		"Accessor.Packet.IMixinPlayerMoveC2SPacket",
 		"World.MixinClientWorld",
-		"Block.MixinBlockCollisionSpliterator"
+		"Block.MixinBlockCollisionSpliterator",
+		"Item.MixinItemUsageContext"
 
 	],
 	"injectors": {

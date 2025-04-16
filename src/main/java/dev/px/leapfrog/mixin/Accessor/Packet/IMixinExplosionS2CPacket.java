@@ -1,4 +1,4 @@
-package dev.px.leapfrog.mixin.Accessor;
+package dev.px.leapfrog.mixin.Accessor.Packet;
 
 import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;

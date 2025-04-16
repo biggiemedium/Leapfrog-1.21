@@ -1,12 +1,11 @@
 package dev.px.leapfrog.mixin.Entity;
 
-import dev.px.leapfrog.Event.Player.PlayerMoveEvent;
-import dev.px.leapfrog.Event.Player.PlayerMovementSlowDownEvent;
-import dev.px.leapfrog.Event.Player.PlayerUpdateVelocityEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMoveEvent;
+import dev.px.leapfrog.Event.Player.NoSlow.PlayerMovementSlowDownEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.Input;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.util.math.Vec3d;
@@ -61,7 +60,7 @@ public class MixinEntity {
     private void hookUpdateVelocity(float speed, Vec3d movementInput, CallbackInfo ci) {
         if ((Object) this == MinecraftClient.getInstance().player) {
             PlayerUpdateVelocityEvent event = new PlayerUpdateVelocityEvent(movementInput, speed, MinecraftClient.getInstance().player.getYaw(), movementInputToVelocity(movementInput, speed, MinecraftClient.getInstance().player.getYaw()));
-            Leapfrog.EVENT_BUS.register(event);
+            Leapfrog.EVENT_BUS.post(event);
             if (event.isCancelled()) {
                 ci.cancel();
                 MinecraftClient.getInstance().player.setVelocity(MinecraftClient.getInstance().player.getVelocity().add(event.getVelocity()));

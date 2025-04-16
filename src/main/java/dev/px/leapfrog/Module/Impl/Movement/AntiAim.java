@@ -9,6 +9,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
+import net.minecraft.util.math.MathHelper;
 
 @Module.ModuleInterface(name = "Anti Aim", type = Type.Movement, description = "Makes you spin")
 public class AntiAim extends RotationModule {
@@ -22,80 +23,126 @@ public class AntiAim extends RotationModule {
         super(50);
     }
 
-    private BooleanSetting yawSetting = new BooleanSetting("Yaw", this, true);
-    private ModeSetting yawMode = new ModeSetting("Yaw Mode", this, () -> !yawSetting.getValue())
+    private ModeSetting yawMode = new ModeSetting("Yaw", this)
+            .add(new SubMode("Off"))
             .add(new SubMode("Static"))
             .add(new SubMode("Zero"))
             .add(new SubMode("Spin"))
             .add(new SubMode("Jitter"))
-            .setDefault("Static");
-    private NumberSetting yawAdd = new NumberSetting("Yaw Add", this, 0.0, -180, 180, 2, 
-            () -> !yawSetting.getValue() ||  !yawMode.getValue().getName().equalsIgnoreCase("Static") || !yawMode.getValue().getName().equalsIgnoreCase("Jitter"));
-    private NumberSetting spinSpeed = new NumberSetting("Spin Speed", this, 16, 0, 30, 0, () -> !yawMode.getValue().getName().equalsIgnoreCase("Spin") || !yawSetting.getValue());
+            .setDefault("Spin");
 
-    private BooleanSetting pitchSetting = new BooleanSetting("Pitch", this, false);
-    private ModeSetting pitchMode = new ModeSetting("Pitch Mode", this, () -> !pitchSetting.getValue())
+    private NumberSetting yawAdd = new NumberSetting("Yaw Add", this, -180.0f, 20.0f, 180.0f, 2,
+            () -> !yawMode.getValue().getName().equals("Static") && !yawMode.getValue().getName().equals("Jitter"));
+
+    private NumberSetting spinSpeed = new NumberSetting("Spin Speed", this, 1.0f, 16.0f, 40.0f, 1,
+            () -> !yawMode.getValue().getName().equals("Spin"));
+
+    private ModeSetting pitchMode = new ModeSetting("Pitch", this)
+            .add(new SubMode("Off"))
             .add(new SubMode("Static"))
             .add(new SubMode("Zero"))
             .add(new SubMode("Up"))
             .add(new SubMode("Down"))
             .add(new SubMode("Jitter"))
-            .setDefault("Static");
-    private NumberSetting pitchAdd = new NumberSetting("Yaw Add", this, 0.0, -180, 180, 2, () -> !pitchSetting.getValue());
-    private NumberSetting flipTicks = new NumberSetting("Flip Ticks", this, 2, 2, 20, 0,
-            () -> !yawMode.getValue().getName().equalsIgnoreCase("Jitter") || !pitchSetting.getValue());
+            .setDefault("Down");
 
+    private NumberSetting pitchAdd = new NumberSetting("Custom Pitch", this, -90.0f, 20.0f, 90.0f, 2,
+            () -> !pitchMode.getValue().getName().equals("Static"));
+
+    private NumberSetting flipTicks = new NumberSetting("Flip Ticks", this, 2, 2, 20, 0,
+            () -> !yawMode.getValue().getName().equals("Jitter") && !pitchMode.getValue().getName().equals("Jitter"));
+
+    /**
+     * Store initial rotations when enabled
+     */
     @Override
     protected void onEnable() {
-        if(isNullCheck()) return;
+        if (isNullCheck()) return;
+
         prevYaw = mc.player.getYaw();
         prevPitch = mc.player.getPitch();
+        yaw = prevYaw;
+        pitch = prevPitch;
     }
 
+    /**
+     * Process rotations on each player tick
+     */
     @Subscribe
     public void onTick(PlayerTickEvent event) {
-        if(isNullCheck()) return;
+        if (isNullCheck()) return;
+
         if (mc.options.attackKey.isPressed() || mc.options.useKey.isPressed()) {
             return;
         }
-        if(yawSetting.getValue()) {
-            yaw = switch (yawMode.getValue().getName()) {
-                case "Static" -> mc.player.getYaw() + yawAdd.getValue().floatValue();
-                case "Zero" -> prevYaw;
-                case "Spin" -> {
-                    float spin = yaw + spinSpeed.getValue().floatValue();
-                    if (spin > 360.0f) {
-                        yield spin - 360.0f;
-                    }
-                    yield spin;
-                }
-                case "Jitter" -> mc.player.getYaw() + ((mc.player.age % flipTicks.getValue().intValue() == 0) ?
-                        yawAdd.getValue().floatValue() : -yawAdd.getValue().floatValue());
-                default -> throw new IllegalStateException("Unexpected value: " + yawMode.getValue().getName());
-            };
-        }
 
-        if(pitchSetting.getValue()) {
-            pitch = switch (pitchMode.getValue().getName()) {
-                case "Static" -> pitchAdd.getValue().floatValue();
-                case "Zero" -> prevPitch;
-                case "UP" -> -90.0f;
-                case "Down" -> 90.0f;
-                case "Jitter" -> {
-                    float jitter = pitch + 30.0f;
-                    if (jitter > 90.0f) {
-                        yield -90.0f;
-                    }
-                    if (jitter < -90.0f) {
-                        yield 90.0f;
-                    }
-                    yield jitter;
-                }
-                default -> throw new IllegalStateException("Unexpected value: " + pitchMode.getValue().getName());
-            };
-        }
+        calculateYaw();
+        calculatePitch();
 
         setRotation(yaw, pitch);
     }
 
+    /**
+     * Calculate yaw based on selected mode
+     */
+    private void calculateYaw() {
+        String mode = yawMode.getValue().getName();
+
+        switch (mode) {
+            case "Off":
+                yaw = mc.player.getYaw();
+                break;
+            case "Static":
+                yaw = mc.player.getYaw() + yawAdd.getValue().floatValue();
+                break;
+            case "Zero":
+                yaw = prevYaw;
+                break;
+            case "Spin":
+                yaw += spinSpeed.getValue().floatValue();
+                if (yaw > 360.0f) {
+                    yaw -= 360.0f;
+                }
+                yaw = MathHelper.wrapDegrees(yaw);
+                break;
+            case "Jitter":
+                boolean flip = mc.player.age % flipTicks.getValue().intValue() == 0;
+                yaw = mc.player.getYaw() + (flip ? yawAdd.getValue().floatValue() : -yawAdd.getValue().floatValue());
+                break;
+        }
+    }
+
+    /**
+     * Calculate pitch based on selected mode
+     */
+    private void calculatePitch() {
+        String mode = pitchMode.getValue().getName();
+
+        switch (mode) {
+            case "Off":
+                pitch = mc.player.getPitch();
+                break;
+            case "Static":
+                pitch = pitchAdd.getValue().floatValue();
+                break;
+            case "Zero":
+                pitch = prevPitch;
+                break;
+            case "Up":
+                pitch = -90.0f;
+                break;
+            case "Down":
+                pitch = 90.0f;
+                break;
+            case "Jitter":
+                pitch += 30.0f;
+                if (pitch > 90.0f) {
+                    pitch = -90.0f;
+                }
+                if (pitch < -90.0f) {
+                    pitch = 90.0f;
+                }
+                break;
+        }
+    }
 }

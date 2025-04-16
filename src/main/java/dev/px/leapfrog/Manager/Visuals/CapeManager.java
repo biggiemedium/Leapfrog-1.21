@@ -1,8 +1,6 @@
 package dev.px.leapfrog.Manager.Visuals;
 
-import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Entity.CapeUser;
-import dev.px.leapfrog.Util.Release.Release;
+import dev.px.leapfrog.Util.Game.Entity.CapeUser;
 
 import java.util.ArrayList;
 import java.util.List;

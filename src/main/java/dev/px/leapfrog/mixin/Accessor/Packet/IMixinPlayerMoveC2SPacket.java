@@ -1,4 +1,4 @@
-package dev.px.leapfrog.mixin.Accessor;
+package dev.px.leapfrog.mixin.Accessor.Packet;
 
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import org.spongepowered.asm.mixin.Mixin;

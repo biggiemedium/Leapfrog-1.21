@@ -1,7 +1,7 @@
 package dev.px.leapfrog.mixin.Entity;
 
 import dev.px.leapfrog.Event.Event;
-import dev.px.leapfrog.Event.Player.PlayerJumpEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerJumpEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;

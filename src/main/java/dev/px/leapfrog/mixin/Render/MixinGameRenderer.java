@@ -1,22 +1,17 @@
 package dev.px.leapfrog.mixin.Render;
 
-import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.px.leapfrog.Event.Render.Render2DEvent;
+import dev.px.leapfrog.Event.Player.Reach.PlayerBlockReachEvent;
+import dev.px.leapfrog.Event.Player.Reach.PlayerReachEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Event.Render.RenderHurtCamEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.profiler.Profiler;
-import net.minecraft.util.profiler.ProfilerSystem;
-import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
@@ -70,4 +66,38 @@ public class MixinGameRenderer {
         RenderSystem.applyModelViewMatrix();
     }
 
+
+    /**
+     * Modifies the block interaction range value before it's passed to findCrosshairTarget
+     */
+    @ModifyVariable(
+            method = "updateCrosshairTarget",
+            at = @At(value = "STORE"),
+            ordinal = 0
+    )
+    private double modifyBlockReachDistance(double originalReach) {
+        if (this.client.player == null) return originalReach;
+
+        PlayerBlockReachEvent event = new PlayerBlockReachEvent((float)originalReach);
+        Leapfrog.EVENT_BUS.post(event);
+
+        return event.isCancelled() ? event.getReach() : originalReach;
+    }
+
+    /**
+     * Modifies the entity interaction range value before it's passed to findCrosshairTarget
+     */
+    @ModifyVariable(
+            method = "updateCrosshairTarget",
+            at = @At(value = "STORE"),
+            ordinal = 1
+    )
+    private double modifyEntityReachDistance(double originalReach) {
+        if (this.client.player == null) return originalReach;
+
+        PlayerReachEvent event = new PlayerReachEvent((float)originalReach);
+        Leapfrog.EVENT_BUS.post(event);
+
+        return event.isCancelled() ? event.getReach() : originalReach;
+    }
 }

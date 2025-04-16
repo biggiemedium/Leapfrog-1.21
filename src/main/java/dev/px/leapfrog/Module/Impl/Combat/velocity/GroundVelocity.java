@@ -3,7 +3,7 @@ package dev.px.leapfrog.Module.Impl.Combat.velocity;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Input.InputMoveEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Mode;

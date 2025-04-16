@@ -1,7 +1,7 @@
 package dev.px.leapfrog.Manager.Game;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;

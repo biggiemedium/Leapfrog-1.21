@@ -3,13 +3,14 @@ package dev.px.leapfrog;
 import com.google.common.eventbus.EventBus;
 import dev.px.leapfrog.Manager.Client.*;
 import dev.px.leapfrog.Manager.Game.*;
+import dev.px.leapfrog.Manager.Game.Entity.CrystalManager;
+import dev.px.leapfrog.Manager.Game.Entity.TargetManager;
 import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
-import org.lwjgl.nanovg.NanoVGGL3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,6 +46,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static AntiCheatManager ANTICHEAT;
 	public static RotationManager ROTATION;
 	public static TickManager TICK;
+	public static CrystalManager CRYSTAL;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -100,6 +102,8 @@ public class Leapfrog implements ClientModInitializer {
 		ROTATION = new RotationManager();
 
 		TICK = new TickManager();
+
+		CRYSTAL = new CrystalManager();
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

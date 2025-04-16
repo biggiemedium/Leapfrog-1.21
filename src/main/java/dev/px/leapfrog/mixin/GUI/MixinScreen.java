@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.io.File;
 
 @Mixin(Screen.class)
-public abstract class MixinScreen {
+public class MixinScreen {
 
     @Shadow
     @Final
@@ -41,4 +41,6 @@ public abstract class MixinScreen {
             Leapfrog.LOGGER.error("Failed to load custom panorama. Resource not found: " + new File(panoramaResource.getPath()).getAbsolutePath());
         }
     }
+
+
 }

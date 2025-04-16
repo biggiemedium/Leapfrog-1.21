@@ -2,10 +2,10 @@ package dev.px.leapfrog.Module.Impl.Movement.antifall;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Module.Impl.Movement.AntiFall;
 import dev.px.leapfrog.Setting.Mode;
-import dev.px.leapfrog.mixin.Accessor.IMixinPlayerMoveC2SPacket;
+import dev.px.leapfrog.mixin.Accessor.Packet.IMixinPlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 /**
@@ -32,10 +32,10 @@ public class VanillaAntiFall extends Mode<AntiFall> {
      * Sets flag to modify outgoing packets
      */
     @Subscribe
-    public void onPlayerMotion(PlayerMotionEvent event) {
+    public void onPlayerMotion(PlayerUpdateEvent event) {
         if (mc.player == null) return;
 
-        if (getParent().isFalling(getName())) {
+        if (getParent().isFalling()) {
             cancelGround = true;
         }
     }

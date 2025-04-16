@@ -6,8 +6,7 @@ public class Rotation {
     public float yaw, pitch;
     private boolean snap;
 
-    public Rotation(int priority, float yaw, float pitch, boolean snap)
-    {
+    public Rotation(int priority, float yaw, float pitch, boolean snap) {
         this.priority = priority;
         this.yaw = yaw;
         this.pitch = pitch;
@@ -16,6 +15,14 @@ public class Rotation {
 
     public Rotation(int priority, float yaw, float pitch) {
         this(priority, yaw, pitch, false);
+    }
+
+    public static Rotation of(int priority, float yaw, float pitch, boolean snap) {
+        return new Rotation(priority, yaw, pitch, snap);
+    }
+
+    public static Rotation of(int priority, float yaw, float pitch) {
+        return new Rotation(priority, yaw, pitch, false);
     }
 
     public int getPriority() {

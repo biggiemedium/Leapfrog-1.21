@@ -2,7 +2,7 @@ package dev.px.leapfrog.mixin.Network;
 
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.Entity.CapeUser;
+import dev.px.leapfrog.Util.Game.Entity.CapeUser;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.util.Identifier;

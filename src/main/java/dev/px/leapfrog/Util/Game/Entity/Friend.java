@@ -1,6 +1,4 @@
-package dev.px.leapfrog.Util.Entity;
-
-import java.util.UUID;
+package dev.px.leapfrog.Util.Game.Entity;
 
 public class Friend {
 

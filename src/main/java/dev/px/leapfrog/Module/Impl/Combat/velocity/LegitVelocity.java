@@ -4,7 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Input.InputMoveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Util.Math.MovementUtil;

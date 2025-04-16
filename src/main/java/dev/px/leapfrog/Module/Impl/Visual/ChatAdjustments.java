@@ -7,14 +7,12 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ColorSetting;
-import dev.px.leapfrog.Util.Entity.Friend;
+import dev.px.leapfrog.Util.Game.Entity.Friend;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-import java.awt.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 

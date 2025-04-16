@@ -4,10 +4,10 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Input.InputMoveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
-import dev.px.leapfrog.Event.Player.PlayerJumpEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
-import dev.px.leapfrog.Event.Player.PlayerTickEvent;
-import dev.px.leapfrog.Event.Player.PlayerUpdateVelocityEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerJumpEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
+import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.Render.RenderPlayerEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
@@ -88,12 +88,11 @@ public class RotationManager implements Global {
 
     @Subscribe
     public void onMovementPackets(PlayerMotionEvent event) {
-        if(event.getStage() == Event.Stage.Pre) {
             if (rotation != null) {
 
                 if (rotate) {
                     removeRotation(rotation);
-                    event.cancel(); // why tf isnt it working
+                    event.cancel();
                     event.setYaw(rotation.getYaw());
                     event.setPitch(rotation.getPitch());
                     rotate = false;
@@ -103,7 +102,6 @@ public class RotationManager implements Global {
                     rotation = null;
                 }
             }
-        }
     }
 
 //    @EventListener
@@ -116,7 +114,7 @@ public class RotationManager implements Global {
 //    }
 
     @Subscribe
-    public void onPlayerUpdate(PlayerTickEvent event) {
+    public void onPlayerUpdate(PlayerUpdateEvent event) {
         if (event.getStage() == Event.Stage.Post) {
             lastServerYaw = ((IClientEntityPlayer) mc.player).getLastSpoofedYaw();
             lastServerPitch = ((IClientEntityPlayer) mc.player).getLastSpoofedPitch();
@@ -225,8 +223,7 @@ public class RotationManager implements Global {
             setRotation(new Rotation(MAX_VALUE, yaw, pitch, true));
             PacketUtil.sendPacket(new PlayerMoveC2SPacket.Full(
                     mc.player.getX(), mc.player.getY(), mc.player.getZ(), yaw, pitch, mc.player.isOnGround()));
-        }
-        else {
+        } else {
             PacketUtil.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, mc.player.isOnGround()));
         }
     }
@@ -319,3 +316,6 @@ public class RotationManager implements Global {
         return rotationRequest;
     }
 }
+
+
+

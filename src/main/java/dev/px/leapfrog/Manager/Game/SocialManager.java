@@ -1,6 +1,6 @@
 package dev.px.leapfrog.Manager.Game;
 
-import dev.px.leapfrog.Util.Entity.Friend;
+import dev.px.leapfrog.Util.Game.Entity.Friend;
 import dev.px.leapfrog.Util.Global;
 
 import java.util.ArrayList;

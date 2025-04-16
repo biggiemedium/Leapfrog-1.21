@@ -96,8 +96,7 @@ public class InventoryManager implements Global {
         }
     }
 
-    public boolean isDesynced()
-    {
+    public boolean isDesynced() {
         return mc.player.getInventory().selectedSlot != slot;
     }
 

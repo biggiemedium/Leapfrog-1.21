@@ -2,24 +2,18 @@ package dev.px.leapfrog.Module.Impl.Movement.jesus;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
-import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.World.WorldBlockAABBEvent;
 import dev.px.leapfrog.Module.Impl.Movement.Jesus;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Mode;
-import dev.px.leapfrog.Util.Entity.PlayerUtil;
-import dev.px.leapfrog.mixin.Accessor.IMixinPlayerMoveC2SPacket;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 public class GrimJesus extends Mode<Jesus> {

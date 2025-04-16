@@ -45,7 +45,10 @@ public class RenderAdjustments extends Module {
 
     @Subscribe
     public void onExplosionRender(RenderExplosionEvent event) {
-        if (explosions.getValue()) event.cancel();
+        if (explosions.getValue()) {
+            event.cancel();
+        }
+
     }
 
     @Subscribe

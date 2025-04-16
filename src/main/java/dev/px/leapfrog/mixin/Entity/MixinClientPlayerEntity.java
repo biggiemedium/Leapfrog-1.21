@@ -3,10 +3,13 @@ package dev.px.leapfrog.mixin.Entity;
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
+import dev.px.leapfrog.Event.Player.PlayerCancelInventoryPortalEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerUsingItemEvent;
+import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Interfaces.MixinHooks.IClientEntityPlayer;
 import net.minecraft.block.Portal;
@@ -110,8 +113,21 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     @Shadow private boolean autoJumpEnabled;
 
+    @Shadow public float lastRenderPitch;
+
+    @Shadow protected abstract void sendSprintingPacket();
+
     public MixinClientPlayerEntity(ClientWorld world, GameProfile profile) {
         super(world, profile);
+    }
+
+    @Inject(method = "tickNausea", at = @At("HEAD"), cancellable = true)
+    public void onPortalEffect(boolean fromPortalEffect, CallbackInfo ci) {
+        PlayerCancelInventoryPortalEvent event = new PlayerCancelInventoryPortalEvent();
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "sendMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
@@ -153,9 +169,12 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
     @Inject(method = "sendMovementPackets", at = @At("HEAD"), cancellable = true)
     public void hookMovementPackets(CallbackInfo ci) {
 
-        PlayerMotionEvent event = new PlayerMotionEvent(mc.player.getX(), mc.player.getY(),
-                mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), Event.Stage.Pre);
+        PlayerUpdateEvent updateEvent = new PlayerUpdateEvent(Event.Stage.Pre);
+        Leapfrog.EVENT_BUS.post(updateEvent);
+
+        PlayerMotionEvent event = new PlayerMotionEvent(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), Event.Stage.Pre);
         Leapfrog.EVENT_BUS.post(event);
+
         double x = event.getX();
         double y = event.getY();
         double z = event.getZ();
@@ -166,7 +185,7 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         if(event.isCancelled()) {
             ci.cancel();
 
-            this.sendMovementPackets();
+            this.sendSprintingPacket();
             boolean bl = this.isSneaking();
             if (bl != this.lastSneaking) {
                 ClientCommandC2SPacket.Mode mode = bl ? ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY : ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY;
@@ -217,6 +236,8 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         PlayerMotionEvent event2 = new PlayerMotionEvent(mc.player.getX(), mc.player.getY(),
                 mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), Event.Stage.Post);
         Leapfrog.EVENT_BUS.post(event2);
+
+        Leapfrog.EVENT_BUS.post(new PlayerUpdateEvent(Event.Stage.Post));
     }
 
     @Inject(method = "tickMovement", at = @At("HEAD"), cancellable = true)

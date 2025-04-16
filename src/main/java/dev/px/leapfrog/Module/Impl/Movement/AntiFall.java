@@ -12,20 +12,6 @@ import dev.px.leapfrog.Setting.Impl.SubMode;
  */
 @Module.ModuleInterface(name = "NoFall", type = Type.Movement)
 public class AntiFall extends Module {
-
-    /**
-     * Type of fall distance calculation
-     */
-    public final ModeSetting fallDistance = new ModeSetting("FallDistance", this)
-            .add(new SubMode("Calculated"))
-            .add(new SubMode("Custom"))
-            .setDefault("Calculated");
-
-    /**
-     * Custom fall distance threshold
-     */
-    public final NumberSetting fallDistanceValue = new NumberSetting("FallDistanceValue", this, 10, 2, 100, 1);
-
     /**
      * Mode selection for NoFall
      */
@@ -35,25 +21,8 @@ public class AntiFall extends Module {
             .add(new GrimAntiFall("Grim", this))
             .setDefault("Rubberband");
 
-    /**
-     * Checks if the player is currently at risk of taking fall damage
-     * @param mode The NoFall mode to use for threshold calculation
-     * @return true if player is falling and exceeds the threshold
-     */
-    public boolean isFalling(String mode) {
-        if (mc.player == null) return false;
 
-        if (mc.player.isFallFlying()) return false;
-
-        if (mode.equals("Grim"))
-            return mc.player.fallDistance > 3.0f;
-
-        if (fallDistance.getValue().getName().equalsIgnoreCase("Custom")) {
-            return mc.player.fallDistance > fallDistanceValue.getValue().doubleValue();
-        } else {
-            float calculatedDamage = ((mc.player.fallDistance - 3) / 2F) + 3.5F;
-            return calculatedDamage > mc.player.getHealth() / 3f;
-        }
-
+    public boolean isFalling() {
+        return mc.player.fallDistance > mc.player.getSafeFallDistance() && !mc.player.isOnGround() && !mc.player.isFallFlying();
     }
 }

@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Manager.Game;
 
 import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
@@ -14,10 +15,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
@@ -36,7 +34,8 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
     private final AtomicBoolean isRunning;
     private ScheduledFuture<?> updateTask;
     private Future<?> searchTask;
-    private final Set<BlockPos> processedPositions = new HashSet<>();
+    private final Set<BlockPos> processedPositions = Collections.synchronizedSet(new HashSet<>());
+    private final Set<BlockPos> invalidationQueue = Collections.synchronizedSet(new HashSet<>());
 
     /**
      * Creates a new HoleManager and starts the hole search
@@ -70,32 +69,171 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
             searchTask.cancel(true);
         }
 
-        searchTask = Leapfrog.THREAD.getComputeManager().submitComputeTask(() -> {
-            clearInvalidHoles();
-            processedPositions.clear();
-            searchForHoles();
-            return null;
-        });
+        searchTask = Leapfrog.THREAD.task()
+                .pipeline(
+                        () -> {
+                            // Capture world state on game thread
+                            BlockPos playerPos = mc.player.getBlockPos();
+                            // Process invalidation queue from block changes
+                            processInvalidationQueue();
+                            return playerPos;
+                        },
+                        playerPos -> {
+                            // Process on compute thread
+                            clearInvalidHoles();
+                            processedPositions.clear();
+                            searchForHoles(playerPos);
+                            return true;
+                        },
+                        result -> {
+                            // No additional game thread work needed
+                        }
+                );
+    }
+
+    /**
+     * Processes queued block positions that need validation
+     */
+    private void processInvalidationQueue() {
+        if (invalidationQueue.isEmpty()) return;
+
+        Set<BlockPos> toProcess = new HashSet<>(invalidationQueue);
+        invalidationQueue.clear();
+
+        for (BlockPos pos : toProcess) {
+            // Check the block itself
+            checkAndInvalidateHole(pos);
+
+            // Check surrounding positions that might be affected
+            for (Direction dir : Direction.values()) {
+                checkAndInvalidateHole(pos.offset(dir));
+            }
+        }
+    }
+
+    /**
+     * Checks if a position contains a hole and invalidates it if necessary
+     */
+    private void checkAndInvalidateHole(BlockPos pos) {
+        Hole hole = get(pos);
+        if (hole != null && !validateHole(hole)) {
+            remove(pos);
+
+            // For double holes, also remove the second position
+            if (hole.getType() == HoleType.DOUBLE) {
+                // Find and remove the other position in the double hole
+                this.entrySet().removeIf(entry ->
+                        entry.getValue() == hole && !entry.getKey().equals(pos));
+            }
+        }
+    }
+
+    /**
+     * Validates a hole by checking its current state
+     */
+    private boolean validateHole(Hole hole) {
+        if (mc.world == null) return false;
+
+        BlockPos pos = hole.getPosition();
+        HoleType type = hole.getType();
+
+        // Check if hole position is still air
+        if (!mc.world.getBlockState(pos).isAir() ||
+                !mc.world.getBlockState(pos.up()).isAir()) {
+            return false;
+        }
+
+        // Check floor
+        if (mc.world.getBlockState(pos.down()).isAir()) {
+            return false;
+        }
+
+        // For single holes, check walls
+        if (type == HoleType.SINGLE) {
+            for (Direction dir : Direction.Type.HORIZONTAL) {
+                if (!isSolidBlock(pos.offset(dir))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        // For double holes, find second position and validate both
+        else {
+            BlockPos second = findSecondPositionInDoubleHole(pos);
+            if (second == null) return false;
+
+            // Check if second position is air
+            if (!mc.world.getBlockState(second).isAir() ||
+                    !mc.world.getBlockState(second.up()).isAir()) {
+                return false;
+            }
+
+            // Check second position floor
+            if (mc.world.getBlockState(second.down()).isAir()) {
+                return false;
+            }
+
+            // Determine shared wall direction
+            Direction sharedDir = null;
+            for (Direction dir : Direction.Type.HORIZONTAL) {
+                if (second.equals(pos.offset(dir))) {
+                    sharedDir = dir;
+                    break;
+                }
+            }
+            if (sharedDir == null) return false;
+
+            // Check walls for first position
+            for (Direction dir : Direction.Type.HORIZONTAL) {
+                if (dir == sharedDir) continue;
+                if (!isSolidBlock(pos.offset(dir))) {
+                    return false;
+                }
+            }
+
+            // Check walls for second position
+            for (Direction dir : Direction.Type.HORIZONTAL) {
+                if (dir == sharedDir.getOpposite()) continue;
+                if (!isSolidBlock(second.offset(dir))) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /**
+     * Finds the second position in a double hole
+     */
+    private BlockPos findSecondPositionInDoubleHole(BlockPos pos) {
+        for (Direction dir : Direction.Type.HORIZONTAL) {
+            BlockPos adjacent = pos.offset(dir);
+            if (containsKey(adjacent) && get(adjacent) == get(pos)) {
+                return adjacent;
+            }
+        }
+        return null;
     }
 
     /**
      * Searches for holes around the player within the search radius
      */
-    private void searchForHoles() {
-        if (mc.player == null || mc.world == null) return;
-
-        BlockPos playerPos = mc.player.getBlockPos();
-
+    private void searchForHoles(BlockPos playerPos) {
         for (int x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
-            if (Thread.interrupted()) return;
-
             for (int y = -4; y <= 4; y++) {
                 for (int z = -SEARCH_RADIUS; z <= SEARCH_RADIUS; z++) {
                     BlockPos pos = playerPos.add(x, y, z);
 
                     if (processedPositions.contains(pos)) continue;
+                    if (containsKey(pos)) continue; // Skip already identified holes
 
                     analyzeHole(pos);
+                    processedPositions.add(pos);
+
+                    if (Thread.interrupted()) {
+                        return;
+                    }
                 }
             }
         }
@@ -103,7 +241,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Analyzes a position to determine if it's a valid hole
-     * @param pos Position to analyze
      */
     private void analyzeHole(BlockPos pos) {
         if (!isValidHolePosition(pos)) return;
@@ -121,20 +258,16 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Creates a single hole at the given position
-     * @param pos Position for the hole
      */
     private void createSingleHole(BlockPos pos) {
         HoleMaterial material = calculateMaterial(pos, null, HoleType.SINGLE);
         if (material != HoleMaterial.NONE) {
             this.put(pos, new Hole(pos, HoleType.SINGLE, material));
-            processedPositions.add(pos);
         }
     }
 
     /**
      * Creates a double hole starting at the given position and direction
-     * @param pos First position of the double hole
-     * @param dir Direction to the second position
      */
     private void createDoubleHole(BlockPos pos, Direction dir) {
         BlockPos second = pos.offset(dir);
@@ -156,8 +289,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Finds the direction to the second part of a double hole, if one exists
-     * @param pos First position to check
-     * @return Direction to the second part, or null if not a double hole
      */
     private Direction findDoubleHoleDirection(BlockPos pos) {
         for (Direction dir : Direction.Type.HORIZONTAL) {
@@ -204,10 +335,10 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Checks if a block is solid (obsidian or bedrock)
-     * @param pos Position to check
-     * @return True if solid
      */
     private boolean isSolidBlock(BlockPos pos) {
+        if (mc.world == null) return false;
+
         Block block = mc.world.getBlockState(pos).getBlock();
         return block == Blocks.BEDROCK || block == Blocks.OBSIDIAN ||
                 block == Blocks.CRYING_OBSIDIAN || block == Blocks.ENDER_CHEST;
@@ -215,10 +346,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Calculates the material of a hole
-     * @param first First position
-     * @param second Second position (null for single holes)
-     * @param type Hole type
-     * @return The material of the hole
      */
     private HoleMaterial calculateMaterial(BlockPos first, BlockPos second, HoleType type) {
         List<BlockPos> toCheck = new ArrayList<>();
@@ -271,8 +398,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Checks if a position is valid for a hole
-     * @param pos Position to check
-     * @return True if valid
      */
     private boolean isValidHolePosition(BlockPos pos) {
         return mc.world != null &&
@@ -284,8 +409,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Checks if a position is surrounded by solid blocks on all sides
-     * @param pos Position to check
-     * @return True if surrounded
      */
     private boolean isSurroundedBySolidBlocks(BlockPos pos) {
         if (!isSolidBlock(pos.down())) return false;
@@ -307,7 +430,6 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Gets holes sorted by distance to the player
-     * @return Sorted list of holes
      */
     public List<Hole> getHolesSortedByDistance() {
         if (mc.player == null) return new ArrayList<>();
@@ -342,12 +464,12 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
 
     /**
      * Event handler for world changes
-     * @param event WorldChangeEvent
      */
     @Subscribe
     public void onWorldChange(WorldChangeEvent event) {
         this.clear();
         processedPositions.clear();
+        invalidationQueue.clear();
         if (event.getWorld() == null) {
             this.shutdown();
         } else {
@@ -356,8 +478,26 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
     }
 
     /**
+     * Event handler for block changes
+     */
+    @Subscribe
+    public void onBlockChange(WorldBlockBreakEvent event) {
+        if (!isRunning.get()) return;
+
+        BlockPos pos = event.getBlock();
+        if (pos == null) return;
+
+        // Queue position and surrounding positions for validation
+        invalidationQueue.add(pos);
+
+        // Also check adjacent blocks as they might affect hole validity
+        for (Direction dir : Direction.values()) {
+            invalidationQueue.add(pos.offset(dir));
+        }
+    }
+
+    /**
      * Checks if the hole manager is running
-     * @return True if running
      */
     public boolean isRunning() {
         return isRunning.get();

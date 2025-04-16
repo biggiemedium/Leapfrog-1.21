@@ -5,7 +5,7 @@ import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Mode;
-import dev.px.leapfrog.mixin.Accessor.IMixinEntityVelocityUpdateS2CPacket;
+import dev.px.leapfrog.mixin.Accessor.Packet.IMixinEntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 
 public class BufferAbuseVelocity extends Mode<Velocity> {

@@ -1,6 +1,5 @@
 package dev.px.leapfrog.Module.Impl.Combat;
 
-import com.google.common.collect.Lists;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -10,10 +9,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
-import dev.px.leapfrog.Util.Entity.PlayerUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.effect.StatusEffects;
+import dev.px.leapfrog.Util.Game.Entity.PlayerUtil;
 import net.minecraft.item.*;
 import net.minecraft.screen.slot.SlotActionType;
 
@@ -60,8 +56,7 @@ public class AutoTotem extends Module {
 
     @Subscribe
     public void onTick(PlayerTickEvent event) {
-        if (mc.currentScreen != null)
-        {
+        if (mc.currentScreen != null) {
             return;
         }
         if(isNullCheck()) return;
@@ -73,8 +68,7 @@ public class AutoTotem extends Module {
         }
         // Find the item in our inventory
         final int itemSlot = getSlotFor(itemToWield);
-        if (itemSlot != -1)
-        {
+        if (itemSlot != -1) {
             if (itemSlot < 9) {
                 lastSlot = itemSlot;
             }
@@ -93,8 +87,7 @@ public class AutoTotem extends Module {
         }
     }
 
-    private int getSlotFor(final Item item)
-    {
+    private int getSlotFor(final Item item) {
         if (lastSlot != -1 && item.equals(mc.player.getInventory().getStack(lastSlot).getItem())) {
             int slot = lastSlot;
             lastSlot = -1;
@@ -112,17 +105,14 @@ public class AutoTotem extends Module {
         return -1;
     }
 
-    private Item getItemToWield()
-    {
+    private Item getItemToWield() {
         // If the player's health (+absorption) falls below the "safe" amount, equip a totem
         final float health = PlayerUtil.getHealth(mc.player);
-        if (health <= healthConfig.getValue().floatValue())
-        {
+        if (health <= healthConfig.getValue().floatValue()) {
             return Items.TOTEM_OF_UNDYING;
         }
         // Check fall damage
-        if (PlayerUtil.computeFallDamage(mc.player.fallDistance, 1.0f) + 0.5f > mc.player.getHealth())
-        {
+        if (PlayerUtil.computeFallDamage(mc.player.fallDistance, 1.0f) + 0.5f > mc.player.getHealth()) {
             return Items.TOTEM_OF_UNDYING;
         }
 

@@ -1,17 +1,13 @@
 package dev.px.leapfrog.Module.Impl.Combat;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
-import dev.px.leapfrog.Event.Render.Render2DEvent;
-import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Util.Math.Rotation;
 import dev.px.leapfrog.Util.Math.Timer;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ExperienceBottleItem;
@@ -59,11 +55,14 @@ public class AutoXP extends RotationModule {
             return;
         }
         Leapfrog.INVENTORY.setSlot(slot);
+        float targetYaw = mc.player.getYaw();
+        float targetPitch = 90f;
+
         if (rotate.getValue()) {
-            setRotation(mc.player.getYaw(), 90f);
+            setRotation(targetYaw, targetPitch);
             if (isRotationBlocked()) return;
         }
-        this.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
+        this.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, targetYaw, targetPitch));
         if (swing.getValue()) {
             mc.player.swingHand(Hand.MAIN_HAND);
         }

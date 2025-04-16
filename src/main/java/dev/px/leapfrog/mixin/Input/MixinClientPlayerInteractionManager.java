@@ -1,0 +1,54 @@
+package dev.px.leapfrog.mixin.Input;
+
+import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
+import dev.px.leapfrog.Leapfrog;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
+import org.checkerframework.checker.units.qual.A;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(ClientPlayerInteractionManager.class)
+public class MixinClientPlayerInteractionManager {
+
+    @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true)
+    public void onBlockBreak(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        WorldBlockBreakEvent event = new WorldBlockBreakEvent(pos);
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            cir.setReturnValue(false);
+            cir.cancel();
+        }
+    }
+
+    @Redirect(
+            method = "interactBlockInternal",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/network/ClientPlayerEntity;getStackInHand(Lnet/minecraft/util/Hand;)Lnet/minecraft/item/ItemStack;"))
+    private ItemStack hookRedirectInteractBlockInternal$getStackInHand(ClientPlayerEntity instance, Hand hand) {
+        if (hand.equals(Hand.OFF_HAND))
+        {
+            return instance.getStackInHand(hand);
+        }
+        return Leapfrog.INVENTORY.isDesynced() ? Leapfrog.INVENTORY.getServerItem() : instance.getStackInHand(Hand.MAIN_HAND);
+    }
+
+    @Redirect(
+            method = "interactBlockInternal",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/item/ItemStack;isEmpty()Z",
+                    ordinal = 0))
+    private boolean hookRedirectInteractBlockInternal$getMainHandStack(ItemStack instance) {
+        return Leapfrog.INVENTORY.isDesynced() ? Leapfrog.INVENTORY.getServerItem().isEmpty() : instance.isEmpty();
+    }
+
+
+}

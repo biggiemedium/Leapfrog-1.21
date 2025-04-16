@@ -109,7 +109,7 @@ public class TargetHudElement extends Element {
 
     private void updateTarget() {
         lastTarget = currentTarget;
-        currentTarget = Leapfrog.TARGET.getCurrentTarget();
+        currentTarget = Leapfrog.TARGET.getTarget(15, true, false, false);
 
         if (currentTarget != lastTarget) {
             if (currentTarget == null) {

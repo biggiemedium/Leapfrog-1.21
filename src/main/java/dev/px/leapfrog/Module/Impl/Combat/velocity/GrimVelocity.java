@@ -39,6 +39,18 @@ public class GrimVelocity extends Mode<Velocity> {
         super(name, parent);
     }
 
+    /**
+     * Handles incoming packets to cancel velocity and explosion effects
+     * <p>
+     * This method intercepts and cancels velocity packets before the client processes them,
+     * preventing knockback application while maintaining explosion sound effects.
+     * <p>
+     * GrimAC attempts to verify velocity application in ExplosionHandler through a transaction
+     * system that expects specific movement after these packets.
+     *
+     * @param event The packet receive event
+     * @see <a href="https://github.com/GrimAnticheat/Grim/blob/2.0/src/main/java/ac/grim/grimac/checks/impl/velocity/ExplosionHandler.java#L131-L154">ExplosionHandler.addPlayerExplosion</a>
+     */
     @Subscribe
     public void onPacket(PacketReceiveEvent event) {
         if(isNullCheck()) return;
@@ -75,6 +87,23 @@ public class GrimVelocity extends Mode<Velocity> {
         }
     }
 
+
+
+    /**
+     * Handles player tick events to send spoofed packets that bypass velocity checks
+     * <p>
+     * This is the key method that exploits GrimAC's transaction system by:
+     * 1. Sending a player movement packet with unchanged position since no velocity was applied
+     * 2. Immediately sending a STOP_DESTROY_BLOCK action packet
+     * <p>
+     * The STOP_DESTROY_BLOCK action disrupts GrimAC's velocity tracking by triggering
+     * transaction ID updates that interfere with velocity verification in ExplosionHandler.
+     * This fools GrimAC into thinking velocity was properly applied.
+     *
+     * @param event The player tick event
+     * @see <a href="https://github.com/GrimAnticheat/Grim/blob/2.0/src/main/java/ac/grim/grimac/events/packets/PacketPlayerDigging.java#L111-L123">PacketPlayerDigging.handleDiggingAction</a>
+     * @see <a href="https://github.com/GrimAnticheat/Grim/blob/2.0/src/main/java/ac/grim/grimac/checks/impl/velocity/ExplosionHandler.java#L234-L254">ExplosionHandler.handleTransactionPacket</a>
+     */
     @Subscribe
     public void onTick(PlayerTickEvent event) {
         if(isNullCheck()) return;

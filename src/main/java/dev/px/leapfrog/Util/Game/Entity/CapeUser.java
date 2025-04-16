@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Util.Entity;
+package dev.px.leapfrog.Util.Game.Entity;
 
 import dev.px.leapfrog.Util.ADT.Pair;
 

@@ -1,7 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;

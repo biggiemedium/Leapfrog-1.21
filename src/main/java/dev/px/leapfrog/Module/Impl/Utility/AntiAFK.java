@@ -1,7 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Utility;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
@@ -53,32 +52,22 @@ public class AntiAFK extends Module {
 
         lastInputTicks++;
 
-        // Only start anti-AFK movements after the specified delay (in ticks)
-        int delayTicks = delay.getValue().intValue() * 20;
-        if (lastInputTicks < delayTicks) return;
-
-        // Reset key states every 5 ticks
+        if (lastInputTicks < 20 * 10) return;
         if (mc.player.age % 5 == 0) {
             mc.options.rightKey.setPressed(false);
             mc.options.leftKey.setPressed(false);
-            if (jump.getValue()) {
-                mc.options.jumpKey.setPressed(false);
+            mc.options.jumpKey.setPressed(false);
+        }
+
+        if (mc.player.age % 20 == 0) {
+            if (mc.player.age % 40 == 0) {
+                mc.options.rightKey.setPressed(true);
+            } else {
+                mc.options.leftKey.setPressed(true);
             }
         }
 
-        if (rotate.getValue()) {
-            // Alternate between left and right movement every 20 ticks
-            if (mc.player.age % 20 == 0) {
-                if (mc.player.age % 40 == 0) {
-                    mc.options.rightKey.setPressed(true);
-                } else {
-                    mc.options.leftKey.setPressed(true);
-                }
-            }
-        }
-
-        // Jump periodically if enabled
-        if (jump.getValue() && mc.player.age % 100 == 0) {
+        if (mc.player.age % 100 == 0) {
             mc.options.jumpKey.setPressed(true);
         }
     }

@@ -3,7 +3,7 @@ package dev.px.leapfrog.Module.Impl.Combat.velocity;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
-import dev.px.leapfrog.Event.Player.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Setting.Mode;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;

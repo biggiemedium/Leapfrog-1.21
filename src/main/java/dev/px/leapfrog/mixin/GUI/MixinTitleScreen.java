@@ -39,6 +39,7 @@ public class MixinTitleScreen extends MixinScreen {
     
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Ljava/lang/String;III)I"))
     public int onTextRender(DrawContext instance, TextRenderer textRenderer, String text, int x, int y, int color) {
+
         String string = "Minecraft " + SharedConstants.getGameVersion().getName();
         return instance.drawText(MinecraftClient.getInstance().textRenderer, string, 2, this.height - 10, 16777215, true);
     }
