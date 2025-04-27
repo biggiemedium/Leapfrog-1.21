@@ -1,16 +1,25 @@
 package dev.px.leapfrog.mixin.Render;
 
+import dev.px.leapfrog.Event.Render.RenderArmEvent;
 import dev.px.leapfrog.Event.Render.RenderHandEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Visual.ViewModel;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,6 +29,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(HeldItemRenderer.class)
 public class MixinHeldItemRenderer {
+
+    @Shadow
+    @Final
+    private EntityRenderDispatcher entityRenderDispatcher;
+
+    @Shadow
+    @Final
+    private MinecraftClient client;
+
+    @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)
+    public void onRenderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float equipProgress, float swingProgress, Arm arm, CallbackInfo ci) {
+        PlayerEntityRenderer playerEntityRenderer = (PlayerEntityRenderer) entityRenderDispatcher.getRenderer(client.player);
+        RenderArmEvent event = new RenderArmEvent(arm, matrices, vertexConsumers, light, equipProgress, swingProgress, playerEntityRenderer);
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"))
     private void onRenderFirstPersonItem(AbstractClientPlayerEntity player, float tickDelta, float pitch,
@@ -31,6 +58,7 @@ public class MixinHeldItemRenderer {
         RenderHandEvent event = new RenderHandEvent(hand, matrices, isPlayerActive);
         Leapfrog.EVENT_BUS.post(event);
 
+        // when tf did I write this? I have no clue what this does
         if (!event.isCancelled() && !isPlayerActive) {
             matrices.translate(event.getXOffset(), event.getYOffset(), event.getZOffset());
 

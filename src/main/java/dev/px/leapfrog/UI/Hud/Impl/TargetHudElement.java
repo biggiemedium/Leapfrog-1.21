@@ -1,6 +1,7 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Game.Entity.TargetManager;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.UI.Hud.API.Anchor;
 import dev.px.leapfrog.UI.Hud.API.Element;
@@ -109,7 +110,7 @@ public class TargetHudElement extends Element {
 
     private void updateTarget() {
         lastTarget = currentTarget;
-        currentTarget = Leapfrog.TARGET.getTarget(15, true, false, false);
+        currentTarget = Leapfrog.TARGET.getCurrentTarget(TargetManager.SortingMethod.DISTANCE);
 
         if (currentTarget != lastTarget) {
             if (currentTarget == null) {

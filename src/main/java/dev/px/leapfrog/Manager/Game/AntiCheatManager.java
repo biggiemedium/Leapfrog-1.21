@@ -68,6 +68,7 @@ public class AntiCheatManager implements Global {
         if (event.getPacket() instanceof PlayerPositionLookS2CPacket packet) {
             lastSetback = new RubberBandData(new Vec3d(packet.getX(), packet.getY(), packet.getZ()), System.currentTimeMillis(), packet.getTeleportId());
         }
+
     }
 
     /**

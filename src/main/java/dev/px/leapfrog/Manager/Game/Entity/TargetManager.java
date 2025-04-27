@@ -1,290 +1,238 @@
 package dev.px.leapfrog.Manager.Game.Entity;
 
-import dev.px.leapfrog.Util.ADT.EntityTracker.EntityTargetList;
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Network.DisconnectEvent;
+import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.ADT.EntityTracker.EntityTracker;
 import dev.px.leapfrog.Util.Global;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.c2s.handshake.HandshakeC2SPacket;
 
-import javax.swing.text.html.parser.Entity;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.Stack;
 import java.util.function.Predicate;
 
 /**
- *
- *  Manages targeting of entities with advanced filtering capabilities and strategies.
- *  Provides a context-based filtering system to allow different modules to use the same
- *  instance without filter interference.
- *
  * @author PX
  * @since 2025-04-08
  */
-public class TargetManager extends EntityTargetList<LivingEntity> implements Global {
+public class TargetManager implements Global {
+
+    private List<PlayerEntity> players;
+    private List<HostileEntity> hostiles;
+    private List<PassiveEntity> passives;
+
+    private float SEARCH_RANGE = 32;
+    private PlayerEntity currentTarget;
 
     /**
-     * Private constructor for singleton pattern
+     * Defines different sorting methods for target selection
      */
+    public enum SortingMethod {
+        DISTANCE,
+        HEALTH,
+        ARMOR,
+        ANGLE
+    }
+
     public TargetManager() {
+        this.players = new LinkedList<>();
+        this.hostiles = new LinkedList<>();
+        this.passives = new LinkedList<>();
+    }
+
+    @Subscribe
+    public void onDisconnect(DisconnectEvent event) {
+        this.players.clear();
+        this.hostiles.clear();
+        this.passives.clear();
+        this.currentTarget = null;
+    }
+
+    @Subscribe
+    public void onUpdate(PlayerTickEvent event) {
+        if(isNullCheck()) return;
+        if(mc.player.age % 150 == 0) {
+            this.updateTargets();
+        }
+
+        if(currentTarget != null && (currentTarget.isDead() || currentTarget.distanceTo(mc.player) > SEARCH_RANGE)) {
+            currentTarget = null;
+        }
+    }
+
+    private void updateTargets() {
+        this.players.clear();
+        this.hostiles.clear();
+        this.passives.clear();
+
+        for(Entity e : mc.world.getEntities()) {
+            if(e == null) continue;
+            if(!(e instanceof LivingEntity)) continue;
+            if(((LivingEntity) e).isDead()) continue;
+
+            if(e.distanceTo(mc.player) > SEARCH_RANGE) continue;
+
+            if(e instanceof PlayerEntity) {
+                if(Leapfrog.SOCIAL.isFriend(e.getName().getLiteralString())) {
+                    continue;
+                }
+                this.players.add((PlayerEntity) e);
+            } else if(e instanceof HostileEntity) {
+                this.hostiles.add((HostileEntity) e);
+            } else if(e instanceof PassiveEntity) {
+                this.passives.add((PassiveEntity) e);
+            }
+        }
     }
 
     /**
-     * Get a target based on specified parameters
-     *
-     * @param range The range to search for entities
-     * @param includePlayers Whether to include player entities
-     * @param includeHostiles Whether to include hostile entities
-     * @param includePassive Whether to include passive entities
-     * @return The closest valid target entity or null if none found
+     * Gets the current target or finds a new one if none is selected
+     * @param method Sorting method to use when selecting a new target
+     * @return The current target entity
      */
-    public LivingEntity getTarget(double range, boolean includePlayers, boolean includeHostiles, boolean includePassive) {
-        return new TargetBuilder()
-                .withRange(range)
-                .includePlayers(includePlayers)
-                .includeHostiles(includeHostiles)
-                .includePassive(includePassive)
-                .getClosestTarget();
+    public PlayerEntity getCurrentTarget(SortingMethod method) {
+        if(currentTarget != null && !currentTarget.isDead() && currentTarget.distanceTo(mc.player) <= SEARCH_RANGE) {
+            return currentTarget;
+        }
+
+        PlayerEntity newTarget = findBestTarget(method);
+        setCurrentTarget(newTarget);
+        return currentTarget;
     }
 
     /**
-     * Get a list of targets based on specified parameters
-     *
-     * @param range The range to search for entities
-     * @param includePlayers Whether to include player entities
-     * @param includeHostiles Whether to include hostile entities
-     * @param includePassive Whether to include passive entities
-     * @return List of valid target entities
+     * Sets the current target entity
+     * @param target The entity to set as current target
      */
-    public List<LivingEntity> getTargets(double range, boolean includePlayers, boolean includeHostiles, boolean includePassive) {
-        return new TargetBuilder()
-                .withRange(range)
-                .includePlayers(includePlayers)
-                .includeHostiles(includeHostiles)
-                .includePassive(includePassive)
-                .getAllTargets();
+    public void setCurrentTarget(PlayerEntity target) {
+        this.currentTarget = target;
     }
 
     /**
-     * Create a new target builder for more advanced targeting options
-     *
-     * @return A new TargetBuilder instance
+     * Finds the best target based on the sorting method
+     * @param method The method to sort targets by
+     * @return The best target or null if none available
      */
-    public TargetBuilder builder() {
-        return new TargetBuilder();
+    public PlayerEntity findBestTarget(SortingMethod method) {
+        if(players.isEmpty()) return null;
+
+        List<PlayerEntity> sortedPlayers = new ArrayList<>(players);
+
+        switch(method) {
+            case DISTANCE:
+                sortedPlayers.sort(Comparator.comparingDouble(player -> player.distanceTo(mc.player)));
+                break;
+            case HEALTH:
+                sortedPlayers.sort(Comparator.comparingDouble(LivingEntity::getHealth));
+                break;
+            case ARMOR:
+                sortedPlayers.sort(Comparator.comparingDouble(player ->
+                        player.getAttributeValue(EntityAttributes.GENERIC_ARMOR)));
+                break;
+            case ANGLE:
+                sortedPlayers.sort(Comparator.comparingDouble(player ->
+                        getAngleToEntity(player)));
+                break;
+        }
+
+        return sortedPlayers.isEmpty() ? null : sortedPlayers.get(0);
     }
 
     /**
-     * Builder class implementing the Builder pattern for fluent targeting configuration
+     * Calculates the angle to an entity from the player's perspective
+     * @param entity The target entity
+     * @return The angle in degrees
      */
-    public class TargetBuilder {
-        private double range = 64.0;
-        private boolean includePlayers = false;
-        private boolean includeHostiles = false;
-        private boolean includePassive = false;
-        private boolean requireLineOfSight = false;
-        private boolean onlyAlive = true;
-        private boolean ignoreInvisible = true;
-        private final List<Predicate<LivingEntity>> customFilters = new ArrayList<>();
+    private double getAngleToEntity(Entity entity) {
+        double deltaX = entity.getX() - mc.player.getX();
+        double deltaZ = entity.getZ() - mc.player.getZ();
+        double yaw = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0;
+        double difference = Math.abs((yaw - mc.player.getYaw()) % 360.0);
+        return difference > 180.0 ? 360.0 - difference : difference;
+    }
 
-        /**
-         * Set the range for entity targeting
-         *
-         * @param range The range in blocks
-         * @return This builder for chaining
-         */
-        public TargetBuilder withRange(double range) {
-            this.range = range;
-            return this;
+    /**
+     * Gets a list of entities based on specified types
+     * @param players Include player entities
+     * @param hostiles Include hostile entities
+     * @param passives Include passive entities
+     * @return Combined list of requested entity types
+     */
+    public List<LivingEntity> getTargets(boolean players, boolean hostiles, boolean passives) {
+        List<LivingEntity> targets = new ArrayList<>();
+
+        if(players) {
+            targets.addAll(this.players);
         }
 
-        /**
-         * Set whether to include player entities
-         *
-         * @param include True to include players
-         * @return This builder for chaining
-         */
-        public TargetBuilder includePlayers(boolean include) {
-            this.includePlayers = include;
-            return this;
+        if(hostiles) {
+            targets.addAll(this.hostiles);
         }
 
-        /**
-         * Set whether to include hostile entities
-         *
-         * @param include True to include hostiles
-         * @return This builder for chaining
-         */
-        public TargetBuilder includeHostiles(boolean include) {
-            this.includeHostiles = include;
-            return this;
+        if(passives) {
+            targets.addAll(this.passives);
         }
 
-        /**
-         * Set whether to include passive entities
-         *
-         * @param include True to include passives
-         * @return This builder for chaining
-         */
-        public TargetBuilder includePassive(boolean include) {
-            this.includePassive = include;
-            return this;
+        return targets;
+    }
+
+    /**
+     * Gets sorted targets based on specified criteria
+     * @param players Include player entities
+     * @param hostiles Include hostile entities
+     * @param passives Include passive entities
+     * @param method Sorting method to apply
+     * @return Sorted list of entities
+     */
+    public List<LivingEntity> getSortedTargets(boolean players, boolean hostiles, boolean passives, SortingMethod method) {
+        List<LivingEntity> targets = getTargets(players, hostiles, passives);
+
+        switch(method) {
+            case DISTANCE:
+                targets.sort(Comparator.comparingDouble(entity -> entity.distanceTo(mc.player)));
+                break;
+            case HEALTH:
+                targets.sort(Comparator.comparingDouble(LivingEntity::getHealth));
+                break;
+            case ARMOR:
+                targets.sort(Comparator.comparingDouble(entity ->
+                        entity.getAttributeValue(EntityAttributes.GENERIC_ARMOR)));
+                break;
+            case ANGLE:
+                targets.sort(Comparator.comparingDouble(this::getAngleToEntity));
+                break;
         }
 
-        /**
-         * Set whether to require line of sight to targets
-         *
-         * @param require True to require line of sight
-         * @return This builder for chaining
-         */
-        public TargetBuilder requireLineOfSight(boolean require) {
-            this.requireLineOfSight = require;
-            return this;
-        }
+        return targets;
+    }
 
-        /**
-         * Set whether to only include living entities
-         *
-         * @param onlyAlive True to only include living entities
-         * @return This builder for chaining
-         */
-        public TargetBuilder onlyAlive(boolean onlyAlive) {
-            this.onlyAlive = onlyAlive;
-            return this;
-        }
+    public List<PlayerEntity> getPlayers() {
+        return players;
+    }
 
-        /**
-         * Set whether to ignore invisible entities
-         *
-         * @param ignore True to ignore invisible entities
-         * @return This builder for chaining
-         */
-        public TargetBuilder ignoreInvisible(boolean ignore) {
-            this.ignoreInvisible = ignore;
-            return this;
-        }
+    public List<HostileEntity> getHostiles() {
+        return hostiles;
+    }
 
-        /**
-         * Add a custom filter for entity targeting
-         *
-         * @param filter The predicate to filter entities
-         * @return This builder for chaining
-         */
-        public TargetBuilder withFilter(Predicate<LivingEntity> filter) {
-            this.customFilters.add(filter);
-            return this;
-        }
+    public List<PassiveEntity> getPassives() {
+        return passives;
+    }
 
-        /**
-         * Get all entities that match the configured filters
-         *
-         * @return List of all matching entities
-         */
-        public List<LivingEntity> getAllTargets() {
-            if (mc.world == null || mc.player == null) {
-                return new ArrayList<>();
-            }
+    public float getSEARCH_RANGE() {
+        return SEARCH_RANGE;
+    }
 
-            // Get all entities within range
-            final double rangeSquared = range * range;
-            List<LivingEntity> entities = mc.world.getEntitiesByClass(
-                    LivingEntity.class,
-                    mc.player.getBoundingBox().expand(range, range, range),
-                    entity -> entity != mc.player && mc.player.squaredDistanceTo(entity) <= rangeSquared
-            );
-
-            // Apply filters
-            return filterEntities(entities);
-        }
-
-        /**
-         * Get the closest entity that matches the configured filters
-         *
-         * @return The closest matching entity or null if none found
-         */
-        public LivingEntity getClosestTarget() {
-            List<LivingEntity> validTargets = getAllTargets();
-
-            if (validTargets.isEmpty()) {
-                return null;
-            }
-
-            // Sort by distance and return closest
-            return validTargets.stream()
-                    .min(Comparator.comparingDouble(entity -> entity.squaredDistanceTo(mc.player)))
-                    .orElse(null);
-        }
-
-        /**
-         * Filter entities based on the configured options
-         *
-         * @param entities The entities to filter
-         * @return Filtered list of entities
-         */
-        private List<LivingEntity> filterEntities(List<LivingEntity> entities) {
-            List<LivingEntity> result = new ArrayList<>();
-
-            for (LivingEntity entity : entities) {
-                // Skip if entity doesn't match entity type filters
-                if (!isValidEntityType(entity)) {
-                    continue;
-                }
-
-                // Skip if entity is dead and we only want alive entities
-                if (onlyAlive && !entity.isAlive()) {
-                    continue;
-                }
-
-                // Skip if entity is invisible and we're ignoring invisible entities
-                if (ignoreInvisible && entity.isInvisible()) {
-                    continue;
-                }
-
-                // Skip if we require line of sight and don't have it
-                if (requireLineOfSight && !mc.player.canSee(entity)) {
-                    continue;
-                }
-
-                // Apply custom filters
-                boolean passesAllFilters = true;
-                for (Predicate<LivingEntity> filter : customFilters) {
-                    if (!filter.test(entity)) {
-                        passesAllFilters = false;
-                        break;
-                    }
-                }
-
-                if (passesAllFilters) {
-                    result.add(entity);
-                }
-            }
-
-            return result;
-        }
-
-        /**
-         * Check if an entity matches the configured entity type filters
-         *
-         * @param entity The entity to check
-         * @return True if the entity is of a valid type
-         */
-        private boolean isValidEntityType(LivingEntity entity) {
-            if (!includePlayers && !includeHostiles && !includePassive) {
-                return false; // No entity types selected, so reject all
-            }
-
-            if (includePlayers && entity instanceof PlayerEntity) {
-                return true;
-            }
-
-            if (includeHostiles && entity instanceof HostileEntity) {
-                return true;
-            }
-
-            return includePassive && entity instanceof PassiveEntity;
-        }
+    public PlayerEntity getCurrentTarget() {
+        return currentTarget;
     }
 }

@@ -10,7 +10,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
-import dev.px.leapfrog.mixin.Accessor.IMixinLivingEntity;
+import dev.px.leapfrog.mixin.Accessor.Entity.IMixinLivingEntity;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffects;
@@ -36,60 +36,28 @@ public class ElytraRecast extends Module {
             .add(new SubMode("Strong"))
             .setDefault("None");
 
-    /**
-     * Setting to enable automatic pitch adjustment
-     */
-    private final BooleanSetting changePitch = new BooleanSetting("ChangePitch", this, true);
 
-    /**
-     * Value for automatic pitch adjustment
-     */
+    private final BooleanSetting changePitch = new BooleanSetting("ChangePitch", this, true);
     private final NumberSetting pitchValue = new NumberSetting("PitchValue", this, 55.0f, -90.0f, 90.0f, 2, () -> !changePitch.getValue());
 
-    /**
-     * Setting to enable automatic forward movement
-     */
     private final BooleanSetting autoWalk = new BooleanSetting("AutoWalk", this, true);
-
-    /**
-     * Setting to enable automatic jumping
-     */
     private final BooleanSetting autoJump = new BooleanSetting("AutoJump", this, true);
 
     /**
      * Setting to allow use of broken elytras
      */
     private final BooleanSetting allowBroken = new BooleanSetting("AllowBroken", this, true);
-
-    /**
-     * Previous client pitch before modification
-     */
     private float prevClientPitch;
-
-    /**
-     * Previous client yaw before modification
-     */
     private float prevClientYaw;
-
-    /**
-     * Jitter value for movement exploitation
-     */
     private float jitter;
-
-    /**
-     * Time when module was initialized
-     */
     private long initTime;
 
-    /**
-     * Constructor for the ElytraRecast module
-     */
     public ElytraRecast() {
         this.initTime = System.currentTimeMillis();
     }
 
     /**
-     * Handles player motion events for pitch/yaw modifications
+     * Modifies rotation angles pre-packet to optimize flight trajectory
      */
     @Subscribe
     public void onPlayerMotion(PlayerMotionEvent event) {
@@ -110,7 +78,7 @@ public class ElytraRecast extends Module {
     }
 
     /**
-     * Handles player movement events for pitch/yaw resetting
+     * Restores client-side rotations post-movement processing
      */
     @Subscribe
     public void onPlayerMove(PlayerMoveEvent event) {
@@ -125,9 +93,6 @@ public class ElytraRecast extends Module {
         }
     }
 
-    /**
-     * Handles player tick updates for main functionality
-     */
     @Subscribe
     public void onPlayerTick(PlayerTickEvent event) {
         if (mc.player == null) return;
@@ -171,6 +136,7 @@ public class ElytraRecast extends Module {
 
     /**
      * Attempts to cast (activate) elytra flight
+     * Sends START_FALL_FLYING packet to trigger elytra flight
      * @return true if elytra cast was successful
      */
     public boolean castElytra() {

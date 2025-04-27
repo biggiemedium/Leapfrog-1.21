@@ -6,7 +6,7 @@ import dev.px.leapfrog.Util.Math.Rotation;
 
 public class RotationModule extends Module {
 
-    private int rotation = 100;
+    protected int rotation = 100;
 
     public RotationModule() {
         super();

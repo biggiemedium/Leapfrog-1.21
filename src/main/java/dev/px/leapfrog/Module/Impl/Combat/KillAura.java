@@ -53,36 +53,7 @@ public class KillAura extends Module {
      * Updates the current target based on settings
      */
     private void updateTarget() {
-        TargetManager.TargetBuilder builder = Leapfrog.TARGET.builder()
-                .withRange(range.getValue().floatValue())
-                .includePlayers(players.getValue())
-                .includeHostiles(hostiles.getValue())
-                .includePassive(passives.getValue())
-                .requireLineOfSight(lineOfSight.getValue());
 
-        String mode = targetMode.getValue().getName();
-        LivingEntity target;
-
-        switch(mode) {
-            case "Weak":
-                target = builder.withFilter(entity -> true)
-                        .getAllTargets().stream()
-                        .min((e1, e2) -> Float.compare(e1.getHealth(), e2.getHealth()))
-                        .orElse(null);
-                break;
-            case "Strong":
-                target = builder.withFilter(entity -> true)
-                        .getAllTargets().stream()
-                        .max((e1, e2) -> Float.compare(e1.getHealth(), e2.getHealth()))
-                        .orElse(null);
-                break;
-            case "Closest":
-            default:
-                target = builder.getClosestTarget();
-                break;
-        }
-
-        this.currentTarget = target;
     }
 
 }

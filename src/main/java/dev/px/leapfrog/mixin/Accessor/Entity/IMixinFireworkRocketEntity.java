@@ -1,4 +1,4 @@
-package dev.px.leapfrog.mixin.Accessor;
+package dev.px.leapfrog.mixin.Accessor.Entity;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.FireworkRocketEntity;

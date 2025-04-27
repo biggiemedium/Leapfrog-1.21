@@ -19,7 +19,7 @@ public class Jesus extends Module {
             .add(new VanillaJesus("Vanilla", this))
             .add(new NCPJesus("NCP", this))
             .add(new KharuJesus("Kharu", this))
-            .add(new GrimJesus("Grim", this))
+          //  .add(new GrimJesus("Grim", this)) // doesn't work. Using the wall collision is patched or something
             .setDefault("NCP");
 
     @Override

@@ -26,27 +26,6 @@ public class MixinPlayerEntityRenderer {
     private float pitch, prevPitch;
 
 
-    @Inject(method = "renderArm", at = @At("HEAD"))
-    private void onRenderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
-                             int light, AbstractClientPlayerEntity player,
-                             ModelPart arm, ModelPart sleeve, CallbackInfo ci) {
-
-        Arm armType = determineArmType(player, arm);
-        RenderArmEvent event = new RenderArmEvent(armType, matrices);
-        Leapfrog.EVENT_BUS.post(event);
-    }
-
-    private Arm determineArmType(AbstractClientPlayerEntity player, ModelPart arm) {
-        PlayerEntityRenderer renderer = (PlayerEntityRenderer)(Object)this;
-        PlayerEntityModel<AbstractClientPlayerEntity> model = (PlayerEntityModel<AbstractClientPlayerEntity>)renderer.getModel();
-
-        if (arm == model.rightArm) {
-            return Arm.RIGHT;
-        } else {
-            return Arm.LEFT;
-        }
-    }
-
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
     at = @At("HEAD"), cancellable = true)
     public void onRender(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo ci) {

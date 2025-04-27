@@ -5,6 +5,7 @@ import java.util.Collection;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.*;
+import dev.px.leapfrog.Module.Impl.Exploit.AntiBindingCurse;
 import dev.px.leapfrog.Module.Impl.Exploit.ExtendedFirework;
 import dev.px.leapfrog.Module.Impl.Exploit.PortalAdjustments;
 import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
@@ -22,16 +23,20 @@ public class ModuleManager extends ArrayList<Module> {
 
     public ModuleManager() {
 
+        // Combat
         register(new AutoArmor());
         register(new AutoTotem());
         register(new TestModule());
         register(new AutoXP());
         register(new Velocity());
 
+        // Exploit
+        register(new AntiBindingCurse());
         register(new ExtendedFirework());
         register(new PortalAdjustments());
         register(new RotationAdjustments());
 
+        // Movement
         register(new Anchor());
         register(new AntiAim());
         register(new AntiFall());
@@ -41,13 +46,17 @@ public class ModuleManager extends ArrayList<Module> {
         register(new NoSlow());
         register(new Sprint());
 
+        // Utility
         register(new AntiAFK());
         //register(new AutoGG());
         register(new MiddleClick());
         register(new XCarry());
 
+        // Visual
+        //register(new BeaconRange());
         register(new BlockOverlay());
         register(new BreakOverlay());
+        register(new Chams());
         register(new ChatAdjustments());
         register(new ESP());
         register(new FakePlayer());
