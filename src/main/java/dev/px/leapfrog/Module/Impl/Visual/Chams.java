@@ -1,16 +1,14 @@
 package dev.px.leapfrog.Module.Impl.Visual;
 
 import com.google.common.eventbus.Subscribe;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Event.Render.RenderArmEvent;
 import dev.px.leapfrog.Event.Render.RenderEntityEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
-import dev.px.leapfrog.mixin.Accessor.IMixinPlayerEntityRenderer;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.*;
@@ -19,10 +17,12 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -32,15 +32,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import java.awt.*;
-import java.util.Iterator;
-import java.util.Objects;
 
 /**
  * Chams module enhances entity rendering to provide visual effects such as
@@ -61,10 +58,23 @@ public class Chams extends Module {
     private final BooleanSetting self = new BooleanSetting("Self", this, true);
 
     private final BooleanSetting players = new BooleanSetting("Players", this, true);
-    private final BooleanSetting mobs = new BooleanSetting("Mobs", this, true);
-    private final BooleanSetting passives = new BooleanSetting("Passives", this, true);
 
-    private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 116));
+    private final BooleanSetting mobs = new BooleanSetting("Mobs", this, false);
+    private final BooleanSetting passives = new BooleanSetting("Passives", this, false);
+
+    private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 60));
+    /**
+     * Uses a different blend function that can create a more glowy effect.
+     * When enabled, uses SRC_ALPHA and ONE blend factors instead of the default.
+     * @author ThunkderHack Recode
+     */
+    private BooleanSetting alternativeBlend = new BooleanSetting("Alternative Blend", this, false);
+    /**
+     * Toggles between textured and untextured rendering.
+     * When enabled, renders plain colored shapes without entity textures.
+     * @author ThunderHack Recode
+     */
+    private BooleanSetting simple = new BooleanSetting("Simple", this, false);
 
 
     public Chams() {
@@ -72,206 +82,242 @@ public class Chams extends Module {
     }
 
     /**
+     * Intercepts entity rendering and applies custom chams effect.
+     * Uses Tessellator for direct rendering to avoid recursion.
+     *
      * @see LivingEntityRenderer#render(LivingEntity, float, float, MatrixStack, VertexConsumerProvider, int)
      * @param event
      */
     @Subscribe
     public void onRender(RenderEntityEvent event) {
-        if(event.getEntity() instanceof PlayerEntity player && !players.getValue()) {
-            if(player == mc.player && !self.getValue()) {
+        LivingEntity entity = event.getEntity();
+
+        if (entity instanceof PlayerEntity player && !players.getValue()) {
+            if (player == mc.player && !self.getValue()) {
                 return;
             }
             return;
         }
-        if(event.getEntity() instanceof MobEntity && !mobs.getValue()) {
+        if (entity instanceof HostileEntity && !mobs.getValue()) {
             return;
         }
-        if(event.getEntity() instanceof PassiveEntity && !passives.getValue()) {
+        if (entity instanceof PassiveEntity && !passives.getValue()) {
             return;
         }
 
-        // blend for transparency
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        // Set shader that only uses vertex positions — no texture or color
-        RenderSystem.setShader(GameRenderer::getPositionProgram);
-        RenderSystem.lineWidth(2.0f);
-        // Begin drawing quads (4-vertex shapes), and specify the format (just positions in 3D space)
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder vertexConsumer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+        if (alternativeBlend.getValue()) {
+            RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+        } else {
+            RenderSystem.defaultBlendFunc();
+        }
+        RenderSystem.disableCull();
+        //RenderSystem.disableDepthTest();
 
-        // Actually start the rendering here
+        BufferBuilder vertexConsumer;
+        if (!simple.getValue()) {
+            if (entity instanceof AbstractClientPlayerEntity player) {
+                RenderSystem.setShaderTexture(0, player.getSkinTextures().texture());
+                RenderSystem.setShader(GameRenderer::getPositionTexProgram);
+                vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+            } else {
+                RenderSystem.setShader(GameRenderer::getPositionProgram);
+                vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+            }
+        } else {
+            RenderSystem.setShader(GameRenderer::getPositionProgram);
+            vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+        }
+
+        Color color = this.color.getValue();
+        RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f,
+                color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
+
+        // Actual rendering begins
         event.getMatrixStack().push();
-        event.getModel().handSwingProgress = event.getEntity().getHandSwingProgress(event.getG());
-        event.getModel().riding = event.getEntity().hasVehicle();
-        event.getModel().child = event.getEntity().isBaby();
-        float h = MathHelper.lerpAngleDegrees(event.getG(), event.getEntity().prevBodyYaw, event.getEntity().bodyYaw);
-        float j = MathHelper.lerpAngleDegrees(event.getG(), event.getEntity().prevHeadYaw, event.getEntity().headYaw);
-        float k = j - h;
-        float l;
 
-        if (event.getEntity().hasVehicle()) {
-            Entity var11 = event.getEntity().getVehicle();
-            if (var11 instanceof LivingEntity) {
-                LivingEntity livingEntity2 = (LivingEntity)var11;
-                h = MathHelper.lerpAngleDegrees(event.getG(), livingEntity2.prevBodyYaw, livingEntity2.bodyYaw);
-                k = j - h;
-                l = MathHelper.wrapDegrees(k);
-                if (l < -85.0F) {
-                    l = -85.0F;
-                }
+        event.getModel().handSwingProgress = entity.getHandSwingProgress(event.getG());
+        event.getModel().riding = entity.hasVehicle();
+        event.getModel().child = entity.isBaby();
 
-                if (l >= 85.0F) {
-                    l = 85.0F;
-                }
+        float bodyYaw = MathHelper.lerpAngleDegrees(event.getG(), entity.prevBodyYaw, entity.bodyYaw);
+        float headYaw = MathHelper.lerpAngleDegrees(event.getG(), entity.prevHeadYaw, entity.headYaw);
+        float headYawDiff = headYaw - bodyYaw;
 
-                h = j - l;
-                if (l * l > 2500.0F) {
-                    h += l * 0.2F;
-                }
+        if (entity.hasVehicle() && entity.getVehicle() instanceof LivingEntity livingVehicle) {
+            bodyYaw = MathHelper.lerpAngleDegrees(event.getG(), livingVehicle.prevBodyYaw, livingVehicle.bodyYaw);
+            headYawDiff = headYaw - bodyYaw;
+            float wrappedYawDiff = MathHelper.wrapDegrees(headYawDiff);
 
-                k = j - h;
+            if (wrappedYawDiff < -85.0F) wrappedYawDiff = -85.0F;
+            if (wrappedYawDiff >= 85.0F) wrappedYawDiff = 85.0F;
+
+            bodyYaw = headYaw - wrappedYawDiff;
+            if (wrappedYawDiff * wrappedYawDiff > 2500.0F) {
+                bodyYaw += wrappedYawDiff * 0.2F;
             }
+
+            headYawDiff = headYaw - bodyYaw;
         }
 
-        float m = MathHelper.lerp(event.getG(), event.getEntity().prevPitch, event.getEntity().getPitch());
-        if (LivingEntityRenderer.shouldFlipUpsideDown(event.getEntity())) {
-            m *= -1.0F;
-            k *= -1.0F;
+        float pitch = MathHelper.lerp(event.getG(), entity.prevPitch, entity.getPitch());
+        if (LivingEntityRenderer.shouldFlipUpsideDown(entity)) {
+            pitch *= -1.0F;
+            headYawDiff *= -1.0F;
         }
 
-        k = MathHelper.wrapDegrees(k);
-        float n;
-        if (event.getEntity().isInPose(EntityPose.SLEEPING)) {
-            Direction direction = event.getEntity().getSleepingDirection();
-            if (direction != null) {
-                n = event.getEntity().getEyeHeight(EntityPose.STANDING) - 0.1F;
-                event.getMatrixStack().translate((float)(-direction.getOffsetX()) * n, 0.0F, (float)(-direction.getOffsetZ()) * n);
-            }
-        }
+        float animationProgress = entity.age + event.getG();
 
-        l = event.getEntity().getScale();
-        event.getMatrixStack().scale(l, l, l);
         /**
-         * @link LivingEntityRenderer#getAnimationProgress(LivingEntity, float)
+         * @see LivingEntityRenderer#setupTransforms(LivingEntity, MatrixStack, float, float, float, float) 
          */
-        n = event.getEntity().age + event.getG();
-        this.setupTransforms(event.getEntity(), event.getMatrixStack(), n, h, event.getG(), l);
+        this.setupTransforms(entity, event.getMatrixStack(), animationProgress, bodyYaw, event.getG(), entity.getScale());
+
+        //if (entity.isFrozen()) {
+        //    bodyYaw += (float)(Math.cos(entity.age * 3.25) * Math.PI * 0.4000000059604645);
+        //}
+
+        //if (!entity.isInPose(EntityPose.SLEEPING)) {
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F - bodyYaw));
+        //}
+
+        //if (entity.deathTime > 0) {
+        //    float deathProgress = ((float)entity.deathTime + event.getG() - 1.0F) / 20.0F * 1.6F;
+        //    deathProgress = MathHelper.sqrt(deathProgress);
+        //    if (deathProgress > 1.0F) deathProgress = 1.0F;
+
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(deathProgress * 90.0F));
+        //} else if (entity.isUsingRiptide()) {
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90.0F - entity.getPitch()));
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(((float)entity.age + event.getG()) * -75.0F));
+        //} else if (entity.isInPose(EntityPose.SLEEPING)) {
+        //    Direction direction = entity.getSleepingDirection();
+        //    float dirYaw = direction != null ? getYaw(direction) : bodyYaw;
+
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dirYaw));
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(90.0F));
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(270.0F));
+        //} else if (LivingEntityRenderer.shouldFlipUpsideDown(entity)) {
+        //    event.getMatrixStack().translate(0.0F, entity.getHeight() + 0.1F, 0.0F);
+        //    event.getMatrixStack().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180.0F));
+        //}
 
         event.getMatrixStack().scale(-1.0F, -1.0F, 1.0F);
 
-        /**
-         * @link LivingEntityRenderer#scale(LivingEntity, MatrixStack, float) 
-         * 
-         * I actually have no clue what the values are im just guessing here
-         * 
-         * Never mind found it
-         *
-         * @see PlayerEntityRenderer#scale(AbstractClientPlayerEntity, MatrixStack, float) 
-         */
-        event.getMatrixStack().scale(0.9375f, 0.9375f, 0.9375f);
+        if (entity instanceof PlayerEntity) {
+            event.getMatrixStack().scale(0.9375F, 0.9375F, 0.9375F);
+        }
 
         event.getMatrixStack().translate(0.0F, -1.501F, 0.0F);
 
-        float o = 0.0F;
-        float p = 0.0F;
-        if (!event.getEntity().hasVehicle() && event.getEntity().isAlive()) {
-            o = event.getEntity().limbAnimator.getSpeed(event.getG());
-            p = event.getEntity().limbAnimator.getPos(event.getG());
-            if (event.getEntity().isBaby()) {
-                p *= 3.0F;
+        float limbSpeed = 0.0F;
+        float limbDistance = 0.0F;
+        if (!entity.hasVehicle() && entity.isAlive()) {
+            limbSpeed = entity.limbAnimator.getSpeed(event.getG());
+            limbDistance = entity.limbAnimator.getPos(event.getG());
+
+            if (entity.isBaby()) {
+                limbDistance *= 3.0F;
             }
 
-            if (o > 1.0F) {
-                o = 1.0F;
+            if (limbSpeed > 1.0F) {
+                limbSpeed = 1.0F;
             }
         }
 
-        event.getModel().animateModel(event.getEntity(), p, o, event.getG());
-        event.getModel().setAngles(event.getEntity(), p, o, n, k, m);
-        MinecraftClient minecraftClient = MinecraftClient.getInstance();
-        boolean bl = !event.getEntity().isInvisible();
-        boolean bl2 = !bl && !event.getEntity().isInvisibleTo(minecraftClient.player);
-        boolean bl3 = minecraftClient.hasOutline(event.getEntity());
-       // RenderLayer renderLayer = LivingEntityRenderer.getRenderLayer(event.getLayer(), bl, bl2, bl3);
-       // if (renderLayer != null) {
-       //     VertexConsumer vertexConsumer = vertexConsumerProvider.getBuffer(renderLayer);
-       //     int q = LivingEntityRenderer.getOverlay(event.getEntity(), this.getAnimationCounter(livingEntity, g));
-       //     event.getModel().render(matrixStack, vertexConsumer, i, q, bl2 ? 654311423 : -1);
-       // }
+        event.getModel().animateModel(entity, limbDistance, limbSpeed, event.getG());
+        event.getModel().setAngles(entity, limbDistance, limbSpeed, animationProgress, headYawDiff, pitch);
 
-        // this is where we put our tweaks in
-        event.getModel().render(event.getMatrixStack(), vertexConsumer, event.getI(), (int) p, 1);
+        /**
+         * Render directly to our buffer to avoid recursion
+         */
+        int overlay = LivingEntityRenderer.getOverlay(entity, 0);
+        event.getModel().render(event.getMatrixStack(), vertexConsumer, event.getI(), overlay);
 
-        BuiltBuffer builtBuffer = vertexConsumer.end();
-        BufferRenderer.drawWithGlobalProgram(builtBuffer);
+        BuiltBuffer builtBuffer = vertexConsumer.endNullable();
+        if (builtBuffer != null) {
+            BufferRenderer.drawWithGlobalProgram(builtBuffer);
+        }
 
-        // cleanup
+        /**
+         * Render feature layers (armor, held items) after our chams effect.
+         * These use the standard rendering pipeline since we've already
+         * intercepted the main entity rendering.
+         */
+        /*
+        if (!entity.isSpectator()) {
+            for(Object feature : event.getFeatures()) {
+                ((FeatureRenderer) feature).render(event.getMatrixStack(), event.getVertexConsumerProvider(), event.getI(),
+                        entity, limbDistance, animationProgress, event.getG(), entity.getScale(),
+                        headYawDiff, pitch);
+            }
+        }
+         */
+
+
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
-
-        // back to normal
-        if (!event.getEntity().isSpectator()) {
-            for(Object feature : event.getFeatures()) {
-                ((FeatureRenderer) feature).render(event.getMatrixStack(), event.getVertexConsumerProvider(), event.getI(),
-                        event.getEntity(), o, n, event.getG(), l, k, m);
-            }
-        }
-
-
+        //RenderSystem.enableDepthTest();
         event.getMatrixStack().pop();
+
         event.cancel();
     }
 
     /**
-     * Using source from
-     * @link net.minecraft.client.render.item.HeldItemRenderer#renderArmHoldingItem(MatrixStack, VertexConsumerProvider, int, float, float, Arm)
+     * Handles rendering of player arms in first-person view with the chams effect.
+     * <p>
+     * This method applies the same visual effect to the player's arms as seen in first-person
+     * view. It replicates the arm positioning and animation logic from Minecraft's
+     * HeldItemRenderer to ensure arms appear correctly while still applying our custom
+     * visual effect.
+     * <p>
+     * This method needs to be implemented to handle:
+     * - Proper arm model rendering (left/right arm)
+     * - Animation for arm movement (swing, equip)
+     * - Proper transformation and positioning
      *
-     * @param event
+     * @see net.minecraft.client.render.item.HeldItemRenderer#renderArmHoldingItem(MatrixStack, VertexConsumerProvider, int, float, float, Arm)
+     * @param event The arm rendering event containing rendering context
      */
     @Subscribe
     public void onRenderArm(RenderArmEvent event) {
+        if(isNullCheck()) return;
+
         if(arm.getValue()) {
 
-            // blend for transparency
             RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            // Set shader that only uses vertex positions — no texture or color
+            if (alternativeBlend.getValue()) {
+                RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+            } else {
+                RenderSystem.defaultBlendFunc();
+            }
+
+            BufferBuilder vertexConsumer;
             RenderSystem.setShader(GameRenderer::getPositionProgram);
             RenderSystem.lineWidth(2.0f);
 
-            // Begin drawing quads (4-vertex shapes), and specify the format (just positions in 3D space)
-            Tessellator tessellator = Tessellator.getInstance();
-            BufferBuilder vertexConsumer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+            vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
 
-            // Actually start the rendering here
             event.getMatrices().push();
 
             Color color = this.color.getValue();
             RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f,
                     MathHelper.clamp((color.getAlpha() + 40.0f) / 255.0f, 0.0f, 1.0f));
 
-
-            // Minecraft Code rework
-            /**
-             * @link net.minecraft.client.render.item.HeldItemRenderer#renderArmHoldingItem(MatrixStack, VertexConsumerProvider, int, float, float, Arm)
-             */
             boolean bl = event.getArm() != Arm.LEFT;
             float f = bl ? 1.0F : -1.0F;
             float g = MathHelper.sqrt(event.getSwingProgress());
             float h = -0.3F * MathHelper.sin(g * 3.1415927F);
             float i = 0.4F * MathHelper.sin(g * 6.2831855F);
             float j = -0.4F * MathHelper.sin(event.getSwingProgress() * 3.1415927F);
-
             event.getMatrices().translate(f * (h + 0.64000005F), i + -0.6F + event.getEquipProgress() * -0.6F, j + -0.71999997F);
             event.getMatrices().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 45.0F));
-
             float k = MathHelper.sin(event.getSwingProgress() * event.getSwingProgress() * 3.1415927F);
             float l = MathHelper.sin(g * 3.1415927F);
-
             event.getMatrices().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * l * 70.0F));
             event.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * k * -20.0F));
+            AbstractClientPlayerEntity abstractClientPlayerEntity = mc.player;
             event.getMatrices().translate(f * -1.0F, 3.6F, 3.5F);
             event.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 120.0F));
             event.getMatrices().multiply(RotationAxis.POSITIVE_X.rotationDegrees(200.0F));
@@ -281,7 +327,7 @@ public class Chams extends Module {
             /**
              * @see PlayerEntityRenderer#renderArm(MatrixStack, VertexConsumerProvider, int, AbstractClientPlayerEntity, ModelPart, ModelPart)
              */
-            ((IMixinPlayerEntityRenderer) event.getPlayerEntityRenderer()).setModelPose(mc.player);
+            this.setModelPose(mc.player, event);
 
             event.getPlayerEntityRenderer().getModel().handSwingProgress = 0.0f;
             event.getPlayerEntityRenderer().getModel().sneaking = false;
@@ -307,15 +353,101 @@ public class Chams extends Module {
                 event.getPlayerEntityRenderer().getModel().leftSleeve.render(event.getMatrices(), vertexConsumer, event.getLight(), OverlayTexture.DEFAULT_UV);
             }
 
-            // close
-            BuiltBuffer builtBuffer = vertexConsumer.end();
-            BufferRenderer.drawWithGlobalProgram(builtBuffer);
+            BuiltBuffer builtBuffer = vertexConsumer.endNullable();
+            if (builtBuffer != null) {
+                BufferRenderer.drawWithGlobalProgram(builtBuffer);
+            }
 
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             RenderSystem.disableBlend();
-            event.getMatrices().pop();
 
+            event.getMatrices().pop();
             event.cancel();
+        }
+    }
+
+    /**
+     * @see PlayerEntityRenderer#setModelPose(AbstractClientPlayerEntity)
+     * @param player
+     * @param event
+     */
+    private void setModelPose(AbstractClientPlayerEntity player, RenderArmEvent event) {
+        PlayerEntityModel<AbstractClientPlayerEntity> playerEntityModel = event.getPlayerEntityRenderer().getModel();
+        if (player.isSpectator()) {
+            playerEntityModel.setVisible(false);
+            playerEntityModel.head.visible = true;
+            playerEntityModel.hat.visible = true;
+        } else {
+            playerEntityModel.setVisible(true);
+            playerEntityModel.hat.visible = player.isPartVisible(PlayerModelPart.HAT);
+            playerEntityModel.jacket.visible = player.isPartVisible(PlayerModelPart.JACKET);
+            playerEntityModel.leftPants.visible = player.isPartVisible(PlayerModelPart.LEFT_PANTS_LEG);
+            playerEntityModel.rightPants.visible = player.isPartVisible(PlayerModelPart.RIGHT_PANTS_LEG);
+            playerEntityModel.leftSleeve.visible = player.isPartVisible(PlayerModelPart.LEFT_SLEEVE);
+            playerEntityModel.rightSleeve.visible = player.isPartVisible(PlayerModelPart.RIGHT_SLEEVE);
+            playerEntityModel.sneaking = player.isInSneakingPose();
+            BipedEntityModel.ArmPose armPose = getArmPose(player, Hand.MAIN_HAND);
+            BipedEntityModel.ArmPose armPose2 = getArmPose(player, Hand.OFF_HAND);
+            if (armPose.isTwoHanded()) {
+                armPose2 = player.getOffHandStack().isEmpty() ? BipedEntityModel.ArmPose.EMPTY : BipedEntityModel.ArmPose.ITEM;
+            }
+
+            if (player.getMainArm() == Arm.RIGHT) {
+                playerEntityModel.rightArmPose = armPose;
+                playerEntityModel.leftArmPose = armPose2;
+            } else {
+                playerEntityModel.rightArmPose = armPose2;
+                playerEntityModel.leftArmPose = armPose;
+            }
+        }
+
+    }
+
+    /**
+     * @see PlayerEntityRenderer#getArmPose(AbstractClientPlayerEntity, Hand) 
+     * @param player
+     * @param hand
+     * @return
+     */
+    private BipedEntityModel.ArmPose getArmPose(AbstractClientPlayerEntity player, Hand hand) {
+        ItemStack itemStack = player.getStackInHand(hand);
+        if (itemStack.isEmpty()) {
+            return BipedEntityModel.ArmPose.EMPTY;
+        } else {
+            if (player.getActiveHand() == hand && player.getItemUseTimeLeft() > 0) {
+                UseAction useAction = itemStack.getUseAction();
+                if (useAction == UseAction.BLOCK) {
+                    return BipedEntityModel.ArmPose.BLOCK;
+                }
+
+                if (useAction == UseAction.BOW) {
+                    return BipedEntityModel.ArmPose.BOW_AND_ARROW;
+                }
+
+                if (useAction == UseAction.SPEAR) {
+                    return BipedEntityModel.ArmPose.THROW_SPEAR;
+                }
+
+                if (useAction == UseAction.CROSSBOW && hand == player.getActiveHand()) {
+                    return BipedEntityModel.ArmPose.CROSSBOW_CHARGE;
+                }
+
+                if (useAction == UseAction.SPYGLASS) {
+                    return BipedEntityModel.ArmPose.SPYGLASS;
+                }
+
+                if (useAction == UseAction.TOOT_HORN) {
+                    return BipedEntityModel.ArmPose.TOOT_HORN;
+                }
+
+                if (useAction == UseAction.BRUSH) {
+                    return BipedEntityModel.ArmPose.BRUSH;
+                }
+            } else if (!player.handSwinging && itemStack.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(itemStack)) {
+                return BipedEntityModel.ArmPose.CROSSBOW_HOLD;
+            }
+
+            return BipedEntityModel.ArmPose.ITEM;
         }
     }
 

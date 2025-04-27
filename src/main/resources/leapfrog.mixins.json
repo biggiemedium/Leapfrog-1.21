@@ -41,7 +41,6 @@
 		"Accessor.IMixinClientWorld",
 		"Accessor.IMixinRenderTickCounterDynamic",
 		"Accessor.IMixinWorldRenderer",
-		"Accessor.IMixinPlayerEntityRenderer",
 		"Accessor.Packet.IMixinEntityVelocityUpdateS2CPacket",
 		"Accessor.Packet.IMixinExplosionS2CPacket",
 		"Accessor.Packet.IMixinPlayerMoveC2SPacket",
