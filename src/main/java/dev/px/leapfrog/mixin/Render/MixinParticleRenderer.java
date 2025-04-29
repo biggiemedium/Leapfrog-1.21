@@ -1,11 +1,9 @@
 package dev.px.leapfrog.mixin.Render;
 
 import dev.px.leapfrog.Event.Render.RenderExplosionEvent;
-import dev.px.leapfrog.Event.Render.RenderFireworkEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderFireworkEvent;
 import dev.px.leapfrog.Leapfrog;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleRenderEvents;
 import net.minecraft.client.particle.*;
-import net.minecraft.particle.ParticleEffect;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

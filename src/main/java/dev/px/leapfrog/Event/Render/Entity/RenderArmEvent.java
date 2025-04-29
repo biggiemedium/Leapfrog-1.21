@@ -1,13 +1,10 @@
-package dev.px.leapfrog.Event.Render;
+package dev.px.leapfrog.Event.Render.Entity;
 
 import dev.px.leapfrog.Event.Event;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
-
-import java.awt.*;
 
 /**
  * Event fired when rendering player arms

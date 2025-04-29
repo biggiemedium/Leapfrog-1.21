@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Event.Player.Reach.PlayerBlockReachEvent;
 import dev.px.leapfrog.Event.Player.Reach.PlayerReachEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
+import dev.px.leapfrog.Event.Render.RenderBlockOutlineEvent;
 import dev.px.leapfrog.Event.Render.RenderHurtCamEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
@@ -19,8 +20,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public class MixinGameRenderer {
@@ -99,5 +102,18 @@ public class MixinGameRenderer {
         Leapfrog.EVENT_BUS.post(event);
 
         return event.isCancelled() ? event.getReach() : originalReach;
+    }
+
+    /**
+     * Modifies the shouldRenderBlockOutline method to allow cancellation via event
+     */
+    @Inject(method = "shouldRenderBlockOutline", at = @At("HEAD"), cancellable = true)
+    public void onBlockOutlineRender(CallbackInfoReturnable<Boolean> cir) {
+        RenderBlockOutlineEvent event = new RenderBlockOutlineEvent();
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            cir.setReturnValue(false);
+            cir.cancel();
+        }
     }
 }

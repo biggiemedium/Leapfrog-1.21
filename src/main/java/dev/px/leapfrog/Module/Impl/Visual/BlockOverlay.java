@@ -3,6 +3,7 @@ package dev.px.leapfrog.Module.Impl.Visual;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
+import dev.px.leapfrog.Event.Render.RenderBlockOutlineEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
@@ -260,5 +261,10 @@ public class BlockOverlay extends Module {
         previousBlock = null;
         interpBox = null;
         currentSide = null;
+    }
+
+    @Subscribe
+    public void onBlockOutline(RenderBlockOutlineEvent event) {
+        event.cancel();
     }
 }

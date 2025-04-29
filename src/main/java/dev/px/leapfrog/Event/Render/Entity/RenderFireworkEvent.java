@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Event.Render;
+package dev.px.leapfrog.Event.Render.Entity;
 
 import dev.px.leapfrog.Event.Cancel.Cancellable;
 

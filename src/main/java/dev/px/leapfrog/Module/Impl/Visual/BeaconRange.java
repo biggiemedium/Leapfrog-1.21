@@ -7,6 +7,7 @@ import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
 import dev.px.leapfrog.mixin.Accessor.Entity.IMixinBeaconBlockEntity;
 import net.minecraft.block.entity.BeaconBlockEntity;
@@ -26,6 +27,7 @@ import java.awt.*;
  * Beacons have different ranges based on their pyramid level (1-4).
  * This module visualizes those ranges as boxes centered on the beacon block.
  */
+@Beta
 @Module.ModuleInterface(name = "Beacon Range", type = Type.Visual, description = "Makes a box outline around where beacon effects are")
 public class BeaconRange extends Module {
 

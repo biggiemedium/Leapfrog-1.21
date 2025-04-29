@@ -12,6 +12,7 @@ import dev.px.leapfrog.Util.Release.Release;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.function.Supplier;
 
 /**
  * @author PX
@@ -80,6 +81,12 @@ public class ElementManager extends ArrayList<Element> implements Global {
 
     }
 
+    /**
+     * Gets an element by its class.
+     * @param <T> The type of element
+     * @param clazz The class of the element
+     * @return The element instance, or null if not found
+     */
     public <T extends Element> Element getElement(Class<T> clazz) {
         return this.stream()
                 .filter(element -> element.getClass() == clazz)
@@ -87,6 +94,25 @@ public class ElementManager extends ArrayList<Element> implements Global {
                 .orElse(null);
     }
 
+    /**
+     * Gets an element by its class from a supplier.
+     * @param <T> The type of element
+     * @param clazz The supplier of the element class
+     * @return The element instance, or null if not found
+     */
+    public <T extends Element> Element getElement(Supplier<Class<T>> clazz) {
+        return this.stream()
+                .filter(element -> element.getClass() == clazz.get())
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Gets an element by its class and casts it to the specific type.
+     * @param <T> The type of element
+     * @param clazz The class of the element
+     * @return The element instance cast to the proper type, or null if not found
+     */
     public <T extends Element> T getElementByClass(Class<T> clazz) {
         for (Element element : this) {
             if (!clazz.isInstance(element)) continue;
@@ -95,6 +121,25 @@ public class ElementManager extends ArrayList<Element> implements Global {
         return null;
     }
 
+    /**
+     * Gets an element by its class from a supplier and casts it to the specific type.
+     * @param <T> The type of element
+     * @param clazz The supplier of the element class
+     * @return The element instance cast to the proper type, or null if not found
+     */
+    public <T extends Element> T getElementByClass(Supplier<Class<T>> clazz) {
+        for (Element element : this) {
+            if (!clazz.get().isInstance(element)) continue;
+            return (T) element;
+        }
+        return null;
+    }
+
+    /**
+     * Checks if an element is toggled by its class.
+     * @param clazz The class of the element
+     * @return True if the element is toggled, false otherwise
+     */
     public boolean isElementToggled(Class<? extends Element> clazz) {
         Element element = this.stream()
                 .filter(e -> e.getClass() == clazz)
@@ -103,6 +148,23 @@ public class ElementManager extends ArrayList<Element> implements Global {
         return element != null && element.isToggled();
     }
 
+    /**
+     * Checks if an element is toggled by its class from a supplier.
+     * @param clazz The supplier of the element class
+     * @return True if the element is toggled, false otherwise
+     */
+    public boolean isElementToggled(Supplier<Class<? extends Element>> clazz) {
+        Element element = this.stream()
+                .filter(e -> e.getClass() == clazz.get())
+                .findFirst()
+                .orElse(null);
+        return element != null && element.isToggled();
+    }
+
+    /**
+     * Gets all elements.
+     * @return A collection containing all elements
+     */
     public Collection<Element> getAllElements() {
         return this;
     }

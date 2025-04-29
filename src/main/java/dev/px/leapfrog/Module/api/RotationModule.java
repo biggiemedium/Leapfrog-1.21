@@ -2,7 +2,7 @@ package dev.px.leapfrog.Module.api;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
-import dev.px.leapfrog.Util.Math.Rotation;
+import dev.px.leapfrog.Util.Math.Rotations.Rotation;
 
 public class RotationModule extends Module {
 
@@ -17,7 +17,7 @@ public class RotationModule extends Module {
         this.rotation = rotation;
     }
 
-    protected void setRotation(float yaw, float pitch) {
+    public void setRotation(float yaw, float pitch) {
         Leapfrog.ROTATION.setRotation(new Rotation(getRotationPriority(), yaw, pitch));
     }
 

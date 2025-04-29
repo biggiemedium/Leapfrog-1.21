@@ -38,7 +38,10 @@ public class Leapfrog implements ClientModInitializer {
 	public static ElementManager ELEMENT;
 	public static PositionManager POSITION;
 	public static HoleManager HOLE;
-	public static NanoVGManager NANOVG; /// @see dev.px.leapfrog.mixin.MixinMinecraftClient we call this on preinit
+	/**
+	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient we call this on preinit
+	 */
+	public static NanoVGManager NANOVG;
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
@@ -47,6 +50,8 @@ public class Leapfrog implements ClientModInitializer {
 	public static RotationManager ROTATION;
 	public static TickManager TICK;
 	public static CrystalManager CRYSTAL;
+	public static InteractionManager INTERACTION;
+	public static BlockRendererManager RENDERER;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -86,24 +91,40 @@ public class Leapfrog implements ClientModInitializer {
 		//NANOVG = new NanoVGManager();
 
 		ELEMENT = new ElementManager();
+		LOGGER.info("ElementManager initialized successfully.");
 
 		HOLE = new HoleManager();
+		LOGGER.info("HoleManager initialized successfully.");
 
 		POSITION = new PositionManager();
+		LOGGER.info("PositionManager initialized successfully.");
 
 		NOTIFICATION = new NotificationManager();
+		LOGGER.info("NotificationManager initialized successfully.");
 
 		CONFIG = new ConfigManager();
+		LOGGER.info("ConfigManager initialized successfully.");
 
 		INVENTORY = new InventoryManager();
+		LOGGER.info("InventoryManager initialized successfully.");
 
 		ANTICHEAT = new AntiCheatManager();
+		LOGGER.info("AntiCheatManager initialized successfully.");
 
 		ROTATION = new RotationManager();
+		LOGGER.info("RotationManager initialized successfully.");
 
 		TICK = new TickManager();
+		LOGGER.info("TickManager initialized successfully.");
 
 		CRYSTAL = new CrystalManager();
+		LOGGER.info("CrystalManager initialized successfully.");
+
+		INTERACTION = new InteractionManager();
+		LOGGER.info("InteractionManager initialized successfully.");
+
+		RENDERER = new BlockRendererManager();
+		LOGGER.info("BlockRendererManager initialized successfully.");
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

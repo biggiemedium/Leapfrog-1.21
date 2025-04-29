@@ -3,8 +3,9 @@ package dev.px.leapfrog.Module.Impl.Visual;
 import com.google.common.eventbus.Subscribe;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.px.leapfrog.Event.Render.RenderArmEvent;
-import dev.px.leapfrog.Event.Render.RenderEntityEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderArmEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderCrystalEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderEntityEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
@@ -12,18 +13,17 @@ import dev.px.leapfrog.Setting.Impl.ColorSetting;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.*;
+import net.minecraft.client.render.entity.EndCrystalEntityRenderer;
+import net.minecraft.client.render.entity.EnderDragonEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerModelPart;
@@ -33,9 +33,11 @@ import net.minecraft.item.Items;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import org.joml.Quaternionf;
 
 import java.awt.*;
 
@@ -57,10 +59,12 @@ public class Chams extends Module {
     private final BooleanSetting arm = new BooleanSetting("Arm", this, true);
     private final BooleanSetting self = new BooleanSetting("Self", this, true);
 
+    // Mobs & Players
     private final BooleanSetting players = new BooleanSetting("Players", this, true);
-
     private final BooleanSetting mobs = new BooleanSetting("Mobs", this, false);
     private final BooleanSetting passives = new BooleanSetting("Passives", this, false);
+
+    private final BooleanSetting crystals = new BooleanSetting("Crystals", this, true);
 
     private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 60));
     /**
@@ -74,7 +78,7 @@ public class Chams extends Module {
      * When enabled, renders plain colored shapes without entity textures.
      * @author ThunderHack Recode
      */
-    private BooleanSetting simple = new BooleanSetting("Simple", this, false);
+    private BooleanSetting simple = new BooleanSetting("No Skin Render", this, true);
 
 
     public Chams() {
@@ -365,6 +369,97 @@ public class Chams extends Module {
             event.cancel();
         }
     }
+
+    /**
+     * @see net.minecraft.client.render.entity.EndCrystalEntityRenderer#render(EndCrystalEntity, float, float, MatrixStack, VertexConsumerProvider, int)
+     * @param event
+     */
+    @Subscribe
+    public void onCrystalrender(RenderCrystalEvent event) {
+        if(!crystals.getValue()) {
+            return;
+        }
+
+        /**
+         * @see EndCrystalEntityRenderer#SINE_45_DEGREES
+         */
+        float SINE_45_DEGREES = (float)Math.sin(0.7853981633974483);
+
+        RenderSystem.enableBlend();
+        if (alternativeBlend.getValue()) {
+            RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+        } else {
+            RenderSystem.defaultBlendFunc();
+        }
+        RenderSystem.disableCull();
+        event.getMatrixStack().push();
+
+        BufferBuilder vertexConsumer;
+        RenderSystem.setShader(GameRenderer::getPositionProgram);
+        RenderSystem.lineWidth(2.0f);
+
+        vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+
+
+        float h = EndCrystalEntityRenderer.getYOffset(event.getEndCrystalEntity(), event.getG());
+        float j = ((float)event.getEndCrystalEntity().endCrystalAge + event.getG()) * 3.0F;
+
+        event.getMatrixStack().push();
+        Color color = this.color.getValue();
+        RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f,
+                color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
+
+        event.getMatrixStack().scale(2.0F, 2.0F, 2.0F);
+        event.getMatrixStack().translate(0.0F, -0.5F, 0.0F);
+        int k = OverlayTexture.DEFAULT_UV;
+
+        // idk if we need this but whatevere
+        // if your going to the end its just a nice little detail
+        if (event.getEndCrystalEntity().shouldShowBottom()) {
+            event.getBottom().render(event.getMatrixStack(), vertexConsumer, event.getI(), k);
+        }
+
+        event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(j));
+        event.getMatrixStack().translate(0.0F, 1.5F + h / 2.0F, 0.0F);
+        event.getMatrixStack().multiply((new Quaternionf()).setAngleAxis(1.0471976F, SINE_45_DEGREES, 0.0F, SINE_45_DEGREES));
+        event.getFrame().render(event.getMatrixStack(), vertexConsumer, event.getI(), k);
+        float l = 0.875F;
+        event.getMatrixStack().scale(0.875F, 0.875F, 0.875F);
+        event.getMatrixStack().multiply((new Quaternionf()).setAngleAxis(1.0471976F, SINE_45_DEGREES, 0.0F, SINE_45_DEGREES));
+        event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(j));
+        event.getFrame().render(event.getMatrixStack(), vertexConsumer, event.getI(), k);
+        event.getMatrixStack().scale(0.875F, 0.875F, 0.875F);
+        event.getMatrixStack().multiply((new Quaternionf()).setAngleAxis(1.0471976F, SINE_45_DEGREES, 0.0F, SINE_45_DEGREES));
+        event.getMatrixStack().multiply(RotationAxis.POSITIVE_Y.rotationDegrees(j));
+        event.getCore().render(event.getMatrixStack(), vertexConsumer, event.getI(), k);
+        event.getMatrixStack().pop();
+        event.getMatrixStack().pop();
+        // No beams. sorry whoever is fighting the ender dragon
+        //BlockPos blockPos = event.getEndCrystalEntity().getBeamTarget();
+        //if (blockPos != null) {
+        //    float m = (float)blockPos.getX() + 0.5F;
+        //    float n = (float)blockPos.getY() + 0.5F;
+        //    float o = (float)blockPos.getZ() + 0.5F;
+        //    float p = (float)((double)m - event.getEndCrystalEntity().getX());
+        //    float q = (float)((double)n - event.getEndCrystalEntity().getY());
+        //    float r = (float)((double)o - event.getEndCrystalEntity().getZ());
+        //    event.getMatrixStack().translate(p, q, r);
+        //    EnderDragonEntityRenderer.renderCrystalBeam(-p, -q + h, -r, event.getG(), event.getEndCrystalEntity().endCrystalAge, event.getMatrixStack(), vertexConsumer, event.getI());
+        //}
+
+        // Close
+        BuiltBuffer builtBuffer = vertexConsumer.endNullable();
+        if (builtBuffer != null) {
+            BufferRenderer.drawWithGlobalProgram(builtBuffer);
+        }
+
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+
+        event.cancel();
+    }
+
 
     /**
      * @see PlayerEntityRenderer#setModelPose(AbstractClientPlayerEntity)

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ConfigManager {
+
     private final List<File> configs = new ArrayList<>();
 
     public ConfigManager() {

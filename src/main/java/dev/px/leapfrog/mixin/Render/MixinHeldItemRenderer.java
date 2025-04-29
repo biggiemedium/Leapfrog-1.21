@@ -1,16 +1,14 @@
 package dev.px.leapfrog.mixin.Render;
 
-import dev.px.leapfrog.Event.Render.RenderArmEvent;
-import dev.px.leapfrog.Event.Render.RenderHandEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderArmEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderHandEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Visual.ViewModel;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;

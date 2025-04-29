@@ -24,6 +24,7 @@
 		"Render.MixinLightmapTextureManager",
 		"Render.Entity.MixinPlayerEntityRenderer",
 		"Render.Entity.MixinLivingEntityRenderer",
+		"Render.Entity.MixinEndCrystalEntityRenderer",
 		"Entity.MixinEntity",
 		"Entity.MixinClientPlayerEntity",
 		"Entity.MixinAbstractClientPlayerEntity",

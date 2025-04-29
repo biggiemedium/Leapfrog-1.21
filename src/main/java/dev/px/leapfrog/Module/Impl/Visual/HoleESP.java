@@ -3,6 +3,7 @@ package dev.px.leapfrog.Module.Impl.Visual;
 import com.google.common.eventbus.Subscribe;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
+import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
@@ -10,6 +11,7 @@ import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Hole.Hole;
 import dev.px.leapfrog.Util.Hole.HoleMaterial;
 import dev.px.leapfrog.Util.Hole.HoleType;
+import dev.px.leapfrog.Util.Math.Timer;
 import dev.px.leapfrog.Util.Render.Font.FontRenderer;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
@@ -58,6 +60,48 @@ public class HoleESP extends Module {
     private final NumberSetting textYOffset = new NumberSetting("TextYOffset", this, 0.6f, 0.0f, 1.5f, 2, () -> !showText.getValue());
 
     private final Set<BlockPos> renderedPositions = new HashSet<>();
+    private final Timer updateTimer = new Timer();
+
+    /**
+     * Handle block breaking events to immediately update hole visuals
+     */
+    @Subscribe
+    public void onBlockBreak(WorldBlockBreakEvent event) {
+        if (isNullCheck()) return;
+
+        if (!updateTimer.passed(50)) return;
+        updateTimer.reset();
+
+        Leapfrog.THREAD.task()
+                .onGameThread()
+                .execute(() -> {
+                    if (Leapfrog.HOLE != null && Leapfrog.HOLE.isRunning()) {
+                        Leapfrog.HOLE.rebuildHoles();
+                    }
+                });
+    }
+
+    /**
+     * Called when module is enabled
+     */
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        forceHoleUpdate();
+    }
+
+    /**
+     * Force holes to update
+     */
+    private void forceHoleUpdate() {
+        Leapfrog.THREAD.task()
+                .onGameThread()
+                .execute(() -> {
+                    if (Leapfrog.HOLE != null && Leapfrog.HOLE.isRunning()) {
+                        Leapfrog.HOLE.rebuildHoles();
+                    }
+                });
+    }
 
     @Subscribe
     public void onRender3D(Render3DEvent event) {
@@ -92,7 +136,7 @@ public class HoleESP extends Module {
             if (renderedPositions.contains(holePos)) continue;
             renderedPositions.add(holePos);
 
-            if (hideInHole.getValue() && playerPos.equals(holePos)) continue;
+            if (hideInHole.getValue() && isPlayerInHole(hole, playerPos)) continue;
 
             double distanceSq = holePos.getSquaredDistance(mc.player.getPos());
             if (distanceSq > renderRangeSq) continue;
@@ -120,6 +164,24 @@ public class HoleESP extends Module {
         }
 
         restoreRenderState();
+    }
+
+    /**
+     * Checks if player is in any part of the hole
+     */
+    private boolean isPlayerInHole(Hole hole, BlockPos playerPos) {
+        BlockPos holePos = hole.getPosition();
+
+        if (playerPos.equals(holePos)) return true;
+
+        if (hole.getType() == HoleType.DOUBLE) {
+            BlockPos secondPos = findSecondHolePos(holePos);
+            if (secondPos != null && playerPos.equals(secondPos)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean shouldRenderMaterial(HoleMaterial material) {
@@ -207,9 +269,6 @@ public class HoleESP extends Module {
 
     /**
      * Calculates the bounding box for a hole
-     * @param hole The hole object
-     * @param height The desired rendering height
-     * @return Box encompassing the entire hole (both positions for double holes)
      */
     private Box calculateHoleBox(Hole hole, float height) {
         BlockPos pos = hole.getPosition();
@@ -226,7 +285,7 @@ public class HoleESP extends Module {
         } else {
             BlockPos second = findSecondHolePos(pos);
             if (second != null) {
-                renderedPositions.add(second); // Mark second position as rendered
+                renderedPositions.add(second);
 
                 return new Box(
                         Math.min(pos.getX(), second.getX()),
@@ -269,23 +328,21 @@ public class HoleESP extends Module {
 
     /**
      * Finds the second position of a double hole
-     * @param pos First hole position
-     * @return Second hole position or null if not found
      */
     private BlockPos findSecondHolePos(BlockPos pos) {
         if (mc.world == null) return null;
 
+        Hole firstHole = Leapfrog.HOLE.get(pos);
+        if (firstHole == null || firstHole.getType() != HoleType.DOUBLE) {
+            return null;
+        }
+
         for (Direction dir : Direction.Type.HORIZONTAL) {
             BlockPos adjacent = pos.offset(dir);
 
-            if (!mc.world.getBlockState(adjacent).isAir() ||
-                    !mc.world.getBlockState(adjacent.up()).isAir()) {
-                continue;
-            }
-
             if (Leapfrog.HOLE.containsKey(adjacent)) {
                 Hole adjacentHole = Leapfrog.HOLE.get(adjacent);
-                if (adjacentHole != null && adjacentHole.getType() == HoleType.DOUBLE) {
+                if (adjacentHole == firstHole) {
                     return adjacent;
                 }
             }

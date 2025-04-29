@@ -2,6 +2,8 @@ package dev.px.leapfrog.Manager.Client;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.*;
@@ -19,6 +21,10 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
 
+/**
+ * Manager responsible for registering and accessing modules
+ * Provides efficient lookup methods for modules by name, type, or class
+ */
 public class ModuleManager extends ArrayList<Module> {
 
     public ModuleManager() {
@@ -44,6 +50,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new GuiMove());
         register(new Jesus());
         register(new NoSlow());
+        register(new Scaffold());
         register(new Sprint());
 
         // Utility
@@ -65,6 +72,10 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ViewModel());
     }
 
+    /**
+     * Registers a module to the manager
+     * @param module The module to register
+     */
     public void register(Module module) {
         if (module == null) {
             throw new IllegalArgumentException("Module cannot be null.");
@@ -85,15 +96,25 @@ public class ModuleManager extends ArrayList<Module> {
         Leapfrog.LOGGER.info("Registered module: " + module.getName());
     }
 
-    public Module getModuleByName(String name) {
-        for (Module m : this) {
-            if (m.getName().equals(name)) {
-                return m;
-            }
-        }
-        return null;
+
+    /**
+     * use by LeapFrog.MODULE.getModuleByName(() -> "Name")
+     *
+     * @param name
+     * @return Module or else null
+     */
+    public Module getModuleByName(Supplier<String> name) {
+        return this.stream()
+                .filter(module -> module.getName().equalsIgnoreCase(name.get()))
+                .findFirst()
+                .orElse(null);
     }
 
+    /**
+     * Gets all modules of a specific type.
+     * @param type The type of modules to filter by
+     * @return A list of modules matching the specified type
+     */
     public ArrayList<Module> getModuleByType(Type type) {
         ArrayList<Module> module = new ArrayList<>();
         this.forEach(m -> {
@@ -104,6 +125,23 @@ public class ModuleManager extends ArrayList<Module> {
         return module;
     }
 
+    /**
+     * Gets all modules of a specific type from a supplier.
+     * @param type The supplier of the module type to filter by
+     * @return A list of modules matching the specified type
+     */
+    public ArrayList<Module> getModuleByType(Supplier<Type> type) {
+        return this.stream()
+                .filter(module -> module.getType() == type.get())
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * Gets a module by its class
+     * @param <T> The type of module
+     * @param clazz The class of the module
+     * @return The module instance cast to the proper type, or null if not found
+     */
     public <T extends Module> Module getModule(Class<T> clazz) {
         return this.stream()
                 .filter(module -> module.getClass() == clazz)
@@ -111,20 +149,55 @@ public class ModuleManager extends ArrayList<Module> {
                 .orElse(null);
     }
 
-    public <T extends Module> T getModuleByClass(Class<T> clazz) {
-        for (Module module : this) {
-            if (!clazz.isInstance(module)) continue;
-            return (T) module;
-        }
-        return null;
+    /**
+     * Gets a module by its class from a supplier.
+     * @param <T> The type of module
+     * @param clazz The supplier of the module class
+     * @return The module instance cast to the proper type, or null if not found
+     */
+    public <T extends Module> Module getModule(Supplier<Class<T>> clazz) {
+        return this.stream()
+                .filter(module -> module.getClass() == clazz.get())
+                .findFirst()
+                .orElse(null);
     }
 
+    /**
+     * Checks if a module is toggled by its class
+     * @param clazz The class of the module
+     * @return True if the module is toggled, false otherwise
+     */
     public boolean isModuleToggled(Class module) {
         Module mod = this.stream().filter(m -> m.getClass() == module).findFirst().orElse(null);
         return mod != null && mod.isToggled();
     }
 
+    /**
+     * Checks if a module is toggled by its class from a supplier.
+     * @param module The supplier of the module class
+     * @return True if the module is toggled, false otherwise
+     */
+    public boolean isModuleToggled(Supplier<Class> module) {
+        Module mod = this.stream()
+                .filter(m -> m.getClass() == module.get())
+                .findFirst()
+                .orElse(null);
+        return mod != null && mod.isToggled();
+    }
+
+    /**
+     * Gets all registered modules
+     * @return Collection of all modules
+     */
     public Collection<Module> getAllModules() {
         return this;
+    }
+
+    /**
+     * Gets the number of registered modules
+     * @return The module count
+     */
+    public int size() {
+        return this.size();
     }
 }

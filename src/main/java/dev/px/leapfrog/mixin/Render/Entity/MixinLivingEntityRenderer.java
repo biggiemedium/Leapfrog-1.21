@@ -1,7 +1,7 @@
 package dev.px.leapfrog.mixin.Render.Entity;
 
-import dev.px.leapfrog.Event.Render.RenderEntityEvent;
-import dev.px.leapfrog.Event.Render.RenderEntityInvisibleEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderEntityEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderEntityInvisibleEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;

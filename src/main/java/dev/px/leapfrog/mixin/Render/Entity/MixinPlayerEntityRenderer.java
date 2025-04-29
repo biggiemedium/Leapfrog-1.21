@@ -1,16 +1,11 @@
 package dev.px.leapfrog.mixin.Render.Entity;
 
-import dev.px.leapfrog.Event.Render.RenderArmEvent;
-import dev.px.leapfrog.Event.Render.RenderPlayerEvent;
+import dev.px.leapfrog.Event.Render.Entity.RenderPlayerEvent;
 import dev.px.leapfrog.Leapfrog;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Arm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;

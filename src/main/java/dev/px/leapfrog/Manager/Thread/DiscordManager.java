@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Manager.Thread;
 
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.CustomMainMenu;
 import dev.px.leapfrog.Util.Discord.DiscordEventHandlers;
 import dev.px.leapfrog.Util.Discord.DiscordRPC;
@@ -9,81 +10,112 @@ import dev.px.leapfrog.Util.Global;
 import net.minecraft.client.gui.screen.TitleScreen;
 
 import java.util.Random;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 public class DiscordManager implements Global {
 
-    private DiscordEventHandlers handlers = new DiscordEventHandlers();
-    private DiscordRichPresence presence = new DiscordRichPresence();
-    private DiscordUser user;
-    private DiscordRPC rpc;
-    public Thread thread;
+    private final DiscordEventHandlers handlers = new DiscordEventHandlers();
+    private final DiscordRichPresence presence = new DiscordRichPresence();
+    private final DiscordUser user;
+    private final DiscordRPC rpc;
 
-    private String applicationId = "830252222372773908";
-    private String steamId = "";
+    private ScheduledFuture<?> updateTask;
+
+    private final String applicationId = "830252222372773908";
+    private final String steamId = "";
 
     private long lastStateUpdate = 0;
     private final long stateUpdateInterval = 5_000;
 
-
+    /**
+     * Creates and initializes the Discord RPC manager
+     */
     public DiscordManager() {
         this.rpc = DiscordRPC.INSTANCE;
         this.user = new DiscordUser();
         start();
     }
 
+    /**
+     * Starts the Discord RPC integration and schedules periodic updates
+     */
     public void start() {
         System.out.println("Starting RPC");
+
         handlers.ready = (user) -> System.out.println("Ready to start RPC!");
         rpc.Discord_Initialize(applicationId, handlers, true, steamId);
 
-        rpc.Discord_UpdatePresence(presence);
         presence.largeImageKey = "leapfrog512";
-        this.thread = new Thread(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
-                rpc.Discord_RunCallbacks();
-                presence.details = setDetails();
+        presence.details = setDetails();
+        presence.state = setState();
+        rpc.Discord_UpdatePresence(presence);
 
-                long currentTime = System.currentTimeMillis();
-                if (currentTime - lastStateUpdate >= stateUpdateInterval) {
-                    presence.state = setState();
-                    lastStateUpdate = currentTime;
-                }
-
-                rpc.Discord_UpdatePresence(presence);
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException ignored) {
-                }
-            }
-        }, "LeapFrog-RPC-Handler");
-        thread.start();
+        // Schedule periodic RPC updates using ThreadManager
+        updateTask = Leapfrog.THREAD.scheduleAtFixedRate(
+                this::updatePresence,
+                0,
+                2,
+                TimeUnit.SECONDS
+        );
     }
 
+    /**
+     * Updates the Discord Rich Presence information
+     */
+    private void updatePresence() {
+        try {
+            rpc.Discord_RunCallbacks();
+            presence.details = setDetails();
+
+            long currentTime = System.currentTimeMillis();
+            if (currentTime - lastStateUpdate >= stateUpdateInterval) {
+                presence.state = setState();
+                lastStateUpdate = currentTime;
+            }
+
+            rpc.Discord_UpdatePresence(presence);
+        } catch (Exception e) {
+            Leapfrog.LOGGER.error("Error updating Discord presence", e);
+        }
+    }
+
+    /**
+     * Shuts down the Discord RPC integration
+     */
     public void shutDown() {
         System.out.println("Shutting Down RPC");
-        if(!this.thread.isInterrupted() || thread.isAlive()) {
-            this.thread.interrupt();
-            this.rpc.Discord_Shutdown();
-            this.rpc.Discord_ClearPresence();
-            return;
+
+        // Cancel the scheduled update task
+        if (updateTask != null && !updateTask.isDone() && !updateTask.isCancelled()) {
+            updateTask.cancel(false);
         }
+
+        // Execute shutdown on a separate thread to avoid blocking
+        Leapfrog.THREAD.task().execute(() -> {
+            rpc.Discord_ClearPresence();
+            rpc.Discord_Shutdown();
+        });
     }
 
+    /**
+     * Determines the state message to display in Discord
+     * @return The current state message
+     */
     private String setState() {
-        String s = "";
-
-        if(mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof CustomMainMenu) {
-            s = "Idle...";
+        if (mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof CustomMainMenu) {
+            return "Idle...";
         } else {
-            //s = "LeapFrog on top!";
             Random r = new Random();
             int index = r.nextInt(states().length);
-            s = states()[index];
+            return states()[index];
         }
-
-        return s;
     }
 
+    /**
+     * Array of possible status messages to display
+     * @return Array of status messages
+     */
     private String[] states() {
         return new String[] {
                 "LeapFrog on top!",
@@ -100,21 +132,23 @@ public class DiscordManager implements Global {
         };
     }
 
+    /**
+     * Determines the details message to display in Discord
+     * @return The current details message
+     */
     private String setDetails() {
-        String detail = presence.details;
-
-        if(mc.player == null)
+        if (mc.player == null)
             return "Main Menu";
 
-        if(mc.isInSingleplayer()) {
+        if (mc.isInSingleplayer()) {
             return mc.player.getName() + " | " + "Singleplayer";
         }
 
-        if(mc.player != null && !mc.isInSingleplayer() && mc.getServer() != null && mc.getServer().getServerIp() != null) {
+        if (mc.player != null && !mc.isInSingleplayer() && mc.getServer() != null
+                && mc.getServer().getServerIp() != null) {
             return mc.player.getName() + " | " + "Multiplayer";
         }
 
-        return detail;
+        return presence.details;
     }
-
 }

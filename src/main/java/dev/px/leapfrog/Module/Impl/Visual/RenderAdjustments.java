@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Game.GammaEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Render.*;
+import dev.px.leapfrog.Event.Render.Entity.RenderFireworkEvent;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
