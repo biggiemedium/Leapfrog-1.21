@@ -78,3 +78,12 @@ Example module structure:
 public class ExampleModule extends Module {
     // Module implementation
 }
+
+![2025-04-30_17 10 16](https://github.com/user-attachments/assets/f138c2bb-c7a8-4e1a-ac3f-5ff5d1e3775c)
+
+![2025-04-30_17 10 41](https://github.com/user-attachments/assets/ec5fcfdd-372a-4c39-92bf-5f0d9f408858)
+
+![2025-04-30_17 10 58](https://github.com/user-attachments/assets/e07c3037-3dc6-4b1f-8a75-e3678e028647)
+
+![2025-04-30_17 11 08](https://github.com/user-attachments/assets/390074e1-18d8-4941-b880-494859531866)
+
