@@ -78,7 +78,7 @@ Example module structure:
 public class ExampleModule extends Module {
     // Module implementation
 }
-
+```
 ![2025-04-30_17 10 16](https://github.com/user-attachments/assets/f138c2bb-c7a8-4e1a-ac3f-5ff5d1e3775c)
 
 ![2025-04-30_17 10 41](https://github.com/user-attachments/assets/ec5fcfdd-372a-4c39-92bf-5f0d9f408858)
