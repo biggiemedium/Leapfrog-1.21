@@ -1,6 +1,6 @@
 package dev.px.leapfrog.UI.Notification;
 
-import dev.px.leapfrog.Util.Math.Timer;
+import dev.px.leapfrog.Util.Math.timer.Timer;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
 public class Notification {

@@ -16,7 +16,7 @@ public class NanoVGManager implements Global {
 
 
     public NanoVGManager() {
-      //  this.initializeNanoVG();
+        this.initializeNanoVG();
     }
 
     /**

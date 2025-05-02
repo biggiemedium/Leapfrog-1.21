@@ -85,4 +85,5 @@ public class MixinHeldItemRenderer {
             matrices.scale(event.getScaleX(), event.getScaleY(), event.getScaleZ());
         }
     }
+
 }

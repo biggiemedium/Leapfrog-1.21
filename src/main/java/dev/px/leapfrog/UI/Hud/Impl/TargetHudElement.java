@@ -110,7 +110,7 @@ public class TargetHudElement extends Element {
 
     private void updateTarget() {
         lastTarget = currentTarget;
-        currentTarget = Leapfrog.TARGET.getCurrentTarget(TargetManager.SortingMethod.DISTANCE);
+        currentTarget = Leapfrog.TARGET.getTargetHUD();
 
         if (currentTarget != lastTarget) {
             if (currentTarget == null) {

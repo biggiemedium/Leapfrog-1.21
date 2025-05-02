@@ -11,10 +11,22 @@ import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
+import net.minecraft.client.RunArgs;
+import net.minecraft.client.render.RenderTickCounter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-
+/**
+ * TODO:
+ * Rework Gui -> Add Client settings
+ * Rework Gui -> Change button colors
+ * Rework Gui -> Add grey to foreground of hud elements
+ * Target Manager -> Cleaner solution
+ * Rendering -> Move to NanoVG
+ * Rendering -> Fix Block renderer
+ * Rework Gui-> Add Dropdown gui
+ */
 public class Leapfrog implements ClientModInitializer {
 
 	public static final String MOD_ID = "leapfrog";
@@ -39,9 +51,11 @@ public class Leapfrog implements ClientModInitializer {
 	public static PositionManager POSITION;
 	public static HoleManager HOLE;
 	/**
-	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient we call this on preinit
+	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient  we call this on preinit
+	 * @see dev.px.leapfrog.mixin.Render.MixinGameRenderer
 	 */
 	public static NanoVGManager NANOVG;
+
 	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
@@ -88,7 +102,7 @@ public class Leapfrog implements ClientModInitializer {
 		COMMAND = new CommandManager();
 		LOGGER.info("CommandManager initialized successfully.");
 
-		//NANOVG = new NanoVGManager();
+		//NANOVG = new NanoVGManager(); We don't need this here
 
 		ELEMENT = new ElementManager();
 		LOGGER.info("ElementManager initialized successfully.");

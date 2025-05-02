@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Util.Math;
+package dev.px.leapfrog.Util.Math.timer;
 
 public class Timer {
 

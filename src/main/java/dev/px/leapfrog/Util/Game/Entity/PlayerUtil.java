@@ -4,6 +4,7 @@ import dev.px.leapfrog.Util.Global;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
+import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -81,4 +82,12 @@ public class PlayerUtil implements Global {
         }
     }
 
+    public static boolean isHotbarKeysPressed() {
+        for (KeyBinding binding : mc.options.hotbarKeys) {
+            if (binding.isPressed()) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

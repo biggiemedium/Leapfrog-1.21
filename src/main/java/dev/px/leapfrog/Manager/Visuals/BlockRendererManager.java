@@ -21,8 +21,9 @@ public class BlockRendererManager implements Global {
     private final Map<BlockPos, Animation> fadeLines = new ConcurrentHashMap<>();
     private final Set<BlockPos> pendingPlacements = Collections.synchronizedSet(new HashSet<>());
 
-    private static final int DEFAULT_BOX_FADE_TIME = 80;
-    private static final int DEFAULT_LINE_FADE_TIME = 140;
+    private final int DEFAULT_BOX_ALPHA = 150; // Was 80
+    private final int DEFAULT_LINE_ALPHA = 255; // Was 145
+    private final int DEFAULT_FADE_TIME = 500; // Was 250
 
     public BlockRendererManager() {
         Leapfrog.EVENT_BUS.register(this);
@@ -33,20 +34,23 @@ public class BlockRendererManager implements Global {
      * @param pos The position to render
      */
     public void addPlacement(BlockPos pos) {
-        addPlacement(pos, DEFAULT_BOX_FADE_TIME, DEFAULT_LINE_FADE_TIME);
+        addPlacement(pos, DEFAULT_FADE_TIME);
     }
 
     /**
-     * Adds a placement to be rendered with custom animation times
+     * Adds a placement to be rendered with custom animation time
      * @param pos The position to render
-     * @param boxFadeTime Time for box animation in ms
-     * @param lineFadeTime Time for outline animation in ms
+     * @param fadeTime Time for animation in ms
      */
-    public void addPlacement(BlockPos pos, int boxFadeTime, int lineFadeTime) {
+    public void addPlacement(BlockPos pos, int fadeTime) {
+        if (fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) || pendingPlacements.contains(pos)) {
+            return;
+        }
+
         pendingPlacements.add(pos);
 
-        Animation boxAnimation = new Animation(boxFadeTime, true, Easing.LINEAR);
-        Animation lineAnimation = new Animation(lineFadeTime, true, Easing.LINEAR);
+        Animation boxAnimation = new Animation(fadeTime, true, Easing.LINEAR);
+        Animation lineAnimation = new Animation(fadeTime, true, Easing.LINEAR);
 
         fadeBoxes.put(pos, boxAnimation);
         fadeLines.put(pos, lineAnimation);
@@ -67,32 +71,55 @@ public class BlockRendererManager implements Global {
 
         // Process box animations
         fadeBoxes.entrySet().removeIf(entry -> {
+            BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
             animation.setState(false);
 
-            int alpha = (int) animation.getAnimationFactor();
-            if (alpha <= 0) return true;
+            double factor = animation.getAnimationFactor() * DEFAULT_BOX_ALPHA;
+            if (factor <= 0) {
+                // Animation finished, check if lines are also done
+                Animation lineAnimation = fadeLines.get(pos);
+                if (lineAnimation == null || lineAnimation.getAnimationFactor() * DEFAULT_LINE_ALPHA <= 0) {
+                    // Both animations are done, remove from pending placements
+                    pendingPlacements.remove(pos);
+                }
+                return true;
+            }
 
-            Color color = ColorUtil.getClientColor(90, alpha);
-            WorldRendererUtil.drawFilledBox(event.getMatrixStack(), new Box(entry.getKey()), color);
+            Color color = ColorUtil.getClientColor(90, (int)factor);
+            WorldRendererUtil.drawFilledBox(event.getMatrixStack(), new Box(pos), color);
             return false;
         });
 
         // Process line animations
         fadeLines.entrySet().removeIf(entry -> {
+            BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
             animation.setState(false);
 
-            int alpha = (int) animation.getAnimationFactor();
-            if (alpha <= 0) return true;
+            double factor = animation.getAnimationFactor() * DEFAULT_LINE_ALPHA;
+            if (factor <= 0) {
+                // Animation finished, check if box is also done
+                Animation boxAnimation = fadeBoxes.get(pos);
+                if (boxAnimation == null || boxAnimation.getAnimationFactor() * DEFAULT_BOX_ALPHA <= 0) {
+                    // Both animations are done, remove from pending placements
+                    pendingPlacements.remove(pos);
+                }
+                return true;
+            }
 
-            Color color = ColorUtil.getClientColor(90, alpha);
-            WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(entry.getKey()), color, 1.5f);
+            Color color = ColorUtil.getClientColor(90, (int)factor);
+            WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(pos), color, 1.5f);
             return false;
         });
-
-        // Clear completed placements
-        pendingPlacements.clear();
     }
 
+    /**
+     * Checks if a block position is currently being rendered
+     * @param pos The position to check
+     * @return True if the position is being rendered, false otherwise
+     */
+    public boolean isRendering(BlockPos pos) {
+        return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) || pendingPlacements.contains(pos);
+    }
 }

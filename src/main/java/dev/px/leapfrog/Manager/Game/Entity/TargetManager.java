@@ -5,8 +5,10 @@ import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Util.ADT.EntityTracker.EntityTracker;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Interfaces.TargetProvider;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -61,7 +63,7 @@ public class TargetManager implements Global {
     @Subscribe
     public void onUpdate(PlayerTickEvent event) {
         if(isNullCheck()) return;
-        if(mc.player.age % 150 == 0) {
+        if(mc.player.age % 20 == 0) {
             this.updateTargets();
         }
 
@@ -116,6 +118,39 @@ public class TargetManager implements Global {
      */
     public void setCurrentTarget(PlayerEntity target) {
         this.currentTarget = target;
+    }
+
+    /**
+     * Gets the current target for display in the TargetHUD
+     * Prioritizes targets from modules implementing TargetProvider
+     * @return The player entity to display in the target HUD
+     */
+    public PlayerEntity getTargetHUD() {
+        // First check if we have a current target
+        if (currentTarget != null && !currentTarget.isDead() && currentTarget.distanceTo(mc.player) <= SEARCH_RANGE) {
+            return currentTarget;
+        }
+
+        // Look for targets from modules implementing TargetProvider
+        List<LivingEntity> moduleTargets = new ArrayList<>();
+
+        for (Module module : Leapfrog.MODULE) {
+            if (module instanceof TargetProvider && module.isToggled()) {
+                LivingEntity moduleTarget = ((TargetProvider) module).getTarget();
+                if (moduleTarget != null && moduleTarget instanceof PlayerEntity) {
+                    moduleTargets.add(moduleTarget);
+                }
+            }
+        }
+
+        // Sort by distance if we have multiple targets
+        if (!moduleTargets.isEmpty()) {
+            moduleTargets.sort(Comparator.comparingDouble(entity -> entity.distanceTo(mc.player)));
+            return (PlayerEntity) moduleTargets.get(0);
+        }
+
+        // Fall back to finding a target
+        return findBestTarget(SortingMethod.DISTANCE);
     }
 
     /**

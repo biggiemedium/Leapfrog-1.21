@@ -81,6 +81,16 @@ public class Animation {
     }
 
     /**
+     * Gets Interpolation between start and our target
+     * @param start
+     * @param target
+     * @return
+     */
+    public double getCurrent(double start, double target) {
+        return start + ((target - start) * getAnimationFactor());
+    }
+
+    /**
      * Gets the current state of the animation
      * @return The state of the animation
      */

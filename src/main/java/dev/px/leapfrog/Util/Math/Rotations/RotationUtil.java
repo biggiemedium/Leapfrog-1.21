@@ -16,11 +16,7 @@ public class RotationUtil {
                 dest.subtract(src).x)) - 90);
         float pitch = (float) Math.toDegrees(-Math.atan2(dest.subtract(src).y,
                 Math.hypot(dest.subtract(src).x, dest.subtract(src).z)));
-        return new float[]
-                {
-                        MathHelper.wrapDegrees(yaw),
-                        MathHelper.wrapDegrees(pitch)
-                };
+        return new float[]{ MathHelper.wrapDegrees(yaw), MathHelper.wrapDegrees(pitch) };
     }
 
     /**

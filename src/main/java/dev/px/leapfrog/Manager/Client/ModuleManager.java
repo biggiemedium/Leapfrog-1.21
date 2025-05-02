@@ -13,6 +13,7 @@ import dev.px.leapfrog.Module.Impl.Exploit.PortalAdjustments;
 import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
 import dev.px.leapfrog.Module.Impl.Movement.*;
 import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
+import dev.px.leapfrog.Module.Impl.Utility.FarmAdjustments;
 import dev.px.leapfrog.Module.Impl.Utility.MiddleClick;
 import dev.px.leapfrog.Module.Impl.Utility.XCarry;
 import dev.px.leapfrog.Module.Impl.Visual.*;
@@ -34,6 +35,8 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AutoTotem());
         register(new TestModule());
         register(new AutoXP());
+        register(new Criticals());
+        register(new KillAura());
         register(new Velocity());
 
         // Exploit
@@ -56,6 +59,7 @@ public class ModuleManager extends ArrayList<Module> {
         // Utility
         register(new AntiAFK());
         //register(new AutoGG());
+        register(new FarmAdjustments());
         register(new MiddleClick());
         register(new XCarry());
 
@@ -68,6 +72,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ESP());
         register(new FakePlayer());
         register(new HoleESP());
+        register(new NameTags());
         register(new RenderAdjustments());
         register(new ViewModel());
     }

@@ -3,6 +3,7 @@ package dev.px.leapfrog.Manager.Game.Entity;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.World.WorldChangeEvent;
+import dev.px.leapfrog.Util.ADT.EntityTracker.EntityTracker;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
@@ -21,6 +22,16 @@ import java.util.List;
  * @author PX
  * @since 2025-04-14
  */
-public class CrystalManager implements Global {
+public class CrystalManager extends EntityTracker<EndCrystalEntity> implements Global {
+
+    @Override
+    public void update() {
+
+    }
+
+    @Subscribe
+    public void onWorldChange(WorldChangeEvent event) {
+
+    }
 
 }

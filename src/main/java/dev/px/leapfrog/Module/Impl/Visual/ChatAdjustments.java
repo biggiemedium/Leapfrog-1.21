@@ -27,6 +27,10 @@ public class ChatAdjustments extends Module {
 
     private BooleanSetting longerChat = new BooleanSetting("Longer Chat", this, true);
 
+    /**
+     * @author SalHack Client
+     */
+    private BooleanSetting retardChat = new BooleanSetting("Retard Chat", this, false);
 
     @Subscribe
     public void onRenderChatBackground(RenderChatBackgroundEvent event) {

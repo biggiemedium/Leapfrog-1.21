@@ -11,7 +11,6 @@ import dev.px.leapfrog.Util.Hole.HoleMaterial;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
@@ -555,7 +554,7 @@ public class HoleManager extends ConcurrentHashMap<BlockPos, Hole> implements Gl
     public void onBlockChange(WorldBlockBreakEvent event) {
         if (!isRunning.get() || mc.player == null || mc.world == null) return;
 
-        BlockPos pos = event.getBlock();
+        BlockPos pos = event.getBlockPosition();
         if (pos == null) return;
 
         // Add the broken block and all surrounding positions to the queue

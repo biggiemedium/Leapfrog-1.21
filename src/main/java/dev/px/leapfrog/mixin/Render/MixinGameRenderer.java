@@ -116,4 +116,19 @@ public class MixinGameRenderer {
             cir.cancel();
         }
     }
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void onRenderStart(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
+        if (Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized()) {
+            Leapfrog.NANOVG.beginRender();
+        }
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void onRenderEnd(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
+        if (Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized()) {
+            Leapfrog.NANOVG.endRender();
+        }
+    }
 }
+

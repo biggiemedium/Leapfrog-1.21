@@ -8,7 +8,7 @@ import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Util.Math.Timer;
+import dev.px.leapfrog.Util.Math.timer.Timer;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ExperienceBottleItem;
 import net.minecraft.item.ItemStack;

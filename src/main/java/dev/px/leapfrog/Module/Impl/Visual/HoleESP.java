@@ -11,7 +11,7 @@ import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Hole.Hole;
 import dev.px.leapfrog.Util.Hole.HoleMaterial;
 import dev.px.leapfrog.Util.Hole.HoleType;
-import dev.px.leapfrog.Util.Math.Timer;
+import dev.px.leapfrog.Util.Math.timer.Timer;
 import dev.px.leapfrog.Util.Render.Font.FontRenderer;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;

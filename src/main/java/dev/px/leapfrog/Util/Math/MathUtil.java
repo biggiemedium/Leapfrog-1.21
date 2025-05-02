@@ -1,9 +1,12 @@
 package dev.px.leapfrog.Util.Math;
 
+import dev.px.leapfrog.Util.Global;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-public class MathUtil {
+public class MathUtil implements Global {
 
     public static Double interpolate(double oldValue, double newValue, double interpolationValue) {
         return (oldValue + (newValue - oldValue) * interpolationValue);
@@ -27,5 +30,33 @@ public class MathUtil {
                         MathHelper.wrapDegrees(yaw),
                         MathHelper.wrapDegrees(pitch)
                 };
+    }
+
+    /**
+     * @param entity
+     * @return
+     */
+    public static Box getInterpolatedEntityBox(Entity entity){
+        Box box = entity.getBoundingBox();
+        Box prevBox = entity.getBoundingBox().offset( entity.prevX - entity.getX(), entity.prevY - entity.getY(), entity.prevZ - entity.getZ());
+
+        return getInterpolatedBox(prevBox, box);
+    }
+
+    /**
+     * @param prevBox
+     * @param box
+     * @return
+     */
+    public static Box getInterpolatedBox(Box prevBox, Box box) {
+
+        double delta = mc.isPaused() ? 1f : mc.getRenderTickCounter().getTickDelta(false);
+
+        return new Box(interpolate(prevBox.minX, box.minX, delta),
+                interpolate(prevBox.minY, box.minY, delta),
+                interpolate(prevBox.minZ, box.minZ, delta),
+                interpolate(prevBox.maxX, box.maxX, delta),
+                interpolate(prevBox.maxY, box.maxY, delta),
+                interpolate(prevBox.maxZ, box.maxZ, delta));
     }
 }
