@@ -7,10 +7,7 @@ import java.util.stream.Collectors;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.*;
-import dev.px.leapfrog.Module.Impl.Exploit.AntiBindingCurse;
-import dev.px.leapfrog.Module.Impl.Exploit.ExtendedFirework;
-import dev.px.leapfrog.Module.Impl.Exploit.PortalAdjustments;
-import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
+import dev.px.leapfrog.Module.Impl.Exploit.*;
 import dev.px.leapfrog.Module.Impl.Movement.*;
 import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
 import dev.px.leapfrog.Module.Impl.Utility.FarmAdjustments;
@@ -19,6 +16,7 @@ import dev.px.leapfrog.Module.Impl.Utility.XCarry;
 import dev.px.leapfrog.Module.Impl.Visual.*;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Release.Development;
 import dev.px.leapfrog.Util.Release.Release;
 
@@ -37,11 +35,15 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AutoXP());
         register(new Criticals());
         register(new KillAura());
+        register(new Reach());
         register(new Velocity());
 
         // Exploit
         register(new AntiBindingCurse());
         register(new ExtendedFirework());
+        register(new FastMine());
+        register(new FrozenSpoof());
+        register(new Hitboxes());
         register(new PortalAdjustments());
         register(new RotationAdjustments());
 
@@ -64,16 +66,18 @@ public class ModuleManager extends ArrayList<Module> {
         register(new XCarry());
 
         // Visual
-        //register(new BeaconRange());
+        register(new BeaconRange());
         register(new BlockOverlay());
         register(new BreakOverlay());
         register(new Chams());
         register(new ChatAdjustments());
         register(new ESP());
         register(new FakePlayer());
+        register(new FreeLook());
         register(new HoleESP());
         register(new NameTags());
         register(new RenderAdjustments());
+        register(new Shaders());
         register(new ViewModel());
     }
 
@@ -90,7 +94,15 @@ public class ModuleManager extends ArrayList<Module> {
             throw new IllegalArgumentException("Module already registered: " + module.getName());
         }
 
+
         if (Leapfrog.RELEASE == Release.RELEASE) {
+            if (module.getClass().isAnnotationPresent(Development.class) || module.getClass().isAnnotationPresent(Beta.class)) {
+                Leapfrog.LOGGER.info("Skipping unreleased module: " + module.getName());
+                return;
+            }
+        }
+
+        if(Leapfrog.RELEASE == Release.BETA) {
             if (module.getClass().isAnnotationPresent(Development.class)) {
                 Leapfrog.LOGGER.info("Skipping development module: " + module.getName());
                 return;
@@ -169,7 +181,7 @@ public class ModuleManager extends ArrayList<Module> {
 
     /**
      * Checks if a module is toggled by its class
-     * @param clazz The class of the module
+     * @param module The class of the module
      * @return True if the module is toggled, false otherwise
      */
     public boolean isModuleToggled(Class module) {

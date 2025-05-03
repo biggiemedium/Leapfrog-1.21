@@ -23,6 +23,10 @@ import net.minecraft.util.Hand;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * @author xgraza
+ * @since 1.0
+ */
 @Module.ModuleInterface(name = "Criticals", type = Type.Combat, description = "Spoofs so that server thinks player did critcal damage")
 public class Criticals extends Module {
 
@@ -42,7 +46,7 @@ public class Criticals extends Module {
             .add(new SubMode("Packet Strict"))
             .setDefault("Packet");
 
-    public BooleanSetting tickSync = new BooleanSetting("TickSync", this, false);
+    public BooleanSetting tickSync = new BooleanSetting("TickSync", this, true);
 
     @Override
     public String getMetaData() {

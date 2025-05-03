@@ -8,8 +8,8 @@ import dev.px.leapfrog.Event.Render.Entity.RenderCrystalEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderEntityEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ColorSetting;
+import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.*;
@@ -53,7 +53,7 @@ import java.awt.*;
  * @link net.minecraft.client.render.entity.LivingEntityRenderer#setupTransforms(LivingEntity, MatrixStack, float, float, float, float)
  *      Protected method responsible for entity transformations in the rendering pipeline
  */
-@Module.ModuleInterface(name = "Chams", type = Type.Visual, description = "")
+@Module.ModuleInterface(name = "Chams", type = Type.Visual, description = "Changes shaders of entities")
 public class Chams extends Module {
 
     private final BooleanSetting arm = new BooleanSetting("Arm", this, true);
@@ -66,7 +66,17 @@ public class Chams extends Module {
 
     private final BooleanSetting crystals = new BooleanSetting("Crystals", this, true);
 
-    private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 60));
+    private ModeSetting colorMode = new ModeSetting("Color Mode", this)
+            .add(new SubMode("Client"))
+            .add(new SubMode("Custom"))
+            .setDefault("Custom");
+    private NumberSetting clientAlpha = new NumberSetting("Client Alpha", this, 60, 1, 255, 1,
+            () -> !colorMode.getValue().getName().equalsIgnoreCase("Client"));
+
+    private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 60),
+            () -> !colorMode.getValue().getName().equalsIgnoreCase("Custom"));
+
+
     /**
      * Uses a different blend function that can create a more glowy effect.
      * When enabled, uses SRC_ALPHA and ONE blend factors instead of the default.
@@ -83,6 +93,14 @@ public class Chams extends Module {
 
     public Chams() {
 
+    }
+
+    private Color getColor() {
+        if(this.colorMode.getValue().getName().equalsIgnoreCase("Client")) {
+            return ColorUtil.getClientColor(90, this.clientAlpha.getValue().intValue());
+        }
+
+        return color.getValue();
     }
 
     /**
@@ -133,7 +151,7 @@ public class Chams extends Module {
             vertexConsumer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
         }
 
-        Color color = this.color.getValue();
+        Color color = this.getColor();
         RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f,
                 color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
 
@@ -305,7 +323,7 @@ public class Chams extends Module {
 
             event.getMatrices().push();
 
-            Color color = this.color.getValue();
+            Color color = this.getColor();
             RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f,
                     MathHelper.clamp((color.getAlpha() + 40.0f) / 255.0f, 0.0f, 1.0f));
 
@@ -405,7 +423,7 @@ public class Chams extends Module {
         float j = ((float)event.getEndCrystalEntity().endCrystalAge + event.getG()) * 3.0F;
 
         event.getMatrixStack().push();
-        Color color = this.color.getValue();
+        Color color = this.getColor();
         RenderSystem.setShaderColor(color.getRed() / 255.0f, color.getGreen() / 255.0f,
                 color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
 

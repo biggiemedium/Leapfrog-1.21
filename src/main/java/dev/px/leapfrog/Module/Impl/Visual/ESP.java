@@ -24,6 +24,8 @@ public class ESP extends Module {
 
     private final EntityESP entityESP = new EntityESP();
 
+    private BooleanSetting highlightClientTarget = new BooleanSetting("Client Target", this, true);
+
     public ESP() {
 
     }

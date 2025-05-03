@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Setting;
 
 import dev.px.leapfrog.Util.Global;
+
 import java.util.ArrayList;
 import java.util.List;
 

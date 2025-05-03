@@ -66,6 +66,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static CrystalManager CRYSTAL;
 	public static InteractionManager INTERACTION;
 	public static BlockRendererManager RENDERER;
+	public static ShaderManager SHADER;
 
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -139,6 +140,9 @@ public class Leapfrog implements ClientModInitializer {
 
 		RENDERER = new BlockRendererManager();
 		LOGGER.info("BlockRendererManager initialized successfully.");
+
+		SHADER = new ShaderManager();
+		LOGGER.info("ShaderManager initialized successfully.");
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

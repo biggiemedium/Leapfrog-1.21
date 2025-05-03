@@ -132,7 +132,9 @@ public class KeyBindButton extends SettingButton<Bind> {
     }
 
     private String getBindName(Bind bind) {
-        if (bind == null || bind.getBind() == -1) return "NONE";
+        if (bind == null || bind.getBind() == -1) {
+            return "NONE";
+        }
         return GLFW.glfwGetKeyName(bind.getBind(), GLFW.glfwGetKeyScancode(bind.getBind()));
     }
 

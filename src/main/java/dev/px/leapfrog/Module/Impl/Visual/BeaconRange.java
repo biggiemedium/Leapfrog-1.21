@@ -27,15 +27,14 @@ import java.awt.*;
  * Beacons have different ranges based on their pyramid level (1-4).
  * This module visualizes those ranges as boxes centered on the beacon block.
  */
-@Beta
+
 @Module.ModuleInterface(name = "Beacon Range", type = Type.Visual, description = "Makes a box outline around where beacon effects are")
 public class BeaconRange extends Module {
 
-    private final ColorSetting boxColor = new ColorSetting("Color", this, new Color(0, 120, 255, 100));
+    private final ColorSetting boxColor = new ColorSetting("Color", this, new Color(253, 253, 253, 199));
     private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 1.5f, 0.1f, 5.0f, 1);
-    private final BooleanSetting filled = new BooleanSetting("Filled", this, false);
-    private final BooleanSetting showVertical = new BooleanSetting("Show Vertical", this, false);
-    private final NumberSetting verticalLimit = new NumberSetting("Vertical Limit", this, 10, 0, 50, 0, () -> !showVertical.getValue());
+    private final BooleanSetting limitVerticalRange = new BooleanSetting("Limit Vertical Range", this, true);
+    private final NumberSetting verticalDistance = new NumberSetting("Vertical Distance", this, 10, 0, 50, 0, () -> !limitVerticalRange.getValue());
 
 
     public BeaconRange() {
@@ -77,15 +76,23 @@ public class BeaconRange extends Module {
 
                     int range = getBeaconRange(level);
 
-                    int verticalRange = showVertical.getValue() ?
-                            Math.min(range, verticalLimit.getValue().intValue()) : 0;
+                    int minY, maxY;
+                    if (limitVerticalRange.getValue()) {
+                        int distance = verticalDistance.getValue().intValue();
+                        minY = beaconPos.getY() - distance;
+                        maxY = beaconPos.getY() + distance;
+                    } else {
+                        // In Minecraft, beacon effects extend from bottom to top of world
+                        minY = mc.world.getBottomY();
+                        maxY = mc.world.getTopY();
+                    }
 
                     Box rangeBox = new Box(
                             beaconPos.getX() - range,
-                            beaconPos.getY() - (showVertical.getValue() ? verticalRange : 0),
+                            minY,
                             beaconPos.getZ() - range,
                             beaconPos.getX() + range + 1,
-                            beaconPos.getY() + (showVertical.getValue() ? verticalRange : 0) + 1,
+                            maxY,
                             beaconPos.getZ() + range + 1
                     );
 
@@ -96,20 +103,6 @@ public class BeaconRange extends Module {
                             lineWidth.getValue().floatValue()
                     );
 
-                    if (filled.getValue()) {
-                        Color fillColor = new Color(
-                                boxColor.getValue().getRed(),
-                                boxColor.getValue().getGreen(),
-                                boxColor.getValue().getBlue(),
-                                boxColor.getValue().getAlpha() / 2
-                        );
-
-                        WorldRendererUtil.drawFilledBox(
-                                matrixStack,
-                                rangeBox,
-                                fillColor
-                        );
-                    }
                 }
             }
         }

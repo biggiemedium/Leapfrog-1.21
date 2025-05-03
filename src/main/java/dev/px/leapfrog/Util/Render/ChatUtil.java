@@ -12,6 +12,7 @@ public class ChatUtil implements Global {
         mc.player.networkHandler.sendChatMessage(message);
     }
 
+
     public static void sendClientChatMessage(String message) {
         if(mc.player == null) {
             return;
