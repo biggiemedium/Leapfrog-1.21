@@ -3,6 +3,7 @@ package dev.px.leapfrog.mixin.GUI.Chat;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Event.Game.ChatClearEvent;
 import dev.px.leapfrog.Leapfrog;
+import net.minecraft.client.gui.screen.ChatInputSuggestor;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
@@ -14,10 +15,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.List;
+
 @Mixin(ChatScreen.class)
 public class MixinChatScreen {
 
     @Shadow protected TextFieldWidget chatField;
+
+    @Shadow private ChatInputSuggestor chatInputSuggestor;
 
     @Inject(method = "init", at = @At("RETURN"))
     public void onInit(CallbackInfo ci) {
@@ -39,6 +44,19 @@ public class MixinChatScreen {
 
         if(event.isCancelled()) {
             ci.cancel();
+        }
+    }
+
+    /**
+     * Updates suggestions when chat field text changes with our prefix
+     */
+    @Inject(method = "onChatFieldUpdate", at = @At("TAIL"))
+    private void onChatFieldUpdateTail(String chatText, CallbackInfo ci) {
+        String prefix = Leapfrog.COMMAND.getPrefix();
+
+        if (chatText.startsWith(prefix) && !chatText.startsWith("/")) {
+            // Force refresh suggestions
+            this.chatInputSuggestor.refresh();
         }
     }
 }

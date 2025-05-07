@@ -11,6 +11,7 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.Notification.Notification;
 import dev.px.leapfrog.UI.Notification.NotificationType;
+import dev.px.leapfrog.UI.TestNanoVG;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
@@ -42,6 +43,10 @@ public class EventManager implements Global {
 
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_ALT) {
             mc.setScreen(CSGOGUI);
+        }
+
+        if(event.getKey() == GLFW.GLFW_KEY_RIGHT_CONTROL) {
+            mc.setScreen(new TestNanoVG());
         }
     }
 

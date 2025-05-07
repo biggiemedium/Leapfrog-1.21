@@ -69,7 +69,7 @@ public class Criticals extends Module {
 
     @Subscribe
     public void onPacketSend(PacketSendEvent event) {
-        if(Leapfrog.MODULE.isModuleToggled(KillAura.class)) {
+        if(Leapfrog.MODULE.isModuleToggled(() -> KillAura.class)) {
             return;
         }
 

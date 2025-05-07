@@ -38,6 +38,8 @@
 		"GUI.MixinScreenHandler",
 		"GUI.Chat.MixinChatHUD",
 		"GUI.Chat.MixinChatScreen",
+		"GUI.Chat.MixinChatInputSuggestor",
+		"GUI.Chat.MixinTextFieldWidget",
 		"GUI.Slot.MixinArmorSlot",
 		"GUI.Slot.MixinSlot",
 		"Input.MixinClientPlayerInteractionManager",

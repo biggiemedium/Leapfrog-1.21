@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class ConfigManager {
 
@@ -43,6 +44,13 @@ public class ConfigManager {
     public <T extends File> T getConfig(Class<T> configClass) {
         return (T) configs.stream()
                 .filter(config -> configClass.isInstance(config))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public <T extends File> T getConfig(Supplier<Class<T>> configClass) {
+        return (T) configs.stream()
+                .filter(config -> configClass.get().isInstance(config))
                 .findFirst()
                 .orElse(null);
     }

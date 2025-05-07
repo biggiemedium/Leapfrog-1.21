@@ -2,12 +2,19 @@ package dev.px.leapfrog.Util.Render.NanoVG;
 
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
+import org.lwjgl.nanovg.NVGColor;
+import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.system.MemoryStack;
 
-import java.awt.Color;
+import java.awt.*;
 
+/**
+ * Low-level NanoVG rendering utility class
+ * Provides direct access to NanoVG rendering capabilities
+ */
 public class NanoVGRenderer {
 
     private static long nvgContext;
@@ -68,6 +75,9 @@ public class NanoVGRenderer {
 
     /**
      * Creates and loads a font
+     * @param name Font name to use in subsequent calls
+     * @param path Font file path
+     * @return Font handle or -1 if failed
      */
     public static int createFont(String name, String path) {
         if (nvgContext == 0) return -1;
@@ -75,135 +85,877 @@ public class NanoVGRenderer {
     }
 
     /**
+     * Begin a new path
+     * @param vg NanoVG context
+     */
+    public static void beginPath(long vg) {
+        NanoVG.nvgBeginPath(vg);
+    }
+
+    /**
+     * Close the current path
+     * @param vg NanoVG context
+     */
+    public static void closePath(long vg) {
+        NanoVG.nvgClosePath(vg);
+    }
+
+    /**
+     * Move to point
+     * @param vg NanoVG context
+     * @param x X coordinate
+     * @param y Y coordinate
+     */
+    public static void moveTo(long vg, float x, float y) {
+        NanoVG.nvgMoveTo(vg, x, y);
+    }
+
+    /**
+     * Line to point
+     * @param vg NanoVG context
+     * @param x X coordinate
+     * @param y Y coordinate
+     */
+    public static void lineTo(long vg, float x, float y) {
+        NanoVG.nvgLineTo(vg, x, y);
+    }
+
+    /**
+     * Create bezier curve path
+     * @param vg NanoVG context
+     * @param c1x Control point 1 X
+     * @param c1y Control point 1 Y
+     * @param c2x Control point 2 X
+     * @param c2y Control point 2 Y
+     * @param x End X coordinate
+     * @param y End Y coordinate
+     */
+    public static void bezierTo(long vg, float c1x, float c1y, float c2x, float c2y, float x, float y) {
+        NanoVG.nvgBezierTo(vg, c1x, c1y, c2x, c2y, x, y);
+    }
+
+    /**
+     * Create quadratic bezier curve path
+     * @param vg NanoVG context
+     * @param cx Control point X
+     * @param cy Control point Y
+     * @param x End X coordinate
+     * @param y End Y coordinate
+     */
+    public static void quadTo(long vg, float cx, float cy, float x, float y) {
+        NanoVG.nvgQuadTo(vg, cx, cy, x, y);
+    }
+
+    /**
+     * Create rectangle path
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     */
+    public static void rect(long vg, float x, float y, float width, float height) {
+        NanoVG.nvgRect(vg, x, y, width, height);
+    }
+
+    /**
+     * Create rounded rectangle path
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radius Corner radius
+     */
+    public static void roundedRect(long vg, float x, float y, float width, float height, float radius) {
+        NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+    }
+
+    /**
+     * Create rectangle with individually rounded corners
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radiusTopLeft Top left radius
+     * @param radiusTopRight Top right radius
+     * @param radiusBottomRight Bottom right radius
+     * @param radiusBottomLeft Bottom left radius
+     */
+    public static void roundedRectVarying(long vg, float x, float y, float width, float height,
+                                          float radiusTopLeft, float radiusTopRight,
+                                          float radiusBottomRight, float radiusBottomLeft) {
+        NanoVG.nvgRoundedRectVarying(vg, x, y, width, height,
+                radiusTopLeft, radiusTopRight,
+                radiusBottomRight, radiusBottomLeft);
+    }
+
+    /**
+     * Create circle path
+     * @param vg NanoVG context
+     * @param x Center X
+     * @param y Center Y
+     * @param radius Radius
+     */
+    public static void circle(long vg, float x, float y, float radius) {
+        NanoVG.nvgCircle(vg, x, y, radius);
+    }
+
+    /**
+     * Create ellipse path
+     * @param vg NanoVG context
+     * @param cx Center X
+     * @param cy Center Y
+     * @param rx X radius
+     * @param ry Y radius
+     */
+    public static void ellipse(long vg, float cx, float cy, float rx, float ry) {
+        NanoVG.nvgEllipse(vg, cx, cy, rx, ry);
+    }
+
+    /**
+     * Create arc path
+     * @param vg NanoVG context
+     * @param cx Center X
+     * @param cy Center Y
+     * @param radius Radius
+     * @param startAngle Start angle (radians)
+     * @param endAngle End angle (radians)
+     * @param dir Direction (1 for CW, 0 for CCW)
+     */
+    public static void arc(long vg, float cx, float cy, float radius, float startAngle, float endAngle, int dir) {
+        NanoVG.nvgArc(vg, cx, cy, radius, startAngle, endAngle, dir);
+    }
+
+    /**
+     * Fill the current path
+     * @param vg NanoVG context
+     */
+    public static void fill(long vg) {
+        NanoVG.nvgFill(vg);
+    }
+
+    /**
+     * Stroke the current path
+     * @param vg NanoVG context
+     */
+    public static void stroke(long vg) {
+        NanoVG.nvgStroke(vg);
+    }
+
+    /**
+     * Set fill color
+     * @param vg NanoVG context
+     * @param color Fill color
+     */
+    public static void setFillColor(long vg, Color color) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+            NanoVG.nvgFillColor(vg, nvgColor);
+        }
+    }
+
+    /**
+     * Set stroke color
+     * @param vg NanoVG context
+     * @param color Stroke color
+     */
+    public static void setStrokeColor(long vg, Color color) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+            NanoVG.nvgStrokeColor(vg, nvgColor);
+        }
+    }
+
+    /**
+     * Set stroke width
+     * @param vg NanoVG context
+     * @param width Stroke width
+     */
+    public static void setStrokeWidth(long vg, float width) {
+        NanoVG.nvgStrokeWidth(vg, width);
+    }
+
+    /**
+     * Create a linear gradient
+     * @param vg NanoVG context
+     * @param sx Start X
+     * @param sy Start Y
+     * @param ex End X
+     * @param ey End Y
+     * @param startColor Start color
+     * @param endColor End color
+     */
+    public static void linearGradient(long vg, float sx, float sy, float ex, float ey, Color startColor, Color endColor) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor sColor = NVGColor.mallocStack(stack);
+            sColor.r(startColor.getRed() / 255f);
+            sColor.g(startColor.getGreen() / 255f);
+            sColor.b(startColor.getBlue() / 255f);
+            sColor.a(startColor.getAlpha() / 255f);
+
+            NVGColor eColor = NVGColor.mallocStack(stack);
+            eColor.r(endColor.getRed() / 255f);
+            eColor.g(endColor.getGreen() / 255f);
+            eColor.b(endColor.getBlue() / 255f);
+            eColor.a(endColor.getAlpha() / 255f);
+
+            NVGPaint paint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgLinearGradient(vg, sx, sy, ex, ey, sColor, eColor, paint);
+            NanoVG.nvgFillPaint(vg, paint);
+        }
+    }
+
+    /**
+     * Create a radial gradient
+     * @param vg NanoVG context
+     * @param cx Center X
+     * @param cy Center Y
+     * @param inr Inner radius
+     * @param outr Outer radius
+     * @param innerColor Inner color
+     * @param outerColor Outer color
+     */
+    public static void radialGradient(long vg, float cx, float cy, float inr, float outr, Color innerColor, Color outerColor) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor iColor = NVGColor.mallocStack(stack);
+            iColor.r(innerColor.getRed() / 255f);
+            iColor.g(innerColor.getGreen() / 255f);
+            iColor.b(innerColor.getBlue() / 255f);
+            iColor.a(innerColor.getAlpha() / 255f);
+
+            NVGColor oColor = NVGColor.mallocStack(stack);
+            oColor.r(outerColor.getRed() / 255f);
+            oColor.g(outerColor.getGreen() / 255f);
+            oColor.b(outerColor.getBlue() / 255f);
+            oColor.a(outerColor.getAlpha() / 255f);
+
+            NVGPaint paint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgRadialGradient(vg, cx, cy, inr, outr, iColor, oColor, paint);
+            NanoVG.nvgFillPaint(vg, paint);
+        }
+    }
+
+    /**
+     * Create a box gradient (for shadows, glows, etc.)
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param w Width
+     * @param h Height
+     * @param r Corner radius
+     * @param f Feather (blur amount)
+     * @param innerColor Inner color
+     * @param outerColor Outer color
+     */
+    public static void boxGradient(long vg, float x, float y, float w, float h, float r, float f, Color innerColor, Color outerColor) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor iColor = NVGColor.mallocStack(stack);
+            iColor.r(innerColor.getRed() / 255f);
+            iColor.g(innerColor.getGreen() / 255f);
+            iColor.b(innerColor.getBlue() / 255f);
+            iColor.a(innerColor.getAlpha() / 255f);
+
+            NVGColor oColor = NVGColor.mallocStack(stack);
+            oColor.r(outerColor.getRed() / 255f);
+            oColor.g(outerColor.getGreen() / 255f);
+            oColor.b(outerColor.getBlue() / 255f);
+            oColor.a(outerColor.getAlpha() / 255f);
+
+            NVGPaint paint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgBoxGradient(vg, x, y, w, h, r, f, iColor, oColor, paint);
+            NanoVG.nvgFillPaint(vg, paint);
+        }
+    }
+
+    /**
+     * Create a box shadow effect
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param blur Blur amount
+     * @param feather Feather amount
+     * @param alpha Shadow opacity
+     */
+    public static void boxShadow(long vg, float x, float y, float width, float height, float blur, float feather, float alpha) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor shadowColor = NVGColor.mallocStack(stack);
+            shadowColor.r(0);
+            shadowColor.g(0);
+            shadowColor.b(0);
+            shadowColor.a(alpha);
+
+            NVGColor transparent = NVGColor.callocStack(stack);
+
+            NVGPaint shadowPaint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgBoxGradient(vg, x - feather, y - feather, width + feather * 2, height + feather * 2, blur, feather, shadowColor, transparent, shadowPaint);
+            NanoVG.nvgFillPaint(vg, shadowPaint);
+            NanoVG.nvgFill(vg);
+        }
+    }
+
+    /**
+     * Create a box shadow effect with custom color
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param blur Blur amount
+     * @param offsetX Shadow X offset
+     * @param offsetY Shadow Y offset
+     * @param color Shadow color
+     */
+    public static void boxShadow(long vg, float x, float y, float width, float height, float blur, float offsetX, float offsetY, Color color) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor shadowColor = NVGColor.mallocStack(stack);
+            shadowColor.r(color.getRed() / 255f);
+            shadowColor.g(color.getGreen() / 255f);
+            shadowColor.b(color.getBlue() / 255f);
+            shadowColor.a(color.getAlpha() / 255f);
+
+            NVGColor transparent = NVGColor.mallocStack(stack);
+            transparent.r(shadowColor.r());
+            transparent.g(shadowColor.g());
+            transparent.b(shadowColor.b());
+            transparent.a(0);
+
+            float feather = blur * 0.5f;
+
+            NVGPaint shadowPaint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgBoxGradient(vg, x - feather + offsetX, y - feather + offsetY,
+                    width + feather * 2, height + feather * 2,
+                    blur, feather, shadowColor, transparent, shadowPaint);
+
+            NanoVG.nvgFillPaint(vg, shadowPaint);
+            NanoVG.nvgFill(vg);
+        }
+    }
+
+    /**
+     * Create a blur effect
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param amount Blur amount
+     */
+    public static void blur(long vg, float x, float y, float width, float height, float amount) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor innerColor = NVGColor.mallocStack(stack);
+            innerColor.r(1);
+            innerColor.g(1);
+            innerColor.b(1);
+            innerColor.a(1);
+
+            NVGColor outerColor = NVGColor.mallocStack(stack);
+            outerColor.r(1);
+            outerColor.g(1);
+            outerColor.b(1);
+            outerColor.a(0);
+
+            float halfAmount = amount * 0.5f;
+
+            NVGPaint blurPaint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgBoxGradient(vg, x - halfAmount, y - halfAmount,
+                    width + amount, height + amount,
+                    amount, halfAmount, innerColor, outerColor, blurPaint);
+
+            NanoVG.nvgFillPaint(vg, blurPaint);
+            NanoVG.nvgFill(vg);
+        }
+    }
+
+    /**
+     * Create a glow effect
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param size Glow size
+     * @param color Glow color
+     */
+    public static void glow(long vg, float x, float y, float width, float height, float size, Color color) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor glowColor = NVGColor.mallocStack(stack);
+            glowColor.r(color.getRed() / 255f);
+            glowColor.g(color.getGreen() / 255f);
+            glowColor.b(color.getBlue() / 255f);
+            glowColor.a(color.getAlpha() / 255f);
+
+            NVGColor transparent = NVGColor.mallocStack(stack);
+            transparent.r(glowColor.r());
+            transparent.g(glowColor.g());
+            transparent.b(glowColor.b());
+            transparent.a(0);
+
+            float halfSize = size * 0.5f;
+
+            NVGPaint glowPaint = NVGPaint.mallocStack(stack);
+            NanoVG.nvgBoxGradient(vg, x - size, y - size,
+                    width + size * 2, height + size * 2,
+                    halfSize, size, glowColor, transparent, glowPaint);
+
+            NanoVG.nvgFillPaint(vg, glowPaint);
+            NanoVG.nvgFill(vg);
+        }
+    }
+
+    /**
+     * Set text alignment
+     * @param vg NanoVG context
+     * @param align Alignment flags (NanoVG.NVG_ALIGN_*)
+     */
+    public static void textAlign(long vg, int align) {
+        NanoVG.nvgTextAlign(vg, align);
+    }
+
+    /**
+     * Set font face
+     * @param vg NanoVG context
+     * @param font Font name
+     */
+    public static void fontFace(long vg, String font) {
+        NanoVG.nvgFontFace(vg, font);
+    }
+
+    /**
+     * Set font size
+     * @param vg NanoVG context
+     * @param size Font size
+     */
+    public static void fontSize(long vg, float size) {
+        NanoVG.nvgFontSize(vg, size);
+    }
+
+    /**
+     * Draw text
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param text Text to draw
+     */
+    public static void text(long vg, float x, float y, String text) {
+        NanoVG.nvgText(vg, x, y, text);
+    }
+
+    /**
+     * Measure text width
+     * @param vg NanoVG context
+     * @param text Text to measure
+     * @return Text width
+     */
+    public static float textWidth(long vg, String text) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            return NanoVG.nvgTextBounds(vg, 0, 0, text, stack.mallocFloat(4));
+        }
+    }
+
+    /**
+     * Get text bounds
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param text Text to measure
+     * @return Array of bounds [minX, minY, maxX, maxY]
+     */
+    public static float[] textBounds(long vg, float x, float y, String text) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            float[] bounds = new float[4];
+            NanoVG.nvgTextBounds(vg, x, y, text, stack.mallocFloat(4).put(bounds).flip());
+            return bounds;
+        }
+    }
+
+    /**
      * Draws a rectangle with the specified parameters
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param color Fill color
      */
     public static void drawRect(float x, float y, float width, float height, Color color) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgRect(nvgContext, x, y, width, height);
-        NanoVG.nvgFillColor(nvgContext, rgba(color));
-        NanoVG.nvgFill(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgRect(nvgContext, x, y, width, height);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgFill(nvgContext);
+        }
     }
 
     /**
      * Draws a rectangle outline with the specified parameters
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param color Stroke color
+     * @param strokeWidth Stroke width
      */
     public static void drawRectOutline(float x, float y, float width, float height, Color color, float strokeWidth) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgRect(nvgContext, x, y, width, height);
-        NanoVG.nvgStrokeColor(nvgContext, rgba(color));
-        NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
-        NanoVG.nvgStroke(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgRect(nvgContext, x, y, width, height);
+            NanoVG.nvgStrokeColor(nvgContext, nvgColor);
+            NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
+            NanoVG.nvgStroke(nvgContext);
+        }
     }
 
     /**
      * Draws a rounded rectangle with the specified parameters
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radius Corner radius
+     * @param color Fill color
      */
     public static void drawRoundedRect(float x, float y, float width, float height, float radius, Color color) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
-        NanoVG.nvgFillColor(nvgContext, rgba(color));
-        NanoVG.nvgFill(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgFill(nvgContext);
+        }
     }
 
     /**
      * Draws a rounded rectangle outline with the specified parameters
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radius Corner radius
+     * @param color Stroke color
+     * @param strokeWidth Stroke width
      */
     public static void drawRoundedRectOutline(float x, float y, float width, float height, float radius, Color color, float strokeWidth) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
-        NanoVG.nvgStrokeColor(nvgContext, rgba(color));
-        NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
-        NanoVG.nvgStroke(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
+            NanoVG.nvgStrokeColor(nvgContext, nvgColor);
+            NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
+            NanoVG.nvgStroke(nvgContext);
+        }
     }
 
     /**
      * Draws a circle with the specified parameters
+     * @param centerX Center X position
+     * @param centerY Center Y position
+     * @param radius Circle radius
+     * @param color Fill color
      */
     public static void drawCircle(float centerX, float centerY, float radius, Color color) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
-        NanoVG.nvgFillColor(nvgContext, rgba(color));
-        NanoVG.nvgFill(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgFill(nvgContext);
+        }
     }
 
     /**
      * Draws a circle outline with the specified parameters
+     * @param centerX Center X position
+     * @param centerY Center Y position
+     * @param radius Circle radius
+     * @param color Stroke color
+     * @param strokeWidth Stroke width
      */
     public static void drawCircleOutline(float centerX, float centerY, float radius, Color color, float strokeWidth) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
-        NanoVG.nvgStrokeColor(nvgContext, rgba(color));
-        NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
-        NanoVG.nvgStroke(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
+            NanoVG.nvgStrokeColor(nvgContext, nvgColor);
+            NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
+            NanoVG.nvgStroke(nvgContext);
+        }
     }
 
     /**
      * Draws text with the specified parameters
+     * @param text Text content
+     * @param x X position
+     * @param y Y position
+     * @param fontName Font name
+     * @param fontSize Font size
+     * @param color Text color
      */
     public static void drawText(String text, float x, float y, String fontName, float fontSize, Color color) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgFontSize(nvgContext, fontSize);
-        NanoVG.nvgFontFace(nvgContext, fontName);
-        NanoVG.nvgFillColor(nvgContext, rgba(color));
-        NanoVG.nvgText(nvgContext, x, y, text);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgFontSize(nvgContext, fontSize);
+            NanoVG.nvgFontFace(nvgContext, fontName);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgText(nvgContext, x, y, text);
+        }
     }
 
     /**
      * Draws centered text with the specified parameters
+     * @param text Text content
+     * @param x X position (center)
+     * @param y Y position (center)
+     * @param fontName Font name
+     * @param fontSize Font size
+     * @param color Text color
      */
     public static void drawCenteredText(String text, float x, float y, String fontName, float fontSize, Color color) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgFontSize(nvgContext, fontSize);
-        NanoVG.nvgFontFace(nvgContext, fontName);
-        NanoVG.nvgTextAlign(nvgContext, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
-        NanoVG.nvgFillColor(nvgContext, rgba(color));
-        NanoVG.nvgText(nvgContext, x, y, text);
-        NanoVG.nvgTextAlign(nvgContext, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgFontSize(nvgContext, fontSize);
+            NanoVG.nvgFontFace(nvgContext, fontName);
+            NanoVG.nvgTextAlign(nvgContext, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgText(nvgContext, x, y, text);
+            NanoVG.nvgTextAlign(nvgContext, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
+        }
     }
 
     /**
      * Draws a line with the specified parameters
+     * @param x1 Start X position
+     * @param y1 Start Y position
+     * @param x2 End X position
+     * @param y2 End Y position
+     * @param color Line color
+     * @param strokeWidth Line width
      */
     public static void drawLine(float x1, float y1, float x2, float y2, Color color, float strokeWidth) {
         if (nvgContext == 0) return;
 
-        NanoVG.nvgBeginPath(nvgContext);
-        NanoVG.nvgMoveTo(nvgContext, x1, y1);
-        NanoVG.nvgLineTo(nvgContext, x2, y2);
-        NanoVG.nvgStrokeColor(nvgContext, rgba(color));
-        NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
-        NanoVG.nvgStroke(nvgContext);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgMoveTo(nvgContext, x1, y1);
+            NanoVG.nvgLineTo(nvgContext, x2, y2);
+            NanoVG.nvgStrokeColor(nvgContext, nvgColor);
+            NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
+            NanoVG.nvgStroke(nvgContext);
+        }
     }
 
+    /**
+     * Draw a blurry rectangle
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radius Corner radius
+     * @param color Fill color
+     * @param blurAmount Blur amount
+     */
+    public static void drawBlurryRect(float x, float y, float width, float height, float radius, Color color, float blurAmount) {
+        if (nvgContext == 0) return;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgBeginPath(nvgContext);
+            if (radius > 0) {
+                NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
+            } else {
+                NanoVG.nvgRect(nvgContext, x, y, width, height);
+            }
+
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgFill(nvgContext);
+
+            blur(nvgContext, x, y, width, height, blurAmount);
+        }
+    }
 
     /**
-     * Converts a Java AWT Color to NanoVG color format
+     * Draw a glass panel effect
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param radius Corner radius
+     * @param backgroundColor Background color
+     * @param borderColor Border color
+     * @param borderWidth Border width
+     * @param blurAmount Blur amount
      */
-    private static org.lwjgl.nanovg.NVGColor rgba(Color color) {
-        org.lwjgl.nanovg.NVGColor nvgColor = org.lwjgl.nanovg.NVGColor.create();
-        nvgColor.r(color.getRed() / 255f);
-        nvgColor.g(color.getGreen() / 255f);
-        nvgColor.b(color.getBlue() / 255f);
-        nvgColor.a(color.getAlpha() / 255f);
-        return nvgColor;
+    public static void drawGlassPanel(float x, float y, float width, float height, float radius,
+                                      Color backgroundColor, Color borderColor, float borderWidth, float blurAmount) {
+        if (nvgContext == 0) return;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NanoVG.nvgBeginPath(nvgContext);
+            NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
+
+            NVGColor bgColor = NVGColor.mallocStack(stack);
+            bgColor.r(backgroundColor.getRed() / 255f);
+            bgColor.g(backgroundColor.getGreen() / 255f);
+            bgColor.b(backgroundColor.getBlue() / 255f);
+            bgColor.a(backgroundColor.getAlpha() / 255f);
+
+            NanoVG.nvgFillColor(nvgContext, bgColor);
+            NanoVG.nvgFill(nvgContext);
+
+            blur(nvgContext, x, y, width, height, blurAmount);
+
+            if (borderWidth > 0) {
+                NanoVG.nvgBeginPath(nvgContext);
+                NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
+
+                NVGColor bdColor = NVGColor.mallocStack(stack);
+                bdColor.r(borderColor.getRed() / 255f);
+                bdColor.g(borderColor.getGreen() / 255f);
+                bdColor.b(borderColor.getBlue() / 255f);
+                bdColor.a(borderColor.getAlpha() / 255f);
+
+                NanoVG.nvgStrokeColor(nvgContext, bdColor);
+                NanoVG.nvgStrokeWidth(nvgContext, borderWidth);
+                NanoVG.nvgStroke(nvgContext);
+            }
+        }
+    }
+
+    /**
+     * Save current state
+     * @param vg NanoVG context
+     */
+    public static void save(long vg) {
+        NanoVG.nvgSave(vg);
+    }
+
+    /**
+     * Restore saved state
+     * @param vg NanoVG context
+     */
+    public static void restore(long vg) {
+        NanoVG.nvgRestore(vg);
+    }
+
+    /**
+     * Reset transformation
+     * @param vg NanoVG context
+     */
+    public static void resetTransform(long vg) {
+        NanoVG.nvgResetTransform(vg);
+    }
+
+    /**
+     * Apply translation transformation
+     * @param vg NanoVG context
+     * @param x X translation
+     * @param y Y translation
+     */
+    public static void translate(long vg, float x, float y) {
+        NanoVG.nvgTranslate(vg, x, y);
+    }
+
+    /**
+     * Apply rotation transformation
+     * @param vg NanoVG context
+     * @param angle Rotation angle in radians
+     */
+    public static void rotate(long vg, float angle) {
+        NanoVG.nvgRotate(vg, angle);
+    }
+
+    /**
+     * Apply scale transformation
+     * @param vg NanoVG context
+     * @param x X scale factor
+     * @param y Y scale factor
+     */
+    public static void scale(long vg, float x, float y) {
+        NanoVG.nvgScale(vg, x, y);
     }
 
     /**
      * Gets the current NanoVG context
+     * @return NanoVG context pointer
      */
     public static long getContext() {
         return nvgContext;

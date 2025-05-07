@@ -55,7 +55,7 @@ public class ChatAdjustments extends Module {
         // this is literally the only time those stupid drills in school come in handy
         if(event.getPacket() instanceof ChatMessageC2SPacket packet) {
             if(retardChat.getValue()) {
-                if (packet.chatMessage.startsWith("/")) return;
+                if (packet.chatMessage.startsWith("/") || packet.chatMessage.startsWith(Leapfrog.COMMAND.getPrefix())) return;
 
                 event.cancel();
                 String message = packet.chatMessage();
@@ -72,7 +72,7 @@ public class ChatAdjustments extends Module {
                         sb.append(chars[i]);  // Append non-letter characters (spaces, punctuation)
                     }
                 }
-                ChatUtil.sendGlobalChatMessage(sb.toString());
+                ChatUtil.sendGlobalChat(sb.toString());
             }
         }
     }

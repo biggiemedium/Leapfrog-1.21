@@ -139,6 +139,7 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         if(event.isCancelled()) {
             ci.cancel();
         }
+
     }
 
     @Inject(method = "tick", at = @At(value = "INVOKE",

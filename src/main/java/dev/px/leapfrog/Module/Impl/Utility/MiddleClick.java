@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.booleans.BooleanSet;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -38,10 +39,20 @@ public class MiddleClick extends Module {
 
                         if(Leapfrog.SOCIAL.isFriend(playerName)) {
                             Leapfrog.SOCIAL.removeFriend(playerName);
-                            ChatUtil.sendClientChatMessage("Removed " + playerName + " from friends list");
+                            ChatUtil.message()
+                                    .prefix("Friends")
+                                    .text("Removed ")
+                                    .text(playerName, Formatting.RED)
+                                    .text(" from friends list")
+                                    .send();
                         } else {
                             Leapfrog.SOCIAL.addFriend(playerName);
-                            ChatUtil.sendClientChatMessage("Added " + playerName + " to friends list");
+                            ChatUtil.message()
+                                    .prefix("Friends")
+                                    .text("Added ")
+                                    .text(playerName, Formatting.GREEN)
+                                    .text(" to friends list")
+                                    .send();
                         }
                     }
                 }

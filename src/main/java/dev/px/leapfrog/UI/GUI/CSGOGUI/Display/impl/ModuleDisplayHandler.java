@@ -46,7 +46,7 @@ public class ModuleDisplayHandler extends DisplayHandler {
         double currentY = getPosition().y + START_Y_OFFSET;
         float moduleWidth = (float) getSize().x - 2 * SIDE_PADDING;
 
-        for (Module module : Leapfrog.MODULE.getModuleByType(moduleType)) {
+        for (Module module : Leapfrog.MODULE.getModuleByType(() -> moduleType)) {
             ModuleButton button = new ModuleButton(
                     new Vec2d(getPosition().x + SIDE_PADDING, currentY),
                     new Vec2d(moduleWidth, MODULE_HEIGHT),

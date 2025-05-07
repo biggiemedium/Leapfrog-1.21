@@ -25,8 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Rework Gui -> Add scaling & Animations
  * Rework Gui -> Add grey to foreground of hud elements
  * Target Manager -> Cleaner solution
- * Rendering -> Move to NanoVG
- * Rendering -> Fix Block renderer
  * Rework Gui-> Add Dropdown gui
  * Playtime Manager -> Add options for on first join
  * Playtime Manager -> Record total time, in game time (per server)
@@ -166,6 +164,8 @@ public class Leapfrog implements ClientModInitializer {
 				NANOVG.shutdown();
 			}
 			THREAD.shutdown();
+			HOLE.shutdown();
+			DISCORD.shutDown();
 		}));
 	}
 
