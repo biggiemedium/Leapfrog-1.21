@@ -55,12 +55,13 @@ public class FarmAdjustments extends RotationModule {
                         ),
                         new Vec3d(
                            mowerBlock.getX() + 0.5,
-                        mowerBlock.getY() - 0.5,
+                        mowerBlock.getY() + 0.5,
                         mowerBlock.getZ() + 0.5));
 
                 this.setRotation(getLookAt[0], getLookAt[1]);
                 mc.player.swingHand(Hand.MAIN_HAND);
                 mc.interactionManager.breakBlock(mowerBlock);
+
                 if(renderBreak.getValue()) {
                     Leapfrog.RENDERER.addPlacement(mowerBlock, 1_000);
                 }

@@ -12,6 +12,7 @@ import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
 import dev.px.leapfrog.Util.Math.MathUtil;
+import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.ESP.AbstractESP;
 import dev.px.leapfrog.Util.Render.ESP.Impl.EntityESP;
@@ -51,6 +52,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @author ThunderHack Recode
  * @author LeapFrog Client
  */
+@Beta
 @Module.ModuleInterface(name = "NameTags", type = Type.Visual, description = "Renders Player information")
 public class NameTags extends Module {
 

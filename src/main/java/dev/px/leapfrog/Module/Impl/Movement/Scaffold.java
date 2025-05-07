@@ -9,7 +9,9 @@ import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.Util.Release.Beta;
 
+@Beta
 @Module.ModuleInterface(name = "Scaffold", type = Type.Movement, description = "Automatically places blocks for you")
 public class Scaffold extends BlockPlacementModule {
 
@@ -23,6 +25,10 @@ public class Scaffold extends BlockPlacementModule {
             .add(new GodBridge("God Bridge", this))
             .add(new SpeedBridge("Speed Bridge", this))
             .setDefault("Speed Bridge");
+
+    public Scaffold() {
+        super(600);
+    }
 
     @Override
     public String getMetaData() {

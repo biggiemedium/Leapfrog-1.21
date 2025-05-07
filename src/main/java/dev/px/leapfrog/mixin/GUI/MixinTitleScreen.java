@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin.GUI;
 
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Thread.NetworkUtil;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
@@ -17,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 @Mixin(TitleScreen.class)
@@ -29,7 +31,15 @@ public class MixinTitleScreen extends MixinScreen {
 
     @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/TextRenderer;getWidth(Lnet/minecraft/text/StringVisitable;)I", shift = At.Shift.AFTER))
     public void changeSplash(CallbackInfo ci) {
-        splashText = new SplashTextRenderer("LeapFrog Client by PX!");
+        if(Leapfrog.RELEASE.isDevelopment()) {
+            splashText = new SplashTextRenderer("Development V " + Leapfrog.VERSION);
+        } else if(Leapfrog.RELEASE.isRelease()) {
+            Random r = new Random();
+            int index = r.nextInt(Leapfrog.DISCORD.states().length);
+            splashText = new SplashTextRenderer(Leapfrog.DISCORD.states()[index]);
+        } else {
+            splashText = new SplashTextRenderer("LeapFrog Client by PX!");
+        }
     }
 
     @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/TitleScreen;addDrawableChild(Lnet/minecraft/client/gui/Element;)Lnet/minecraft/client/gui/Element;", ordinal = 4))

@@ -6,6 +6,7 @@ import dev.px.leapfrog.Util.File.Impl.ElementConfig;
 import dev.px.leapfrog.Util.File.Impl.GUIConfig;
 import dev.px.leapfrog.Util.File.File;
 import dev.px.leapfrog.Util.File.Impl.ModuleConfig;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,9 @@ public class ConfigManager {
         configs.forEach(File::load);
     }
 
+    /**
+     * @see dev.px.leapfrog.mixin.MixinMinecraftClient#saveConfigs(CallbackInfo) 
+     */
     public void saveAll() {
         configs.forEach(File::save);
     }

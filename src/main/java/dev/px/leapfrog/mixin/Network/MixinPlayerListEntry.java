@@ -24,7 +24,7 @@ public class MixinPlayerListEntry {
 
     @Inject(method = "<init>(Lcom/mojang/authlib/GameProfile;Z)V", at = @At("TAIL"))
     private void innitMouth(GameProfile profile, boolean secureChatEnforced, CallbackInfo ci) {
-        daTexture(profile);
+        loadCapeTexture(profile);
     }
 
     @Inject(method = "getSkinTextures", at = @At("TAIL"), cancellable = true)
@@ -36,18 +36,29 @@ public class MixinPlayerListEntry {
         }
     }
 
-    private void daTexture(GameProfile profile) {
+    @Unique
+    private void loadCapeTexture(GameProfile profile) {
         if (hasCapeLoaded) return;
         hasCapeLoaded = true;
 
-        String playerName = profile.getName();
-        CapeUser capeUser = Leapfrog.CAPE.findCapeUser(playerName);
+        CapeUser capeUser = null;
 
-        if (capeUser != null) {
-            switch (capeUser.getStatus()) {
-                case User -> customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
-                case Developer -> customCapeTexture = Identifier.of("leapfrog", "capes/devcape.png");
-            }
+        if (profile.getId() != null) {
+            capeUser = Leapfrog.CAPE.findCapeUserByUuid(profile.getId());
+        }
+
+        if (capeUser == null && profile.getName() != null) {
+            capeUser = Leapfrog.CAPE.findCapeUser(profile.getName());
+        }
+
+        if (capeUser == null) {
+            // Apply default USER cape to players without registered capes
+            customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
+            Leapfrog.LOGGER.info("Applied default user cape for: " + profile.getName());
+        } else {
+            // Use the specific cape for registered users
+            customCapeTexture = Identifier.of("leapfrog", capeUser.getCapePath());
+            Leapfrog.LOGGER.info("Applied " + capeUser.getStatus() + " cape for: " + profile.getName());
         }
     }
 }

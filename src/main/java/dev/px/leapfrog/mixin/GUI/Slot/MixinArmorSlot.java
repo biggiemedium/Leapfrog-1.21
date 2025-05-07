@@ -2,6 +2,7 @@ package dev.px.leapfrog.mixin.GUI.Slot;
 
 import dev.px.leapfrog.Event.Player.PlayerCurseOfBindingEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Impl.Exploit.AntiBindingCurse;
 import net.minecraft.component.EnchantmentEffectComponentTypes;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.inventory.Inventory;
@@ -23,16 +24,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "net.minecraft.screen.slot.ArmorSlot")
 public abstract class MixinArmorSlot extends Slot {
 
-    @Shadow
-    @Final
+    @Shadow @Final
     private LivingEntity entity;
 
     public MixinArmorSlot(Inventory inventory, int index, int x, int y) {
         super(inventory, index, x, y);
     }
 
+
     /**
-      * Injects at the HEAD of canTakeItems to potentially bypass Curse of Binding
+     * Fires event for binding curse prevention
      */
     @Inject(
             method = "canTakeItems",
@@ -53,4 +54,5 @@ public abstract class MixinArmorSlot extends Slot {
             }
         }
     }
+
 }

@@ -8,6 +8,7 @@ import dev.px.leapfrog.Manager.Game.Entity.TargetManager;
 import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
+import dev.px.leapfrog.Util.Release.ReleaseHandler;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
@@ -21,11 +22,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * TODO:
  * Rework Gui -> Add Client settings
  * Rework Gui -> Change button colors
+ * Rework Gui -> Add scaling & Animations
  * Rework Gui -> Add grey to foreground of hud elements
  * Target Manager -> Cleaner solution
  * Rendering -> Move to NanoVG
  * Rendering -> Fix Block renderer
  * Rework Gui-> Add Dropdown gui
+ * Playtime Manager -> Add options for on first join
+ * Playtime Manager -> Record total time, in game time (per server)
  */
 public class Leapfrog implements ClientModInitializer {
 
@@ -35,7 +39,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	public static EventBus EVENT_BUS = new EventBus();
 	public static Leapfrog LEAPFROG = new Leapfrog();
-	public static Release RELEASE = Release.DEVELOPMENT;
+	public static ReleaseHandler RELEASE = ReleaseHandler.initialize(Release.DEVELOPMENT);
 
 	public static ThreadManager THREAD;
 	public static ModuleManager MODULE;
@@ -67,7 +71,11 @@ public class Leapfrog implements ClientModInitializer {
 	public static InteractionManager INTERACTION;
 	public static BlockRendererManager RENDERER;
 	public static ShaderManager SHADER;
+	public static SessionManager SESSION;
 
+	/**
+	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient#start(RunArgs, CallbackInfo) 
+	 */
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
 		EVENT_BUS.register(this);
@@ -143,6 +151,9 @@ public class Leapfrog implements ClientModInitializer {
 
 		SHADER = new ShaderManager();
 		LOGGER.info("ShaderManager initialized successfully.");
+
+		SESSION = new SessionManager();
+		LOGGER.info("SessionManager initialized successfully.");
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");

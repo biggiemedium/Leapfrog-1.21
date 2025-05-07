@@ -24,6 +24,7 @@ import org.lwjgl.opengl.GL;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -38,13 +39,10 @@ public abstract class MixinMinecraftClient {
 
     @Shadow @Final private Window window;
 
-   // @Shadow protected abstract void handleResourceReloadException(Throwable throwable, MinecraftClient.@Nullable LoadingContext loadingContext);
-
     @Shadow protected abstract void checkGameData();
 
-   // @Shadow protected abstract void onFinishedLoading(MinecraftClient.LoadingContext loadingContext);
-
     @Shadow @Final private ResourceReloadLogger resourceReloadLogger;
+
 
     @Inject(method = "<init>", at = @At("TAIL"))
     public void start(RunArgs args, CallbackInfo ci) {
@@ -101,8 +99,8 @@ public abstract class MixinMinecraftClient {
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
         StringBuilder builder = new StringBuilder(Leapfrog.NAME);
         builder.append(" | v" + Leapfrog.VERSION);
-        if(Leapfrog.RELEASE != Release.RELEASE) {
-            builder.append(" " + (Leapfrog.RELEASE == Release.DEVELOPMENT ?  "- development" : "- beta"));
+        if(!Leapfrog.RELEASE.isRelease()) {
+            builder.append(" " + (Leapfrog.RELEASE.isDevelopment() ?  "- development" : "- beta"));
         }
         cir.setReturnValue(builder.toString());
     }

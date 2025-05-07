@@ -21,12 +21,7 @@ public class ManagedList<T> extends ArrayList<T> implements Manager<T> {
             throw new IllegalArgumentException("Cannot register null value");
         }
 
-        if (Leapfrog.RELEASE == Release.RELEASE && (value.getClass().isAnnotationPresent(Development.class) || value.getClass().isAnnotationPresent(Beta.class) )) {
-            Leapfrog.LOGGER.info("Skipping development item: " + value.getClass().getSimpleName());
-            return;
-        }
-
-        if (Leapfrog.RELEASE == Release.BETA && value.getClass().isAnnotationPresent(Development.class)) {
+        if (!Leapfrog.RELEASE.shouldLoad(value.getClass())) {
             Leapfrog.LOGGER.info("Skipping development item: " + value.getClass().getSimpleName());
             return;
         }

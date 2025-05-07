@@ -11,6 +11,7 @@ import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerUsingItemEvent;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Game.RotationManager;
 import dev.px.leapfrog.Util.Interfaces.MixinHooks.IClientEntityPlayer;
 import net.minecraft.block.Portal;
 import net.minecraft.client.MinecraftClient;
@@ -140,19 +141,16 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         }
     }
 
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    public void onTickPre(CallbackInfo ci) {
-        PlayerTickEvent event = new PlayerTickEvent(Event.Stage.Pre);
-        Leapfrog.EVENT_BUS.post(event);
-        if(event.isCancelled()) {
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tick()V", shift = At.Shift.BEFORE, ordinal = 0),
             cancellable = true)
     public void onTickHook(CallbackInfo ci) {
+        PlayerTickEvent event = new PlayerTickEvent(Event.Stage.Pre);
+        Leapfrog.EVENT_BUS.post(event);
+
+        /**
+         * @see RotationManager#onUpdate()
+         */
         Leapfrog.ROTATION.onUpdate(); // I don't usually like to hard code stuff in like this but its necessary for this
     }
 

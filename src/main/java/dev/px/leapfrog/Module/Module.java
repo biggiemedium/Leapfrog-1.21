@@ -23,6 +23,11 @@ import java.util.List;
 
 /**
  * @author PX
+ *
+ * TODO:
+ * Crystal Aura
+ * Hole Snap -> Use Baritone or pathfinding method
+ *
  */
 public class Module extends SettingHolder implements Comparable<Module>, MetaData {
 

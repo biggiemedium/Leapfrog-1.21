@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import java.util.Random;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class DiscordManager implements Global {
 
@@ -27,6 +28,10 @@ public class DiscordManager implements Global {
 
     private long lastStateUpdate = 0;
     private final long stateUpdateInterval = 5_000;
+
+    // Use AtomicReference for thread-safe data
+    private final AtomicReference<String> currentDetails = new AtomicReference<>("Main Menu");
+    private final AtomicReference<String> currentState = new AtomicReference<>("Idle...");
 
     /**
      * Creates and initializes the Discord RPC manager
@@ -47,8 +52,8 @@ public class DiscordManager implements Global {
         rpc.Discord_Initialize(applicationId, handlers, true, steamId);
 
         presence.largeImageKey = "leapfrog512";
-        presence.details = setDetails();
-        presence.state = setState();
+        presence.details = currentDetails.get();
+        presence.state = currentState.get();
         rpc.Discord_UpdatePresence(presence);
 
         // Schedule periodic RPC updates using ThreadManager
@@ -65,15 +70,22 @@ public class DiscordManager implements Global {
      */
     private void updatePresence() {
         try {
+            // First, update our data on the game thread
+            Leapfrog.THREAD.task().onGameThread().execute(() -> { // We have to make sure were running off the game thread or presence wont update
+                // Fetch details on game thread
+                currentDetails.set(fetchDetails());
+
+                long currentTime = System.currentTimeMillis();
+                if (currentTime - lastStateUpdate >= stateUpdateInterval) {
+                    currentState.set(fetchState());
+                    lastStateUpdate = currentTime;
+                }
+            });
+
+            // Then update the RPC with our safely obtained data
             rpc.Discord_RunCallbacks();
-            presence.details = setDetails();
-
-            long currentTime = System.currentTimeMillis();
-            if (currentTime - lastStateUpdate >= stateUpdateInterval) {
-                presence.state = setState();
-                lastStateUpdate = currentTime;
-            }
-
+            presence.details = currentDetails.get();
+            presence.state = currentState.get();
             rpc.Discord_UpdatePresence(presence);
         } catch (Exception e) {
             Leapfrog.LOGGER.error("Error updating Discord presence", e);
@@ -102,7 +114,7 @@ public class DiscordManager implements Global {
      * Determines the state message to display in Discord
      * @return The current state message
      */
-    private String setState() {
+    private String fetchState() {
         if (mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof CustomMainMenu) {
             return "Idle...";
         } else {
@@ -116,19 +128,20 @@ public class DiscordManager implements Global {
      * Array of possible status messages to display
      * @return Array of status messages
      */
-    private String[] states() {
+    public String[] states() {
         return new String[] {
                 "LeapFrog on top!",
                 "New bypasses!",
                 "Sponsored by Kermit!",
-                "Always one leap ahead",
                 "Frog gang rise up",
                 "Ribbit.exe is running",
                 "No new bypasses since 2019!",
                 "Its a \"Utility\" mod",
                 "Suck at the game? Install Leapfrog!",
-                "Small step for man. Big LEAP for clients",
-                "Biggest skid of 2025!"
+                "Biggest skid of 2025!",
+                "Tadpole in godmode",
+                "~~Bunny~~ Leap Hopping",
+                "Bug? Feature.",
         };
     }
 
@@ -136,7 +149,7 @@ public class DiscordManager implements Global {
      * Determines the details message to display in Discord
      * @return The current details message
      */
-    private String setDetails() {
+    private String fetchDetails() {
         if (mc.player == null)
             return "Main Menu";
 
@@ -144,11 +157,10 @@ public class DiscordManager implements Global {
             return mc.player.getName() + " | " + "Singleplayer";
         }
 
-        if (mc.player != null && !mc.isInSingleplayer() && mc.getServer() != null
-                && mc.getServer().getServerIp() != null) {
+        if (!mc.isInSingleplayer() && mc.getServer() != null && mc.getServer().getServerIp() != null) {
             return mc.player.getName() + " | " + "Multiplayer";
         }
 
-        return presence.details;
+        return currentDetails.get();
     }
 }

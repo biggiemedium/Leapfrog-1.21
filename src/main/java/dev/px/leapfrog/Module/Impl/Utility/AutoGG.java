@@ -10,6 +10,7 @@ import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.StringSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Release.Beta;
 import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.LinkedList;
@@ -21,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Module for automatically sending messages after a fight
  */
+@Beta
 @Module.ModuleInterface(name = "Auto GG", type = Type.Utility, description = "Send custom message to chat after a fight")
 public class AutoGG extends Module implements Global {
 

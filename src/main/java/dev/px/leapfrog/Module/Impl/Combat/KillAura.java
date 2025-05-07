@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -26,6 +27,8 @@ import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.network.packet.c2s.play.*;
@@ -47,7 +50,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @Module.ModuleInterface(name = "Kill Aura", type = Type.Combat, description = "Attacks entities")
 public class KillAura extends RotationModule implements TargetProvider {
 
-    // Target
     private BooleanSetting players = new BooleanSetting("Players", this, true);
     private BooleanSetting hostiles = new BooleanSetting("Hostiles", this, false);
     private final BooleanSetting passives = new BooleanSetting("Passives", this, false);
@@ -62,7 +64,7 @@ public class KillAura extends RotationModule implements TargetProvider {
             .add(new SubMode("Head"))
             .add(new SubMode("Torso"))
             .add(new SubMode("Feet"))
-            .setDefault("Head");
+            .setDefault("Feet");
     private final NumberSetting FOV = new NumberSetting("FOV Check", this, 180, 0, 180, 0);
 
     private final BooleanSetting walls = new BooleanSetting("Walls", this, true);
@@ -71,9 +73,9 @@ public class KillAura extends RotationModule implements TargetProvider {
 
     private final BooleanSetting sword = new BooleanSetting("Sword", this, true);
     private final BooleanSetting autoSwitch = new BooleanSetting("Auto Switch", this, false,
-            () -> !sword.getValue()); // Hide If -> sword is false
+            () -> !sword.getValue());
     private final NumberSetting switchDelay = new NumberSetting("Switch Delay", this,  0.0f,0.0f, 10.0f, 1,
-            () -> !autoSwitch.getValue() && !sword.getValue()); // Hide If -> Sword is false and auto switch is false
+            () -> !autoSwitch.getValue() && !sword.getValue());
 
     private final BooleanSetting attackDelay = new BooleanSetting("Attack Delay", this, true);
     private final NumberSetting attackSpeed = new NumberSetting("Attack Speed", this, 20, 1, 20, 1,
@@ -85,15 +87,15 @@ public class KillAura extends RotationModule implements TargetProvider {
     private final BooleanSetting awaitCrits = new BooleanSetting("Await Crits", this, true);
     private final BooleanSetting vanillaReach = new BooleanSetting("Vanilla Reach", this, true);
     private final NumberSetting range = new NumberSetting("Range", this, 4.5, 1.0, 6.0, 0.1,
-            () -> vanillaReach.getValue()); // Hide if -> Vanilla reach
+            () -> vanillaReach.getValue());
 
-    private BooleanSetting rotate = new BooleanSetting("Rotate", this, true);
+    private BooleanSetting rotate = new BooleanSetting("Rotate", this, false);
     private BooleanSetting silentRotate = new BooleanSetting("Silent Rotate", this, false,
             () -> !rotate.getValue());
     private BooleanSetting strictRotate = new BooleanSetting("Strict Rotate", this, false,
             () -> !rotate.getValue());
     private NumberSetting rotateLimit = new NumberSetting("Yaw Step Limit", this, 180, 1, 180, 0,
-            () -> !rotate.getValue() && !strictRotate.getValue());
+            () -> !rotate.getValue() || !strictRotate.getValue());
 
     private final BooleanSetting stopSprint = new BooleanSetting("Stop Sprinting", this, false);
     private final BooleanSetting smartShield = new BooleanSetting("Smart Shield", this, true);
@@ -149,7 +151,7 @@ public class KillAura extends RotationModule implements TargetProvider {
     }
 
     @Subscribe
-    public void onUpdate(PlayerUpdateEvent event) {
+    public void onUpdate(PlayerTickEvent event) {
         if(isNullCheck()) return;
         switch (event.getStage()) {
             case Pre -> {
@@ -169,7 +171,6 @@ public class KillAura extends RotationModule implements TargetProvider {
                     autoSwap.reset();
                 }
 
-                // END PRE
                 boolean sword = mc.player.getMainHandStack().getItem() instanceof SwordItem;
                 if (autoSwitch.getValue() && autoSwap.passed(500) && !sword) {
                     int slot = getSwordSlot();
@@ -183,8 +184,7 @@ public class KillAura extends RotationModule implements TargetProvider {
                 }
 
                 if (rotate.getValue()) {
-                    float[] rotation = RotationUtil.getRotationsTo(mc.player.getEyePos(),
-                            getTargetSpot(currentTarget));
+                    float[] rotation = RotationUtil.getRotationsTo(mc.player.getEyePos(), getTargetSpot(currentTarget));
                     if (!silentRotate.getValue() && strictRotate.getValue()) {
                         float serverYaw = Leapfrog.ROTATION.getWrappedYaw();
                         float diff = serverYaw - rotation[0];
@@ -276,7 +276,6 @@ public class KillAura extends RotationModule implements TargetProvider {
 
     private void preAttackTarget() {
         final ItemStack offhand = mc.player.getOffHandStack();
-        // Shield state
         shielding = false;
         if (smartShield.getValue()) {
             shielding = offhand.getItem() == Items.SHIELD && mc.player.isBlocking();
@@ -326,7 +325,6 @@ public class KillAura extends RotationModule implements TargetProvider {
                 return;
             }
 
-            // Grim
             sendPacket(new PlayerMoveC2SPacket.Full(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround()));
             critTimer.reset();
             mc.player.addCritParticles(entity);
@@ -337,13 +335,34 @@ public class KillAura extends RotationModule implements TargetProvider {
      * Updates the current target based on settings
      */
     private void updateTarget() {
-        List<LivingEntity> potentialTargets = Leapfrog.TARGET.getTargets(players.getValue(), hostiles.getValue(), passives.getValue());
+        List<LivingEntity> potentialTargets = new ArrayList<>();
 
-        if (!walls.getValue()) {
-            potentialTargets.removeIf(entity -> !mc.player.canSee(entity));
+        if (mc.world != null) {
+            for (Entity entity : mc.world.getEntities()) {
+                if (entity == null || entity == mc.player || !(entity instanceof LivingEntity livingEntity)) {
+                    continue;
+                }
+
+                boolean isValidType = (entity instanceof PlayerEntity && players.getValue()) ||
+                        (entity instanceof HostileEntity && hostiles.getValue()) ||
+                        (entity instanceof PassiveEntity && passives.getValue());
+
+                if (!isValidType || livingEntity.isDead() || livingEntity.getHealth() <= 0) {
+                    continue;
+                }
+
+                if (!walls.getValue() && !mc.player.canSee(livingEntity)) {
+                    continue;
+                }
+
+                if (livingEntity.distanceTo(mc.player) > Math.max(range.getValue().floatValue() * 1.5f, 10f)) {
+                    continue;
+                }
+
+                potentialTargets.add(livingEntity);
+            }
         }
 
-        // Sort targets based on selected mode
         if (!potentialTargets.isEmpty()) {
             switch (targetMode.getValue().getName()) {
                 case "Closest":
@@ -353,17 +372,22 @@ public class KillAura extends RotationModule implements TargetProvider {
                     potentialTargets.sort(Comparator.comparingDouble(LivingEntity::getHealth));
                     break;
                 case "Armor":
-                    potentialTargets.sort(Comparator.comparingDouble(entity -> getArmorDurability(entity)));
+                    potentialTargets.sort(Comparator.comparingDouble(this::getArmorDurability));
                     break;
                 case "Strong":
                     potentialTargets.sort(Comparator.comparingDouble(LivingEntity::getHealth).reversed());
                     break;
             }
 
-            currentTarget = potentialTargets.get(0);
-        } else {
-            currentTarget = null;
+            for (LivingEntity entity : potentialTargets) {
+                if (isInAttackRange(mc.player.getEyePos(), entity)) {
+                    currentTarget = entity;
+                    return;
+                }
+            }
         }
+
+        currentTarget = null;
     }
 
     private Vec3d getTargetSpot(Entity entity) {
@@ -387,7 +411,7 @@ public class KillAura extends RotationModule implements TargetProvider {
                 emax += armor.getMaxDamage();
             }
         }
-        return 100.0f - edmg / emax;
+        return emax > 0 ? 100.0f - (edmg / emax) : 0f;
     }
 
     public boolean isHoldingSword() {
@@ -399,7 +423,6 @@ public class KillAura extends RotationModule implements TargetProvider {
     private int getSwordSlot() {
         float sharp = 0.0f;
         int slot = -1;
-        // Maximize item attack damage
         for (int i = 0; i < 9; i++) {
             final ItemStack stack = mc.player.getInventory().getStack(i);
             if (stack.getItem() instanceof SwordItem swordItem) {
@@ -486,6 +509,6 @@ public class KillAura extends RotationModule implements TargetProvider {
 
     @Override
     public @Nullable LivingEntity getTarget() {
-        return currentTarget instanceof PlayerEntity ? this.currentTarget : null;
+        return currentTarget;
     }
 }

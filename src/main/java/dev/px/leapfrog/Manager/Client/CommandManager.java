@@ -28,11 +28,10 @@ public class CommandManager extends ArrayList<Command> {
             throw new IllegalArgumentException("Command already registered: " + command.getName());
         }
 
-        if (Leapfrog.RELEASE == Release.RELEASE) {
-            if (command.getClass().isAnnotationPresent(Development.class)) {
-                Leapfrog.LOGGER.info("Skipping development module: " + command.getName());
-                return;
-            }
+
+        if (!Leapfrog.RELEASE.shouldLoad(command.getClass())) {
+            Leapfrog.LOGGER.info("Skipping development module: " + command.getName());
+            return;
         }
 
         this.add(command);

@@ -1,15 +1,24 @@
 package dev.px.leapfrog.Module.Impl.Visual;
 
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Visuals.ShaderManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.Util.Render.Shaders.API.ShaderEffect;
+import dev.px.leapfrog.Util.Release.Beta;
 
 import java.awt.*;
 
+/**
+ * Renders shaders over entities, items, and more creating interesting effects
+ * @see dev.px.leapfrog.mixin.Render.MixinWorldRenderer
+ */
+@Beta
 @Module.ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
 public class Shaders extends Module {
+
 
     private final BooleanSetting items = new BooleanSetting("Items", this, true);
     private final BooleanSetting crystals = new BooleanSetting("Crystals", this, true);
@@ -17,30 +26,13 @@ public class Shaders extends Module {
 
     private final ModeSetting mode = new ModeSetting("Shader Mode", this)
             .add(new SubMode("Outline"))
-            .add(new SubMode("Galaxy"))
-            .add(new SubMode("Rainbow"))
             .setDefault("Outline");
 
     private final ColorSetting primaryColor = new ColorSetting("Primary Color", this, Color.WHITE);
     private final ColorSetting secondaryColor = new ColorSetting("Secondary Color", this, new Color(255, 128, 0));
 
-    private final NumberSetting quality = new NumberSetting("Quality", this, 3, 1, 10, 1);
-    private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 2, 1, 5, 1);
-    private final NumberSetting alpha = new NumberSetting("Alpha", this, 1.0f, 0.1f, 1.0f, 0.1f);
-
-    /**
-     * Creates a new Shaders module
-     */
-    public Shaders() {
-
-    }
-
-    /**
-     * Gets the currently selected shader name
-     */
-    public String getSelectedShader() {
-        return mode.getValue().getName();
-    }
+    private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 3.0f, 1.0f, 10.0f, 0.5f);
+    private final NumberSetting quality = new NumberSetting("Quality", this, 3.0f, 1.0f, 10.0f, 1.0f);
 
     /**
      * Gets whether shaders should be applied to items
@@ -64,16 +56,16 @@ public class Shaders extends Module {
     }
 
     /**
-     * Updates the current shader with the module's settings
+     * Gets the primary color
      */
-    public void updateShaderSettings() {
-        ShaderEffect shader = Leapfrog.SHADER.getShaderByName(getSelectedShader());
-        if (shader != null && shader.isLoaded()) {
-            shader.setPrimaryColor(primaryColor.getValue());
-            shader.setSecondaryColor(secondaryColor.getValue());
-            shader.setQuality(quality.getValue().intValue());
-            shader.setLineWidth(lineWidth.getValue().intValue());
-            shader.setAlpha(alpha.getValue().floatValue());
-        }
+    public Color getPrimaryColor() {
+        return primaryColor.getValue();
+    }
+
+    /**
+     * Gets the secondary color
+     */
+    public Color getSecondaryColor() {
+        return secondaryColor.getValue();
     }
 }

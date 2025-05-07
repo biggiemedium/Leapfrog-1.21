@@ -50,11 +50,9 @@ public class ElementManager extends ArrayList<Element> implements Global {
             throw new IllegalArgumentException("Element already registered: " + element.getName());
         }
 
-        if (Leapfrog.RELEASE == Release.RELEASE) {
-            if (element.getClass().isAnnotationPresent(Development.class)) {
-                Leapfrog.LOGGER.info("Skipping development element: " + element.getName());
-                return;
-            }
+        if (!Leapfrog.RELEASE.shouldLoad(element.getClass())) {
+            Leapfrog.LOGGER.info("Skipping development element: " + element.getName());
+            return;
         }
 
         this.add(element);

@@ -58,8 +58,7 @@ public class AntiCheatManager implements Global {
             // Basically servers send an interaction packet in a certain sequence
             transactions[index] = ((CommonPingS2CPacket) event.getPacket()).getParameter();
             ++index;
-            if (index == 4)
-            {
+            if (index == 4) {
                 //this is how grims sequence works
                 grimCheck();
             }

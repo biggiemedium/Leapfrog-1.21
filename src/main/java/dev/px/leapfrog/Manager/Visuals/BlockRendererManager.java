@@ -20,10 +20,12 @@ public class BlockRendererManager implements Global {
     private final Map<BlockPos, Animation> fadeBoxes = new ConcurrentHashMap<>();
     private final Map<BlockPos, Animation> fadeLines = new ConcurrentHashMap<>();
     private final Set<BlockPos> pendingPlacements = Collections.synchronizedSet(new HashSet<>());
+    private final Map<BlockPos, Long> animationStartTimes = new ConcurrentHashMap<>();
 
     private final int DEFAULT_BOX_ALPHA = 150; // Was 80
     private final int DEFAULT_LINE_ALPHA = 255; // Was 145
     private final int DEFAULT_FADE_TIME = 500; // Was 250
+    private final int DISPLAY_TIME = 250; // Time to display before fading
 
     public BlockRendererManager() {
         Leapfrog.EVENT_BUS.register(this);
@@ -49,11 +51,13 @@ public class BlockRendererManager implements Global {
 
         pendingPlacements.add(pos);
 
+        // Create animations in active state
         Animation boxAnimation = new Animation(fadeTime, true, Easing.LINEAR);
         Animation lineAnimation = new Animation(fadeTime, true, Easing.LINEAR);
 
         fadeBoxes.put(pos, boxAnimation);
         fadeLines.put(pos, lineAnimation);
+        animationStartTimes.put(pos, System.currentTimeMillis());
     }
 
     /**
@@ -63,25 +67,34 @@ public class BlockRendererManager implements Global {
         fadeBoxes.clear();
         fadeLines.clear();
         pendingPlacements.clear();
+        animationStartTimes.clear();
     }
 
     @Subscribe
     public void onRender(Render3DEvent event) {
         if (isNullCheck()) return;
 
+        long currentTime = System.currentTimeMillis();
+
         // Process box animations
         fadeBoxes.entrySet().removeIf(entry -> {
             BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
-            animation.setState(false);
+
+            // Only start fading after DISPLAY_TIME milliseconds
+            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            if (shouldFade) {
+                animation.setState(false);
+            }
 
             double factor = animation.getAnimationFactor() * DEFAULT_BOX_ALPHA;
             if (factor <= 0) {
                 // Animation finished, check if lines are also done
                 Animation lineAnimation = fadeLines.get(pos);
                 if (lineAnimation == null || lineAnimation.getAnimationFactor() * DEFAULT_LINE_ALPHA <= 0) {
-                    // Both animations are done, remove from pending placements
+                    // Both animations are done, remove from pending placements and start times
                     pendingPlacements.remove(pos);
+                    animationStartTimes.remove(pos);
                 }
                 return true;
             }
@@ -95,15 +108,21 @@ public class BlockRendererManager implements Global {
         fadeLines.entrySet().removeIf(entry -> {
             BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
-            animation.setState(false);
+
+            // Only start fading after DISPLAY_TIME milliseconds
+            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            if (shouldFade) {
+                animation.setState(false);
+            }
 
             double factor = animation.getAnimationFactor() * DEFAULT_LINE_ALPHA;
             if (factor <= 0) {
                 // Animation finished, check if box is also done
                 Animation boxAnimation = fadeBoxes.get(pos);
                 if (boxAnimation == null || boxAnimation.getAnimationFactor() * DEFAULT_BOX_ALPHA <= 0) {
-                    // Both animations are done, remove from pending placements
+                    // Both animations are done, remove from pending placements and start times
                     pendingPlacements.remove(pos);
+                    animationStartTimes.remove(pos);
                 }
                 return true;
             }

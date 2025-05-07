@@ -42,7 +42,6 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AntiBindingCurse());
         register(new ExtendedFirework());
         register(new FastMine());
-        register(new FrozenSpoof());
         register(new Hitboxes());
         register(new PortalAdjustments());
         register(new RotationAdjustments());
@@ -95,18 +94,10 @@ public class ModuleManager extends ArrayList<Module> {
         }
 
 
-        if (Leapfrog.RELEASE == Release.RELEASE) {
-            if (module.getClass().isAnnotationPresent(Development.class) || module.getClass().isAnnotationPresent(Beta.class)) {
-                Leapfrog.LOGGER.info("Skipping unreleased module: " + module.getName());
-                return;
-            }
-        }
+        if (!Leapfrog.RELEASE.shouldLoad(module.getClass())) {
+            Leapfrog.LOGGER.info("Skipping unreleased module: " + module.getName());
+            return;
 
-        if(Leapfrog.RELEASE == Release.BETA) {
-            if (module.getClass().isAnnotationPresent(Development.class)) {
-                Leapfrog.LOGGER.info("Skipping development module: " + module.getName());
-                return;
-            }
         }
 
         this.add(module);

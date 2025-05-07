@@ -2,102 +2,49 @@ package dev.px.leapfrog.Manager.Visuals;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
+import dev.px.leapfrog.Event.Render.Shaders.RenderEntityOutlineEvent;
+import dev.px.leapfrog.Event.Render.Shaders.RenderShaderEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Impl.Visual.Shaders;
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Render.Shaders.API.ShaderEffect;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
+import org.ladysnake.satin.api.event.ShaderEffectRenderCallback;
+import org.ladysnake.satin.api.managed.ManagedCoreShader;
+import org.ladysnake.satin.api.managed.ManagedFramebuffer;
+import org.ladysnake.satin.api.managed.ManagedShaderEffect;
+import org.ladysnake.satin.api.managed.ShaderEffectManager;
+import org.ladysnake.satin.api.managed.uniform.Uniform1f;
+import org.ladysnake.satin.api.managed.uniform.Uniform4f;
 
-import java.awt.*;
-import java.util.ArrayList;
+import java.awt.Color;
 import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Supplier;
-
+import java.util.HashSet;
+import java.util.Set;
 
 /**
- * Manager for shader effects
+ * Manager for shader effects using Satin API
  */
-public class ShaderManager extends ArrayList<ShaderEffect> implements Global {
+public class ShaderManager implements Global {
 
-    private final Map<String, ShaderEffect> shaderLookup = new HashMap<>();
+    private HashMap<String, ManagedShaderEffect> shaderEffectMap = new HashMap<>();
+    private HashMap<String, ManagedCoreShader> coreShaderHashMap = new HashMap<>();
 
-    /**
-     * Creates the shader manager and registers shaders
-     */
     public ShaderManager() {
-        Leapfrog.EVENT_BUS.register(this);
 
-        register(new ShaderEffect("Outline", "outline.json"));
-        register(new ShaderEffect("Galaxy", "galaxy.json"));
-        register(new ShaderEffect("Rainbow", "rainbow.json"));
-
-        LOGGER.info("Initialized ShaderManager with " + this.size() + " shaders");
     }
 
-    /**
-     * Registers a shader with the manager
-     */
-    public void register(ShaderEffect shader) {
-        if (shader == null) {
-            throw new IllegalArgumentException("Shader cannot be null");
-        }
+    public void renderPostProcesses() {
 
-        if (this.shaderLookup.containsKey(shader.getName().toLowerCase())) {
-            throw new IllegalArgumentException("Shader already registered: " + shader.getName());
-        }
-
-        this.add(shader);
-        this.shaderLookup.put(shader.getName().toLowerCase(), shader);
-        LOGGER.info("Registered shader: " + shader.getName() + (shader.isLoaded() ? " (loaded)" : " (failed to load)"));
     }
 
-    /**
-     * Event handler for render ticks to update shader time
-     */
     @Subscribe
-    public void onRenderTick(Render3DEvent event) {
-        for (ShaderEffect shader : this) {
-            shader.incrementTime(0.008f);
-        }
-    }
+    public void onRender3D(Render3DEvent event) {
 
-    /**
-     * Gets a shader by its name
-     */
-    public ShaderEffect getShaderByName(String name) {
-        if (name == null) return null;
-        return shaderLookup.get(name.toLowerCase());
-    }
-
-    /**
-     * Gets a shader using a name supplier
-     */
-    public ShaderEffect getShaderByName(Supplier<String> name) {
-        return name == null ? null : getShaderByName(name.get());
-    }
-
-    /**
-     * Applies a shader by name
-     */
-    public void applyShader(String name, float tickDelta) {
-        ShaderEffect shader = getShaderByName(name);
-        if (shader != null && shader.isLoaded()) {
-            LOGGER.info("Applying shader: " + name);
-            shader.render(tickDelta);
-        } else if (shader != null) {
-            LOGGER.debug("Skipping unloaded shader: " + name);
-        } else {
-            LOGGER.error("Failed to find shader: " + name);
-        }
-    }
-
-    /**
-     * Applies a shader using a name supplier
-     */
-    public void applyShader(Supplier<String> name, float tickDelta) {
-        applyShader(name.get(), tickDelta);
     }
 }

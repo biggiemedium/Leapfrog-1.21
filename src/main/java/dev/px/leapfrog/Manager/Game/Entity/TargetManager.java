@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Util.ADT.EntityTracker.EntityTracker;
@@ -22,6 +23,7 @@ import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * @author PX
@@ -29,91 +31,130 @@ import java.util.function.Predicate;
  */
 public class TargetManager implements Global {
 
-    private List<PlayerEntity> players;
-    private List<HostileEntity> hostiles;
-    private List<PassiveEntity> passives;
+    private List<PlayerEntity> players = new ArrayList<>();
+    private List<HostileEntity> hostiles = new ArrayList<>();
+    private List<PassiveEntity> passives = new ArrayList<>();
 
-    private float SEARCH_RANGE = 32;
     private PlayerEntity currentTarget;
+    private float searchRange = 32.0F;
 
     /**
-     * Defines different sorting methods for target selection
+     * Sort methods for target selection
      */
     public enum SortingMethod {
-        DISTANCE,
-        HEALTH,
-        ARMOR,
-        ANGLE
+        DISTANCE,  // Sort by closest distance
+        HEALTH,    // Sort by lowest health
+        ARMOR,     // Sort by lowest armor
+        ANGLE      // Sort by smallest angle from player view
     }
 
-    public TargetManager() {
-        this.players = new LinkedList<>();
-        this.hostiles = new LinkedList<>();
-        this.passives = new LinkedList<>();
-    }
-
+    /**
+     * Clear all entity lists and current target on disconnect
+     */
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        this.players.clear();
-        this.hostiles.clear();
-        this.passives.clear();
-        this.currentTarget = null;
+        clearTargets();
     }
 
+    /**
+     * Clear all entity lists and current target on World Change (teleport event)
+     */
+    @Subscribe
+    public void onWorldChange(WorldChangeEvent event) {
+        clearTargets();
+    }
+
+    /**
+     * Refresh target lists periodically and validate current target
+     */
     @Subscribe
     public void onUpdate(PlayerTickEvent event) {
-        if(isNullCheck()) return;
-        if(mc.player.age % 20 == 0) {
-            this.updateTargets();
+        if (isNullCheck()) return;
+
+        // Refresh targets every second (20 ticks)
+        if (mc.player.age % 20 == 0) {
+            updateEntityLists();
         }
 
-        if(currentTarget != null && (currentTarget.isDead() || currentTarget.distanceTo(mc.player) > SEARCH_RANGE)) {
+        // Clear current target if invalid
+        if (currentTarget != null && (currentTarget.isDead() || currentTarget.distanceTo(mc.player) > searchRange)) {
             currentTarget = null;
         }
     }
 
-    private void updateTargets() {
-        this.players.clear();
-        this.hostiles.clear();
-        this.passives.clear();
+    /**
+     * Updates all entity lists from the world
+     */
+    private void updateEntityLists() {
+        clearTargets();
 
-        for(Entity e : mc.world.getEntities()) {
-            if(e == null) continue;
-            if(!(e instanceof LivingEntity)) continue;
-            if(((LivingEntity) e).isDead()) continue;
+        if (isNullCheck() || mc.world == null) return;
 
-            if(e.distanceTo(mc.player) > SEARCH_RANGE) continue;
-
-            if(e instanceof PlayerEntity) {
-                if(Leapfrog.SOCIAL.isFriend(e.getName().getLiteralString())) {
-                    continue;
-                }
-                this.players.add((PlayerEntity) e);
-            } else if(e instanceof HostileEntity) {
-                this.hostiles.add((HostileEntity) e);
-            } else if(e instanceof PassiveEntity) {
-                this.passives.add((PassiveEntity) e);
+        mc.world.getEntities().forEach(entity -> {
+            if (entity == null || !(entity instanceof LivingEntity) ||
+                    ((LivingEntity)entity).isDead() || entity.distanceTo(mc.player) > searchRange) {
+                return;
             }
-        }
+
+            if (entity instanceof PlayerEntity player) {
+                // Skip friends
+                if (!Leapfrog.SOCIAL.isFriend(player.getName().getLiteralString())) {
+                    players.add(player);
+                }
+            } else if (entity instanceof HostileEntity hostile) {
+                hostiles.add(hostile);
+            } else if (entity instanceof PassiveEntity passive) {
+                passives.add(passive);
+            }
+        });
     }
 
     /**
-     * Gets the current target or finds a new one if none is selected
-     * @param method Sorting method to use when selecting a new target
-     * @return The current target entity
+     * Clears all entity lists and current target
      */
-    public PlayerEntity getCurrentTarget(SortingMethod method) {
-        if(currentTarget != null && !currentTarget.isDead() && currentTarget.distanceTo(mc.player) <= SEARCH_RANGE) {
-            return currentTarget;
+    private void clearTargets() {
+        players.clear();
+        hostiles.clear();
+        passives.clear();
+        currentTarget = null;
+    }
+
+    /**
+     * Returns a target for the TargetHUD from ANY TargetProvider module
+     * ONLY returns PlayerEntity targets (null if no player target is found)
+     * @return The PlayerEntity to display in the target HUD, or null if none
+     */
+    public PlayerEntity getTargetHUD() {
+        // First check all modules that implement TargetProvider for player targets
+        for (Module module : Leapfrog.MODULE) {
+            if (module instanceof TargetProvider && module.isToggled()) {
+                LivingEntity target = ((TargetProvider) module).getTarget();
+                if (target instanceof PlayerEntity playerTarget) {
+                    return playerTarget;
+                }
+            }
         }
 
-        PlayerEntity newTarget = findBestTarget(method);
-        setCurrentTarget(newTarget);
+        // Fall back to current target if it's a player
         return currentTarget;
     }
 
     /**
-     * Sets the current target entity
+     * Gets the current target or finds a new one using the specified sorting method
+     * @param method Sorting method to use for finding a new target
+     * @return The current or new target entity
+     */
+    public PlayerEntity getCurrentTarget(SortingMethod method) {
+        if (currentTarget != null && !currentTarget.isDead() && currentTarget.distanceTo(mc.player) <= searchRange) {
+            return currentTarget;
+        }
+
+        currentTarget = findBestTarget(method);
+        return currentTarget;
+    }
+
+    /**
+     * Manually sets the current target entity
      * @param target The entity to set as current target
      */
     public void setCurrentTarget(PlayerEntity target) {
@@ -121,49 +162,16 @@ public class TargetManager implements Global {
     }
 
     /**
-     * Gets the current target for display in the TargetHUD
-     * Prioritizes targets from modules implementing TargetProvider
-     * @return The player entity to display in the target HUD
-     */
-    public PlayerEntity getTargetHUD() {
-        // First check if we have a current target
-        if (currentTarget != null && !currentTarget.isDead() && currentTarget.distanceTo(mc.player) <= SEARCH_RANGE) {
-            return currentTarget;
-        }
-
-        // Look for targets from modules implementing TargetProvider
-        List<LivingEntity> moduleTargets = new ArrayList<>();
-
-        for (Module module : Leapfrog.MODULE) {
-            if (module instanceof TargetProvider && module.isToggled()) {
-                LivingEntity moduleTarget = ((TargetProvider) module).getTarget();
-                if (moduleTarget != null && moduleTarget instanceof PlayerEntity) {
-                    moduleTargets.add(moduleTarget);
-                }
-            }
-        }
-
-        // Sort by distance if we have multiple targets
-        if (!moduleTargets.isEmpty()) {
-            moduleTargets.sort(Comparator.comparingDouble(entity -> entity.distanceTo(mc.player)));
-            return (PlayerEntity) moduleTargets.get(0);
-        }
-
-        // Fall back to finding a target
-        return findBestTarget(SortingMethod.DISTANCE);
-    }
-
-    /**
-     * Finds the best target based on the sorting method
+     * Finds the best player target using the specified sorting method
      * @param method The method to sort targets by
      * @return The best target or null if none available
      */
     public PlayerEntity findBestTarget(SortingMethod method) {
-        if(players.isEmpty()) return null;
+        if (players.isEmpty()) return null;
 
         List<PlayerEntity> sortedPlayers = new ArrayList<>(players);
 
-        switch(method) {
+        switch (method) {
             case DISTANCE:
                 sortedPlayers.sort(Comparator.comparingDouble(player -> player.distanceTo(mc.player)));
                 break;
@@ -175,8 +183,7 @@ public class TargetManager implements Global {
                         player.getAttributeValue(EntityAttributes.GENERIC_ARMOR)));
                 break;
             case ANGLE:
-                sortedPlayers.sort(Comparator.comparingDouble(player ->
-                        getAngleToEntity(player)));
+                sortedPlayers.sort(Comparator.comparingDouble(this::getAngleToEntity));
                 break;
         }
 
@@ -184,55 +191,43 @@ public class TargetManager implements Global {
     }
 
     /**
-     * Calculates the angle to an entity from the player's perspective
-     * @param entity The target entity
-     * @return The angle in degrees
-     */
-    private double getAngleToEntity(Entity entity) {
-        double deltaX = entity.getX() - mc.player.getX();
-        double deltaZ = entity.getZ() - mc.player.getZ();
-        double yaw = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0;
-        double difference = Math.abs((yaw - mc.player.getYaw()) % 360.0);
-        return difference > 180.0 ? 360.0 - difference : difference;
-    }
-
-    /**
-     * Gets a list of entities based on specified types
-     * @param players Include player entities
-     * @param hostiles Include hostile entities
-     * @param passives Include passive entities
+     * Gets a combined list of entities based on specified types
+     * @param includePlayers Include player entities
+     * @param includeHostiles Include hostile entities
+     * @param includePassives Include passive entities
      * @return Combined list of requested entity types
      */
-    public List<LivingEntity> getTargets(boolean players, boolean hostiles, boolean passives) {
+    public List<LivingEntity> getTargets(boolean includePlayers, boolean includeHostiles, boolean includePassives) {
         List<LivingEntity> targets = new ArrayList<>();
 
-        if(players) {
-            targets.addAll(this.players);
+        if (includePlayers) {
+            targets.addAll(players);
         }
 
-        if(hostiles) {
-            targets.addAll(this.hostiles);
+        if (includeHostiles) {
+            targets.addAll(hostiles);
         }
 
-        if(passives) {
-            targets.addAll(this.passives);
+        if (includePassives) {
+            targets.addAll(passives);
         }
 
         return targets;
     }
 
     /**
-     * Gets sorted targets based on specified criteria
-     * @param players Include player entities
-     * @param hostiles Include hostile entities
-     * @param passives Include passive entities
+     * Gets sorted targets based on specified criteria and entity types
+     * @param includePlayers Include player entities
+     * @param includeHostiles Include hostile entities
+     * @param includePassives Include passive entities
      * @param method Sorting method to apply
      * @return Sorted list of entities
      */
-    public List<LivingEntity> getSortedTargets(boolean players, boolean hostiles, boolean passives, SortingMethod method) {
-        List<LivingEntity> targets = getTargets(players, hostiles, passives);
+    public List<LivingEntity> getSortedTargets(boolean includePlayers, boolean includeHostiles,
+                                               boolean includePassives, SortingMethod method) {
+        List<LivingEntity> targets = getTargets(includePlayers, includeHostiles, includePassives);
 
-        switch(method) {
+        switch (method) {
             case DISTANCE:
                 targets.sort(Comparator.comparingDouble(entity -> entity.distanceTo(mc.player)));
                 break;
@@ -251,6 +246,35 @@ public class TargetManager implements Global {
         return targets;
     }
 
+    /**
+     * Calculates the angle to an entity from the player's perspective
+     * @param entity The target entity
+     * @return The angle in degrees
+     */
+    private double getAngleToEntity(Entity entity) {
+        double deltaX = entity.getX() - mc.player.getX();
+        double deltaZ = entity.getZ() - mc.player.getZ();
+        double yaw = Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0;
+        double difference = Math.abs((yaw - mc.player.getYaw()) % 360.0);
+        return difference > 180.0 ? 360.0 - difference : difference;
+    }
+
+    /**
+     * Gets filtered targets matching a custom predicate
+     * @param includePlayers Include player entities
+     * @param includeHostiles Include hostile entities
+     * @param includePassives Include passive entities
+     * @param filter Custom filter predicate
+     * @return Filtered list of entities
+     */
+    public List<LivingEntity> getFilteredTargets(boolean includePlayers, boolean includeHostiles,
+                                                 boolean includePassives, Predicate<LivingEntity> filter) {
+        return getTargets(includePlayers, includeHostiles, includePassives).stream()
+                .filter(filter)
+                .collect(Collectors.toList());
+    }
+
+    // Getters
     public List<PlayerEntity> getPlayers() {
         return players;
     }
@@ -263,8 +287,12 @@ public class TargetManager implements Global {
         return passives;
     }
 
-    public float getSEARCH_RANGE() {
-        return SEARCH_RANGE;
+    public float getSearchRange() {
+        return searchRange;
+    }
+
+    public void setSearchRange(float searchRange) {
+        this.searchRange = searchRange;
     }
 
     public PlayerEntity getCurrentTarget() {
