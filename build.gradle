@@ -38,18 +38,18 @@ dependencies {
 	modImplementation "org.ladysnake:satin:${satin_version}"
 
 
-	implementation platform("org.lwjgl:lwjgl-bom:3.3.1")  // Changed to 3.3.1 to match previous suggestion
+	implementation platform("org.lwjgl:lwjgl-bom:3.3.3")
 	implementation "org.lwjgl:lwjgl"
 	implementation "org.lwjgl:lwjgl-nanovg"
 
 	// Native bindings - include all platforms with runtimeOnly
-	runtimeOnly "org.lwjgl:lwjgl:3.3.1:natives-windows"
-	runtimeOnly "org.lwjgl:lwjgl:3.3.1:natives-linux"
-	runtimeOnly "org.lwjgl:lwjgl:3.3.1:natives-macos"
+	runtimeOnly "org.lwjgl:lwjgl::natives-windows"
+	runtimeOnly "org.lwjgl:lwjgl::natives-linux"
+	runtimeOnly "org.lwjgl:lwjgl::natives-macos"
 
-	runtimeOnly "org.lwjgl:lwjgl-nanovg:3.3.1:natives-windows"
-	runtimeOnly "org.lwjgl:lwjgl-nanovg:3.3.1:natives-linux"
-	runtimeOnly "org.lwjgl:lwjgl-nanovg:3.3.1:natives-macos"
+	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-windows"
+	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-linux"
+	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-macos"
 
 	implementation 'com.google.guava:guava:31.1-jre'
 	//implementation 'club.minnced:java-discord-rpc:2.0.2'
