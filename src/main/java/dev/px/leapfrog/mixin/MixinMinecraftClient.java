@@ -3,36 +3,17 @@ package dev.px.leapfrog.mixin;
 import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
-import dev.px.leapfrog.Util.Release.Release;
-import dev.px.leapfrog.Util.Render.RenderUtil;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.RunArgs;
-import net.minecraft.client.gui.screen.Overlay;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.SplashOverlay;
 import net.minecraft.client.resource.ResourceReloadLogger;
 import net.minecraft.client.util.Window;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
-import org.checkerframework.checker.units.qual.A;
-import org.jetbrains.annotations.Nullable;
-import org.lwjgl.nanovg.NanoVGGL2;
-import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.io.File;
-import java.util.Objects;
 
 @Mixin(MinecraftClient.class)
 public abstract class MixinMinecraftClient {
@@ -109,5 +90,6 @@ public abstract class MixinMinecraftClient {
     public void saveConfigs(CallbackInfo ci) {
         Leapfrog.CONFIG.saveAll();
     }
-    
+
+
 }

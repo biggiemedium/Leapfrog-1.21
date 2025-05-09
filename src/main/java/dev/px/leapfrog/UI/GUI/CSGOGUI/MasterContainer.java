@@ -21,7 +21,7 @@ import java.awt.*;
  * This will be used for CSGO GUI's
  *
  */
-public class MasterContainer implements IComponent, IScroll, IKey {
+public final class MasterContainer implements IComponent, IScroll, IKey {
 
     private static final float PADDING = 9f;
     private static final float CATEGORY_WIDTH = 80f;

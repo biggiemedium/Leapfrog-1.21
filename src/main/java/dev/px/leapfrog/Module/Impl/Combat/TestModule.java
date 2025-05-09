@@ -16,16 +16,22 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.Util.Interfaces.IMixinPlayerInteractEntityC2SPacket;
 import dev.px.leapfrog.Util.Math.MovementUtil;
 import dev.px.leapfrog.Util.Release.Development;
+import dev.px.leapfrog.Util.Render.ChatUtil;
 import dev.px.leapfrog.mixin.Accessor.IMixinClientPlayerInteractionManager;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
@@ -43,33 +49,14 @@ public class TestModule extends Module {
 
     @Subscribe
     public void onMotion(PlayerMotionEvent event) {
-        event.setOnGround(true);
+        //event.setOnGround(true);
     }
 
     @Subscribe
-    public void ontick(PlayerTickEvent event) {
+    public void onPacketSend(PacketSendEvent event) {
+        if(isNullCheck()) return;
 
-        mc.player.setVelocity(new Vec3d(mc.player.getVelocity().x, 0, mc.player.getVelocity().z));
-        if (mc.options.jumpKey.isPressed()) {
-            mc.player.setVelocity(new Vec3d(mc.player.getVelocity().x, 1, mc.player.getVelocity().z));
-        } else if (mc.options.sneakKey.isPressed()) {
-            mc.player.setVelocity(new Vec3d(mc.player.getVelocity().x, -1, mc.player.getVelocity().z));
-        }
 
-        double spe = Math.max(speed.getValue().floatValue(), 0.2873f);
-        float forward = mc.player.input.movementForward;
-        float strafe = mc.player.input.movementSideways;
-        float yaw = mc.player.getYaw();
-        if (!MovementUtil.isMoving()) {
-            mc.player.setVelocity(new Vec3d(0, 0, 0));
-            return;
-        }
-        double rx = Math.cos(Math.toRadians(yaw + 90.0f));
-        double rz = Math.sin(Math.toRadians(yaw + 90.0f));
-        mc.player.setVelocity(
-                (forward * spe * rx) + (strafe * spe * rz),
-                mc.player.getVelocity().y,
-                (forward * spe * rz) - (strafe * spe * rx));
     }
 
 }

@@ -3,6 +3,9 @@ package dev.px.leapfrog.Manager.Visuals;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Font.FontDebugger;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
+import net.minecraft.util.Identifier;
+import org.lwjgl.nanovg.NVGPaint;
+import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
 import java.util.HashMap;
@@ -598,5 +601,125 @@ public class NanoVGManager implements Global {
     public void setTextAlign(int alignment) {
         if (!initialized) return;
         NanoVGRenderer.textAlign(NanoVGRenderer.getContext(), alignment);
+    }
+
+    /**
+     * Loads an image and creates a NanoVG image handle
+     *
+     * @param path Path to the image file (can be a resource identifier string)
+     * @param flipY Whether to flip the image vertically
+     * @return Image handle that can be used with drawImage, or 0 on failure
+     */
+    public int createImage(String path, boolean flipY) {
+        if (!initialized) return 0;
+
+        long vg = NanoVGRenderer.getContext();
+        int flags = flipY ? NanoVG.NVG_IMAGE_FLIPY : 0;
+
+        try {
+            Identifier identifier = null;
+            if (path.contains(":")) {
+                identifier = Identifier.of(path);
+            } else {
+                identifier = Identifier.of("minecraft", path);
+            }
+
+            // Get resource path and convert to file system path
+            java.io.InputStream stream = mc.getResourceManager().getResource(identifier).get().getInputStream();
+
+            // Write to temp file that NanoVG can read
+            java.io.File tempFile = java.io.File.createTempFile("nvgimage", ".png");
+            tempFile.deleteOnExit();
+
+            java.nio.file.Files.copy(
+                    stream,
+                    tempFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            );
+
+            int imageHandle = NanoVG.nvgCreateImage(vg, tempFile.getAbsolutePath(), flags);
+
+            if (imageHandle == 0) {
+                LOGGER.error("Failed to load image: " + path);
+                return 0;
+            }
+
+            stream.close();
+            return imageHandle;
+        } catch (Exception e) {
+            LOGGER.error("Error loading image: " + path, e);
+            return 0;
+        }
+    }
+
+    /**
+     * Draws an image at the specified position
+     *
+     * @param x X position
+     * @param y Y position
+     * @param width Image width
+     * @param height Image height
+     * @param imageHandle Handle returned by createImage
+     * @param alpha Opacity (0.0-1.0)
+     */
+    public void drawImage(float x, float y, float width, float height, int imageHandle, float alpha) {
+        if (!initialized || imageHandle == 0) return;
+
+        long vg = NanoVGRenderer.getContext();
+
+        NanoVG.nvgBeginPath(vg);
+        NanoVG.nvgRect(vg, x, y, width, height);
+
+        NVGPaint imagePaint = NVGPaint.calloc();
+        NanoVG.nvgImagePattern(vg, x, y, width, height, 0, imageHandle, alpha, imagePaint);
+        NanoVG.nvgFillPaint(vg, imagePaint);
+        NanoVG.nvgFill(vg);
+        imagePaint.free();
+    }
+
+    /**
+     * Draws an image at the specified position with rotation
+     *
+     * @param x X position
+     * @param y Y position
+     * @param width Image width
+     * @param height Image height
+     * @param imageHandle Handle returned by createImage
+     * @param alpha Opacity (0.0-1.0)
+     * @param angle Rotation angle in radians
+     */
+    public void drawImageRotated(float x, float y, float width, float height, int imageHandle, float alpha, float angle) {
+        if (!initialized || imageHandle == 0) return;
+
+        long vg = NanoVGRenderer.getContext();
+
+        saveState();
+
+        translate(x + width/2, y + height/2);
+        rotate(angle);
+        translate(-(x + width/2), -(y + height/2));
+
+        NanoVG.nvgBeginPath(vg);
+        NanoVG.nvgRect(vg, x, y, width, height);
+
+        NVGPaint imagePaint = NVGPaint.calloc();
+        NanoVG.nvgImagePattern(vg, x, y, width, height, 0, imageHandle, alpha, imagePaint);
+        NanoVG.nvgFillPaint(vg, imagePaint);
+        NanoVG.nvgFill(vg);
+        imagePaint.free();
+
+        restoreState();
+    }
+
+    /**
+     * Deletes an image when no longer needed
+     *
+     * @param imageHandle Handle of the image to delete
+     */
+    public void deleteImage(int imageHandle) {
+        if (!initialized || imageHandle == 0) return;
+
+        long vg = NanoVGRenderer.getContext();
+        NanoVG.nvgDeleteImage(vg, imageHandle);
     }
 }

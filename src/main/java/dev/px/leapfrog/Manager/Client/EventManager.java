@@ -52,11 +52,11 @@ public class EventManager implements Global {
 
     @Subscribe
     public void onToggle(ModuleToggleEvent event) {
-        if(event.getModule().isToggled()) {
-            Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Enabled", event.getModule().getName() + " has been toggled", NotificationType.SUCCESS, 3_000);
-        } else {
-            Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Disabled", event.getModule().getName() + " has been toggled", NotificationType.ERROR, 3_000);
-        }
+        //if(event.getModule().isToggled()) {
+        //    Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Enabled", event.getModule().getName() + " has been toggled", NotificationType.SUCCESS, 3_000);
+        //} else {
+        //    Leapfrog.NOTIFICATION.show(event.getModule().getName() + " Disabled", event.getModule().getName() + " has been toggled", NotificationType.ERROR, 3_000);
+        //}
     }
 
     @Subscribe

@@ -1,13 +1,16 @@
 package dev.px.leapfrog.mixin.Network;
 
+import dev.px.leapfrog.Event.Network.ConnectEvent;
 import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Network.Packet.SilentPacketEvent;
 import dev.px.leapfrog.Leapfrog;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelPipeline;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.DisconnectionInfo;
+import net.minecraft.network.listener.ClientLoginPacketListener;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,10 +20,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientConnection.class)
-public class MixinClientConnection {
+public abstract class MixinClientConnection {
 
     @Shadow
     private Channel channel;
+
+    @Shadow public abstract void addFlowControlHandler(ChannelPipeline pipeline);
 
     @Inject(method = "send(Lnet/minecraft/network/packet/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void onSendPacket(Packet<?> packet, CallbackInfo ci) {
@@ -59,5 +64,10 @@ public class MixinClientConnection {
     @Inject(method = "disconnect(Lnet/minecraft/network/DisconnectionInfo;)V", at = @At("TAIL"), cancellable = true)
     public void onDisconnect(DisconnectionInfo disconnectionInfo, CallbackInfo ci) {
         Leapfrog.EVENT_BUS.post(new DisconnectEvent());
+    }
+
+    @Inject(method = "connect(Ljava/lang/String;ILnet/minecraft/network/listener/ClientLoginPacketListener;)V", at = @At("HEAD"), cancellable = true)
+    public void onConnect(String address, int port, ClientLoginPacketListener listener, CallbackInfo ci) {
+        Leapfrog.EVENT_BUS.post(new ConnectEvent(address, port));
     }
 }

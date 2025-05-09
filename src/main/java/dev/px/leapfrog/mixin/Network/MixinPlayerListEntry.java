@@ -3,6 +3,7 @@ package dev.px.leapfrog.mixin.Network;
 import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Game.Entity.CapeUser;
+import dev.px.leapfrog.Util.Global;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.util.Identifier;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlayerListEntry.class)
-public class MixinPlayerListEntry {
+public class MixinPlayerListEntry implements Global {
 
     @Unique
     private boolean hasCapeLoaded;
@@ -51,14 +52,18 @@ public class MixinPlayerListEntry {
             capeUser = Leapfrog.CAPE.findCapeUser(profile.getName());
         }
 
-        if (capeUser == null) {
-            // Apply default USER cape to players without registered capes
-            customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
-            Leapfrog.LOGGER.info("Applied default user cape for: " + profile.getName());
-        } else {
+        if (capeUser != null) {
             // Use the specific cape for registered users
             customCapeTexture = Identifier.of("leapfrog", capeUser.getCapePath());
             Leapfrog.LOGGER.info("Applied " + capeUser.getStatus() + " cape for: " + profile.getName());
+        } else if (mc.player != null && (
+                (profile.getId() != null && profile.getId().equals(mc.player.getUuid())) ||
+                        (profile.getName() != null && profile.getName().equals(mc.player.getName()))
+        )) {
+            // Only apply default USER cape to the client player if they don't have a registered cape
+            customCapeTexture = Identifier.of("leapfrog", "capes/usercape.png");
+            Leapfrog.LOGGER.info("Applied default user cape for client player: " + profile.getName());
         }
+        // No cape for other players
     }
 }

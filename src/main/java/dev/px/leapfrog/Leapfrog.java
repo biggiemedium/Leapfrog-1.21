@@ -155,7 +155,7 @@ public class Leapfrog implements ClientModInitializer {
 
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
-
+		onShutdownHook();
 	}
 
 	public static void onShutdownHook() {
@@ -166,6 +166,7 @@ public class Leapfrog implements ClientModInitializer {
 			THREAD.shutdown();
 			HOLE.shutdown();
 			DISCORD.shutDown();
+			SESSION.shutdown();
 		}));
 	}
 

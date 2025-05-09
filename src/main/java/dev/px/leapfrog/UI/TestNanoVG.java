@@ -29,11 +29,9 @@ public class TestNanoVG extends Screen implements Global {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        this.renderBackground(context, mouseX, mouseY, delta);
 
-        // Begin NanoVG rendering
-        Leapfrog.NANOVG.beginRender();
-
-        // Using try-with-resources to ensure proper cleanup
+// Using try-with-resources to ensure proper cleanup
         try (var canvas = NanoUI.begin()) {
             if (canvas == null) return;
 
@@ -84,7 +82,7 @@ public class TestNanoVG extends Screen implements Global {
             NanoUI.shape()
                     .rect(70, 220, 100, 60)
                     .fill(new Color(0, 0, 255, 200))
-                    .shadow(new Color(0, 0, 0, 100), 5, 5, 10)
+                    .shadow(new Color(0, 0, 0, 150), 8, 8, 15)
                     .render();
 
             // 4. Gradient Effect
@@ -113,11 +111,11 @@ public class TestNanoVG extends Screen implements Global {
 
             NanoUI.shape()
                     .circle(120, 360, 30)
-                    .fill(new Color(255, 255, 0, 200))
-                    .glow(new Color(255, 255, 0, 100), 15)
+                    .fill(new Color(255, 255, 0, 220))
+                    .glow(new Color(255, 255, 0, 170), 15)
                     .render();
 
-            // 6. Combined Effects (Glass Panel)
+            // 6. Glass Panel
             NanoUI.text("Glass Panel")
                     .pos(270, 320)
                     .size(16)
@@ -126,17 +124,30 @@ public class TestNanoVG extends Screen implements Global {
                     .render();
 
             new GlassPanel(220, 340, 100, 60)
-                    .transparency(30)
+                    .transparency(5)  // Very low transparency for true glass look
                     .blur(8)
-                    .cornerRadius(10)
-                    .border(new Color(255, 255, 255, 100), 1)
-                    .shadow(new Color(0, 0, 0, 50), true)
+                    .cornerRadius(12)
+                    .border(new Color(19, 15, 15, 80), 1)
+                    .shadow(new Color(0, 0, 0, 70), true)
+                    .shadowProperties(5, 5, 15)
                     .render();
         }
-
     }
 
+    /**
+     * Ensures NanoVG states are properly cleaned up when the screen is closed
+     */
+    @Override
+    public void removed() {
+        super.removed();
 
+        // Force cleanup of any lingering NanoVG state
+        if (Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized()) {
+            // Save and restore state to ensure proper cleanup
+            Leapfrog.NANOVG.saveState();
+            Leapfrog.NANOVG.restoreState();
+        }
+    }
 
     @Override
     public boolean shouldPause() {

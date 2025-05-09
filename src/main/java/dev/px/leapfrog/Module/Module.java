@@ -27,7 +27,7 @@ import java.util.List;
  * TODO:
  * Crystal Aura
  * Hole Snap -> Use Baritone or pathfinding method
- *
+ * Chunk Animator
  */
 public class Module extends SettingHolder implements Comparable<Module>, MetaData {
 

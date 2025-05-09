@@ -1,11 +1,7 @@
 package dev.px.leapfrog.Manager.Client;
 
-import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Util.File.Impl.AccentColorConfig;
-import dev.px.leapfrog.Util.File.Impl.ElementConfig;
-import dev.px.leapfrog.Util.File.Impl.GUIConfig;
+import dev.px.leapfrog.Util.File.Impl.*;
 import dev.px.leapfrog.Util.File.File;
-import dev.px.leapfrog.Util.File.Impl.ModuleConfig;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
@@ -21,6 +17,7 @@ public class ConfigManager {
         register(new AccentColorConfig());
         register(new ModuleConfig());
         register(new ElementConfig());
+        register(new SessionConfig());
 
         loadAll();
     }

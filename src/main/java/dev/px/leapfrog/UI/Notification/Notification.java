@@ -3,6 +3,9 @@ package dev.px.leapfrog.UI.Notification;
 import dev.px.leapfrog.Util.Math.timer.Timer;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
+/**
+ * Represents an on-screen notification
+ */
 public class Notification {
 
     private String title;
@@ -12,7 +15,8 @@ public class Notification {
     private NotificationType type;
     private long duration;
     private Timer timer;
-    private boolean demo, shouldRemove;
+    private boolean demo;
+    private boolean shouldRemove;
 
     /**
      * Creates a new notification
@@ -99,11 +103,27 @@ public class Notification {
     }
 
     /**
+     * Sets the notification title
+     * @param title New title
+     */
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    /**
      * Gets the notification content
      * @return Content string
      */
     public String getContent() {
         return content;
+    }
+
+    /**
+     * Sets the notification content
+     * @param content New content
+     */
+    public void setContent(String content) {
+        this.content = content;
     }
 
     /**
@@ -115,6 +135,14 @@ public class Notification {
     }
 
     /**
+     * Sets the notification type
+     * @param type New notification type
+     */
+    public void setType(NotificationType type) {
+        this.type = type;
+    }
+
+    /**
      * Gets the notification duration
      * @return Duration in milliseconds
      */
@@ -123,10 +151,26 @@ public class Notification {
     }
 
     /**
+     * Sets the notification duration
+     * @param duration New duration in milliseconds
+     */
+    public void setDuration(long duration) {
+        this.duration = duration;
+    }
+
+    /**
      * Checks if this is a demo notification
      * @return True if demo
      */
     public boolean isDemo() {
         return demo;
+    }
+
+    /**
+     * Sets whether this is a demo notification
+     * @param demo Demo state
+     */
+    public void setDemo(boolean demo) {
+        this.demo = demo;
     }
 }

@@ -23,6 +23,9 @@ import java.util.Arrays;
  * Taken from shoreline client, sorry not sorry
  *
  * https://www.youtube.com/watch?v=aE69eCmhRRM&t=68s
+ *
+ * NCP
+ * https://github.com/NoCheatPlus/NoCheatPlus/tree/master/NCPCore/src/main/java/fr/neatmonster/nocheatplus
  */
 public class AntiCheatManager implements Global {
 

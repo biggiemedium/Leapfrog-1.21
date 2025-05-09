@@ -9,10 +9,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.*;
 import dev.px.leapfrog.Module.Impl.Exploit.*;
 import dev.px.leapfrog.Module.Impl.Movement.*;
-import dev.px.leapfrog.Module.Impl.Utility.AntiAFK;
-import dev.px.leapfrog.Module.Impl.Utility.FarmAdjustments;
-import dev.px.leapfrog.Module.Impl.Utility.MiddleClick;
-import dev.px.leapfrog.Module.Impl.Utility.XCarry;
+import dev.px.leapfrog.Module.Impl.Utility.*;
 import dev.px.leapfrog.Module.Impl.Visual.*;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
@@ -43,6 +40,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ExtendedFirework());
         register(new FastMine());
         register(new Hitboxes());
+        register(new PingSpoof());
         register(new PortalAdjustments());
         register(new RotationAdjustments());
 
@@ -60,11 +58,13 @@ public class ModuleManager extends ArrayList<Module> {
         // Utility
         register(new AntiAFK());
         //register(new AutoGG());
+        register(new ChestSwap());
         register(new FarmAdjustments());
         register(new MiddleClick());
         register(new XCarry());
 
         // Visual
+        register(new DebugInfo());
         register(new BeaconRange());
         register(new BlockOverlay());
         register(new BreakOverlay());

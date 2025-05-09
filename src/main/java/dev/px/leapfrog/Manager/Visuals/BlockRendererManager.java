@@ -21,18 +21,19 @@ public class BlockRendererManager implements Global {
     private final Map<BlockPos, Animation> fadeLines = new ConcurrentHashMap<>();
     private final Set<BlockPos> pendingPlacements = Collections.synchronizedSet(new HashSet<>());
     private final Map<BlockPos, Long> animationStartTimes = new ConcurrentHashMap<>();
+    private final Set<BlockPos> permanentPlacements = Collections.synchronizedSet(new HashSet<>());
 
-    private final int DEFAULT_BOX_ALPHA = 150; // Was 80
-    private final int DEFAULT_LINE_ALPHA = 255; // Was 145
-    private final int DEFAULT_FADE_TIME = 500; // Was 250
-    private final int DISPLAY_TIME = 250; // Time to display before fading
+    private final int DEFAULT_BOX_ALPHA = 150;
+    private final int DEFAULT_LINE_ALPHA = 255;
+    private final int DEFAULT_FADE_TIME = 500;
+    private final int DISPLAY_TIME = 250;
 
     public BlockRendererManager() {
         Leapfrog.EVENT_BUS.register(this);
     }
 
     /**
-     * Adds a placement to be rendered with default animation settings
+     * Adds a temporary placement that will fade after the display time
      * @param pos The position to render
      */
     public void addPlacement(BlockPos pos) {
@@ -40,18 +41,17 @@ public class BlockRendererManager implements Global {
     }
 
     /**
-     * Adds a placement to be rendered with custom animation time
+     * Adds a temporary placement with custom fade time
      * @param pos The position to render
      * @param fadeTime Time for animation in ms
      */
     public void addPlacement(BlockPos pos, int fadeTime) {
-        if (fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) || pendingPlacements.contains(pos)) {
+        if (isPositionRegistered(pos)) {
             return;
         }
 
         pendingPlacements.add(pos);
 
-        // Create animations in active state
         Animation boxAnimation = new Animation(fadeTime, true, Easing.LINEAR);
         Animation lineAnimation = new Animation(fadeTime, true, Easing.LINEAR);
 
@@ -61,13 +61,75 @@ public class BlockRendererManager implements Global {
     }
 
     /**
-     * Clears all current placements
+     * Adds a permanent placement that will remain until explicitly removed
+     * @param pos The position to render
+     */
+    public void addPermanentPlacement(BlockPos pos) {
+        if (isPositionRegistered(pos)) {
+            return;
+        }
+
+        permanentPlacements.add(pos);
+
+        Animation boxAnimation = new Animation(DEFAULT_FADE_TIME, true, Easing.LINEAR);
+        Animation lineAnimation = new Animation(DEFAULT_FADE_TIME, true, Easing.LINEAR);
+
+        fadeBoxes.put(pos, boxAnimation);
+        fadeLines.put(pos, lineAnimation);
+    }
+
+    /**
+     * Removes a specific permanent placement and animates its removal
+     * @param pos The position to remove
+     */
+    public void removePermanentPlacement(BlockPos pos) {
+        if (permanentPlacements.contains(pos)) {
+            permanentPlacements.remove(pos);
+
+            Animation boxAnimation = fadeBoxes.get(pos);
+            Animation lineAnimation = fadeLines.get(pos);
+
+            if (boxAnimation != null) {
+                boxAnimation.setState(false);
+            }
+
+            if (lineAnimation != null) {
+                lineAnimation.setState(false);
+            }
+        }
+    }
+
+    /**
+     * Checks if a position is already registered for rendering
+     * @param pos The position to check
+     * @return True if the position is already registered
+     */
+    private boolean isPositionRegistered(BlockPos pos) {
+        return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) ||
+                pendingPlacements.contains(pos) || permanentPlacements.contains(pos);
+    }
+
+    /**
+     * Clears all current placements including permanent ones
      */
     public void clearPlacements() {
         fadeBoxes.clear();
         fadeLines.clear();
         pendingPlacements.clear();
         animationStartTimes.clear();
+        permanentPlacements.clear();
+    }
+
+    /**
+     * Clears only temporary placements, keeps permanent ones
+     */
+    public void clearTemporaryPlacements() {
+        Set<BlockPos> toKeep = new HashSet<>(permanentPlacements);
+
+        fadeBoxes.keySet().removeIf(pos -> !toKeep.contains(pos));
+        fadeLines.keySet().removeIf(pos -> !toKeep.contains(pos));
+        pendingPlacements.removeIf(pos -> !toKeep.contains(pos));
+        animationStartTimes.keySet().removeIf(pos -> !toKeep.contains(pos));
     }
 
     @Subscribe
@@ -81,18 +143,20 @@ public class BlockRendererManager implements Global {
             BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
 
-            // Only start fading after DISPLAY_TIME milliseconds
-            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            // Determine if this box should start fading
+            boolean isPermanent = permanentPlacements.contains(pos);
+            boolean shouldFade = !isPermanent &&
+                    currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+
             if (shouldFade) {
                 animation.setState(false);
             }
 
             double factor = animation.getAnimationFactor() * DEFAULT_BOX_ALPHA;
-            if (factor <= 0) {
-                // Animation finished, check if lines are also done
+            if (factor <= 0 && !isPermanent) {
+                // Animation finished for non-permanent placement
                 Animation lineAnimation = fadeLines.get(pos);
                 if (lineAnimation == null || lineAnimation.getAnimationFactor() * DEFAULT_LINE_ALPHA <= 0) {
-                    // Both animations are done, remove from pending placements and start times
                     pendingPlacements.remove(pos);
                     animationStartTimes.remove(pos);
                 }
@@ -109,18 +173,20 @@ public class BlockRendererManager implements Global {
             BlockPos pos = entry.getKey();
             Animation animation = entry.getValue();
 
-            // Only start fading after DISPLAY_TIME milliseconds
-            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            // Determine if this line should start fading
+            boolean isPermanent = permanentPlacements.contains(pos);
+            boolean shouldFade = !isPermanent &&
+                    currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+
             if (shouldFade) {
                 animation.setState(false);
             }
 
             double factor = animation.getAnimationFactor() * DEFAULT_LINE_ALPHA;
-            if (factor <= 0) {
-                // Animation finished, check if box is also done
+            if (factor <= 0 && !isPermanent) {
+                // Animation finished for non-permanent placement
                 Animation boxAnimation = fadeBoxes.get(pos);
                 if (boxAnimation == null || boxAnimation.getAnimationFactor() * DEFAULT_BOX_ALPHA <= 0) {
-                    // Both animations are done, remove from pending placements and start times
                     pendingPlacements.remove(pos);
                     animationStartTimes.remove(pos);
                 }
@@ -139,6 +205,16 @@ public class BlockRendererManager implements Global {
      * @return True if the position is being rendered, false otherwise
      */
     public boolean isRendering(BlockPos pos) {
-        return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) || pendingPlacements.contains(pos);
+        return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) ||
+                pendingPlacements.contains(pos) || permanentPlacements.contains(pos);
+    }
+
+    /**
+     * Checks if a block position is a permanent placement
+     * @param pos The position to check
+     * @return True if the position is a permanent placement
+     */
+    public boolean isPermanent(BlockPos pos) {
+        return permanentPlacements.contains(pos);
     }
 }
