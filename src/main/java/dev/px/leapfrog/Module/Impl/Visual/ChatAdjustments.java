@@ -27,7 +27,6 @@ import java.util.Date;
 public class ChatAdjustments extends Module {
 
     private final BooleanSetting clearChat = new BooleanSetting("Clear Chat", this, false);
-
     private BooleanSetting longerChat = new BooleanSetting("Longer Chat", this, true);
 
     /**

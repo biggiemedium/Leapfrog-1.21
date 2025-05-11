@@ -9,6 +9,7 @@ import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
 import dev.px.leapfrog.UI.Notification.Notification;
 import dev.px.leapfrog.UI.Notification.NotificationType;
 import dev.px.leapfrog.UI.TestNanoVG;
@@ -29,6 +30,7 @@ public class EventManager implements Global {
     }
 
     public CSGOGUI CSGOGUI = new CSGOGUI();
+    private DropdownGUI DROPDOWNGUI = new DropdownGUI();
 
     @Subscribe
     public void onKeyPress(KeyPressEvent event) {
@@ -47,6 +49,9 @@ public class EventManager implements Global {
 
         if(event.getKey() == GLFW.GLFW_KEY_RIGHT_CONTROL) {
             mc.setScreen(new TestNanoVG());
+        }
+        if(event.getKey() == GLFW.GLFW_KEY_COMMA) {
+            mc.setScreen(DROPDOWNGUI);
         }
     }
 

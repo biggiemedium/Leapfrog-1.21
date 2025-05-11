@@ -2,8 +2,11 @@ package dev.px.leapfrog.UI;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.NanoVG.Components.GlassPanel;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoUI;
+import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.math.MatrixStack;
@@ -21,17 +24,23 @@ import java.awt.*;
 public class TestNanoVG extends Screen implements Global {
 
     private static final String SCREEN_TITLE = "NanoVG Test Screen";
+    private Animation scaleAnimation;
 
     public TestNanoVG() {
         super(Text.of(SCREEN_TITLE));
+        this.scaleAnimation = new Animation(1500, true, Easing.SINE_IN_OUT);
     }
 
+    @Override
+    protected void init() {
+        super.init();
+        this.scaleAnimation.setState(true);
+    }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
 
-// Using try-with-resources to ensure proper cleanup
         try (var canvas = NanoUI.begin()) {
             if (canvas == null) return;
 
@@ -124,14 +133,81 @@ public class TestNanoVG extends Screen implements Global {
                     .render();
 
             new GlassPanel(220, 340, 100, 60)
-                    .transparency(5)  // Very low transparency for true glass look
+                    .transparency(5)
                     .blur(8)
                     .cornerRadius(12)
                     .border(new Color(19, 15, 15, 80), 1)
                     .shadow(new Color(0, 0, 0, 70), true)
                     .shadowProperties(5, 5, 15)
                     .render();
+
+            // 7. Scale Animation Example
+            NanoUI.text("Scale Animation")
+                    .pos(120, 440)
+                    .size(16)
+                    .color(Color.WHITE)
+                    .centered()
+                    .render();
+
+            // Calculate scale factor using our animation system
+            double scaleFactor = scaleAnimation.getAnimationFactor();
+            float scale = 0.5f + (float)(scaleFactor * 1.0); // Scale between 0.5 and 1.5
+
+            long vg = NanoVGRenderer.getContext();
+
+            // Save state, apply transformations, restore state pattern
+            NanoVGRenderer.save(vg);
+
+            // Center point for scaling
+            float centerX = 120;
+            float centerY = 480;
+
+            // Apply scale transformation from center point
+            NanoVGRenderer.translate(vg, centerX, centerY);
+            NanoVGRenderer.scale(vg, scale, scale);
+            NanoVGRenderer.translate(vg, -centerX, -centerY);
+
+            // Draw a star shape that scales
+            drawStar(vg, centerX, centerY, 30, 15, 5, new Color(100, 200, 255, 220));
+
+            NanoVGRenderer.restore(vg);
+
+            // Display current scale value
+            NanoUI.text(String.format("Scale: %.2f", scale))
+                    .pos(120, 520)
+                    .size(14)
+                    .color(Color.WHITE)
+                    .centered()
+                    .render();
         }
+    }
+
+    /**
+     * Draws a star shape with the specified parameters
+     */
+    private void drawStar(long vg, float cx, float cy, float outerRadius, float innerRadius, int nPoints, Color color) {
+        NanoVGRenderer.beginPath(vg);
+
+        double theta = -Math.PI / 2; // Start at top
+        double dTheta = Math.PI / nPoints;
+
+        for (int i = 0; i < nPoints * 2; i++) {
+            float r = (i % 2 == 0) ? outerRadius : innerRadius;
+            float x = cx + (float) (Math.cos(theta) * r);
+            float y = cy + (float) (Math.sin(theta) * r);
+
+            if (i == 0) {
+                NanoVGRenderer.moveTo(vg, x, y);
+            } else {
+                NanoVGRenderer.lineTo(vg, x, y);
+            }
+
+            theta += dTheta;
+        }
+
+        NanoVGRenderer.closePath(vg);
+        NanoVGRenderer.setFillColor(vg, color);
+        NanoVGRenderer.fill(vg);
     }
 
     /**
@@ -153,5 +229,4 @@ public class TestNanoVG extends Screen implements Global {
     public boolean shouldPause() {
         return false;
     }
-
 }

@@ -2,6 +2,8 @@ package dev.px.leapfrog.Util.Render.Color;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Math.MathUtil;
+import org.lwjgl.nanovg.NVGColor;
+import org.lwjgl.system.MemoryStack;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -72,6 +74,36 @@ public class ColorUtil {
         return new Color((int) red, (int) green, (int) blue);
     }
 
+    /**
+     * Converts a Java Color to NanoVG color representation
+     * @param color The Java Color to convert
+     * @param stack The memory stack to allocate from
+     * @return An NVGColor object allocated on the provided stack
+     */
+    public static NVGColor getNVGColor(Color color, MemoryStack stack) {
+        NVGColor nvgColor = NVGColor.mallocStack(stack);
+        nvgColor.r(color.getRed() / 255f);
+        nvgColor.g(color.getGreen() / 255f);
+        nvgColor.b(color.getBlue() / 255f);
+        nvgColor.a(color.getAlpha() / 255f);
+        return nvgColor;
+    }
+
+    /**
+     * Converts a Java Color to NanoVG color representation with custom alpha
+     * @param color The Java Color to convert
+     * @param alpha Alpha value (0-255)
+     * @param stack The memory stack to allocate from
+     * @return An NVGColor object allocated on the provided stack
+     */
+    public static NVGColor getNVGColor(Color color, int alpha, MemoryStack stack) {
+        NVGColor nvgColor = NVGColor.mallocStack(stack);
+        nvgColor.r(color.getRed() / 255f);
+        nvgColor.g(color.getGreen() / 255f);
+        nvgColor.b(color.getBlue() / 255f);
+        nvgColor.a(alpha / 255f);
+        return nvgColor;
+    }
 
     public static float hueToRGB(float p, float q, float t) {
         float newT = t;

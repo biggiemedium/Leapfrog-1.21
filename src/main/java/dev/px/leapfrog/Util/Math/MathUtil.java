@@ -59,4 +59,16 @@ public class MathUtil implements Global {
                 interpolate(prevBox.maxY, box.maxY, delta),
                 interpolate(prevBox.maxZ, box.maxZ, delta));
     }
+
+    /**
+     * Clamps a value between a minimum and maximum value.
+     *
+     * @param value The value to clamp
+     * @param min The minimum allowed value
+     * @param max The maximum allowed value
+     * @return The clamped value between min and max
+     */
+    public static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
 }

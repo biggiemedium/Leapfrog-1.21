@@ -50,9 +50,17 @@ public class NanoVGRenderer {
         MinecraftClient mc = MinecraftClient.getInstance();
         int windowWidth = mc.getWindow().getFramebufferWidth();
         int windowHeight = mc.getWindow().getFramebufferHeight();
+
+        // Calculate the ratio between framebuffer size and scaled size
         ratio = (float) windowWidth / (float) mc.getWindow().getScaledWidth();
 
+        // Begin the frame with the actual framebuffer dimensions
         NanoVG.nvgBeginFrame(nvgContext, windowWidth, windowHeight, ratio);
+
+        // Apply scaling transformation to match Minecraft's UI scale
+        // This ensures coordinates match Minecraft's UI coordinates
+        float uiScale = (float) mc.getWindow().getScaleFactor();
+        NanoVG.nvgScale(nvgContext, uiScale, uiScale);
     }
 
     /**
@@ -578,6 +586,28 @@ public class NanoVGRenderer {
             NanoVG.nvgTextBounds(vg, x, y, text, stack.mallocFloat(4).put(bounds).flip());
             return bounds;
         }
+    }
+
+    /**
+     * Creates a scissor rectangle for clipping drawing operations
+     *
+     * @param vg NanoVG context
+     * @param x X position of scissor area
+     * @param y Y position of scissor area
+     * @param width Width of scissor area
+     * @param height Height of scissor area
+     */
+    public static void scissor(long vg, float x, float y, float width, float height) {
+        NanoVG.nvgScissor(vg, x, y, width, height);
+    }
+
+    /**
+     * Resets scissor to disable clipping
+     *
+     * @param vg NanoVG context
+     */
+    public static void resetScissor(long vg) {
+        NanoVG.nvgResetScissor(vg);
     }
 
     /**

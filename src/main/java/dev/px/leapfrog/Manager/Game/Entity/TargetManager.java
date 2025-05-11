@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 /**
  * @author PX
  * @since 2025-04-08
+ *
+ * @see TargetProvider
  */
 public class TargetManager implements Global {
 

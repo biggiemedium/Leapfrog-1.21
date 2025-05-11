@@ -25,7 +25,7 @@ public class FontDebugger {
         // Try with the resource manager
         try {
             ResourceManager resourceManager = MinecraftClient.getInstance().getResourceManager();
-            Identifier fontId = Identifier.of("leapfrog", "font/regular.ttf");
+            Identifier fontId = Identifier.of("leapfrog", "fonts/regular.ttf");
             Optional<Resource> resource = resourceManager.getResource(fontId);
 
             if (resource.isPresent()) {
@@ -45,10 +45,10 @@ public class FontDebugger {
 
         // Try common paths
         String[] paths = {
-                "assets/leapfrog/font/regular.ttf",
-                "/assets/leapfrog/font/regular.ttf",
-                "leapfrog/font/regular.ttf",
-                "font/regular.ttf",
+                "assets/leapfrog/fonts/regular.ttf",
+                "/assets/leapfrog/fonts/regular.ttf",
+                "leapfrog/fonts/regular.ttf",
+                "fonts/regular.ttf",
                 "regular.ttf"
         };
 
@@ -75,52 +75,69 @@ public class FontDebugger {
     }
 
     /**
-     * Loads an embedded Roboto font as fallback
+     * Loads an embedded font by name as fallback
      * @param vg NanoVG context
+     * @param fontName Name of the font to load
      * @return Font handle or -1 if failed
      */
-    public static int loadFallbackFont(long vg) {
+    public static int loadFallbackFont(long vg, String fontName) {
         try {
-            // Roboto Medium TTF (partial font data - replace with full TTF for production)
-            byte[] fontData = loadFontResource("assets/leapfrog/font/regular.ttf");
-            if (fontData == null) {
-                Leapfrog.LOGGER.error("Could not load embedded font resource");
-                return -1;
+            // Try to load the font using resource manager
+            ResourceManager resourceManager = MinecraftClient.getInstance().getResourceManager();
+            String fontPath = "assets/leapfrog/fonts/" + fontName.toLowerCase().replace(" ", "_") + ".ttf";
+
+            // Try standardized paths for all fonts
+            String[] pathOptions = {
+                    fontPath,
+                    "assets/leapfrog/fonts/" + fontName + ".ttf",
+                    "fonts/" + fontName.toLowerCase().replace(" ", "_") + ".ttf",
+                    "assets/minecraft/fonts/" + fontName.toLowerCase().replace(" ", "_") + ".ttf",
+                    "assets/leapfrog/fonts/" + fontName.toLowerCase().replace(" ", "_") + ".ttf"
+            };
+
+            for (String path : pathOptions) {
+                InputStream is = FontDebugger.class.getClassLoader().getResourceAsStream(path);
+                if (is != null) {
+                    byte[] fontData = is.readAllBytes();
+                    is.close();
+
+                    // Create a temporary file from the font data
+                    Path tempFile = Files.createTempFile("nanovg_font_" + fontName.replaceAll("\\s+", "_"), ".ttf");
+                    Files.write(tempFile, fontData);
+
+                    // Load the font
+                    int handle = NanoVG.nvgCreateFont(vg, fontName, tempFile.toString());
+
+                    // Clean up
+                    try {
+                        Files.deleteIfExists(tempFile);
+                    } catch (Exception e) {
+                        // Ignore cleanup errors
+                    }
+
+                    if (handle != -1) {
+                        Leapfrog.LOGGER.info("Successfully loaded font " + fontName + " from " + path);
+                        return handle;
+                    }
+                }
             }
 
-            // Create a temporary file
-            Path tempFile = Files.createTempFile("nanovg_fallback_font", ".ttf");
-            Files.write(tempFile, fontData);
+            // If we get here, we couldn't load the font
+            Leapfrog.LOGGER.error("Could not load font: " + fontName);
+            return -1;
 
-            // Load the font from the temporary file
-            int handle = NanoVG.nvgCreateFont(vg, "default", tempFile.toString());
-
-            // Clean up
-            Files.deleteIfExists(tempFile);
-
-            return handle;
         } catch (IOException e) {
-            Leapfrog.LOGGER.error("Failed to load fallback font: " + e.getMessage());
+            Leapfrog.LOGGER.error("Failed to load font " + fontName + ": " + e.getMessage());
             return -1;
         }
     }
 
     /**
-     * Loads a font resource from the classpath
-     * @param path Resource path
-     * @return Font data bytes or null if not found
+     * Loads the default font as fallback
+     * @param vg NanoVG context
+     * @return Font handle or -1 if failed
      */
-    private static byte[] loadFontResource(String path) {
-        try (InputStream is = FontDebugger.class.getClassLoader().getResourceAsStream(path)) {
-            if (is == null) {
-                Leapfrog.LOGGER.error("Could not find font resource: " + path);
-                return null;
-            }
-
-            return is.readAllBytes();
-        } catch (IOException e) {
-            Leapfrog.LOGGER.error("Error loading font resource: " + e.getMessage());
-            return null;
-        }
+    public static int loadFallbackFont(long vg) {
+        return loadFallbackFont(vg, "regular");
     }
 }

@@ -8,6 +8,10 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -53,36 +57,24 @@ public class NanoVGManager implements Global {
      * Load the default font with fallback mechanisms
      */
     private void loadDefaultFont() {
-        int fontHandle = NanoVGRenderer.createFont("default", "assets/leapfrog/font/regular.ttf");
+        long vg = NanoVGRenderer.getContext();
+        int fontHandle = -1;
+
+        try {
+            fontHandle = loadFontWithMultiplePaths(vg, "default", "assets/leapfrog/fonts/regular.ttf");
+        } catch (Exception e) {
+            LOGGER.error("Error during standard font loading: " + e.getMessage());
+        }
 
         if (fontHandle == -1) {
             LOGGER.error("Failed to load font through standard paths, trying embedded font...");
-            fontHandle = FontDebugger.loadFallbackFont(NanoVGRenderer.getContext());
+            fontHandle = FontDebugger.loadFallbackFont(vg);
 
             if (fontHandle != -1) {
                 LOGGER.info("Loaded fallback embedded font successfully");
                 loadedFonts.put("default", fontHandle);
             } else {
                 LOGGER.error("Failed to load any font - text rendering will not work");
-            }
-        }
-
-        if (fontHandle == -1) {
-            LOGGER.error("Failed to load default font!");
-
-            fontHandle = NanoVGRenderer.createFont("default", "leapfrog/font/regular.ttf");
-
-            if (fontHandle == -1) {
-                LOGGER.error("Failed to load font with fallback path. Trying absolute reference...");
-                fontHandle = NanoVGRenderer.createFont("default", "/assets/leapfrog/font/regular.ttf");
-
-                if (fontHandle != -1) {
-                    LOGGER.info("Font loaded with absolute path");
-                    loadedFonts.put("default", fontHandle);
-                }
-            } else {
-                LOGGER.info("Font loaded with fallback path");
-                loadedFonts.put("default", fontHandle);
             }
         } else {
             LOGGER.info("Default font loaded successfully");
@@ -94,33 +86,19 @@ public class NanoVGManager implements Global {
      * Load additional fonts for use in the application
      */
     private void loadAdditionalFonts() {
-        // Try to load bold font
-        tryLoadFont("bold", "assets/leapfrog/font/bold.ttf");
-
-        // Try to load italic font
-        tryLoadFont("italic", "assets/leapfrog/font/italic.ttf");
-
-        // Try to load light font
-        tryLoadFont("light", "assets/leapfrog/font/light.ttf");
-
-        // Try to load monospace font
-        tryLoadFont("mono", "assets/leapfrog/font/mono.ttf");
-
-        // Try to load a decorative font
-        tryLoadFont("fancy", "assets/leapfrog/font/fancy.ttf");
+        loadFontWithEmbeddedFallback("regular", "assets/leapfrog/fonts/regular.ttf");
+        loadFontWithEmbeddedFallback("regular_bold", "assets/leapfrog/fonts/regular_bold.ttf");
 
         LOGGER.info("Loaded " + loadedFonts.size() + " fonts successfully");
     }
 
     /**
-     * Attempts to load a font with fallback paths
-     * @param name Font name for reference
-     * @param primaryPath Primary font path to try
-     * @return True if font was loaded successfully
+     * Load a font with an embedded fallback option
      */
-    private boolean tryLoadFont(String name, String primaryPath) {
-        // Try primary path
-        int fontHandle = NanoVGRenderer.createFont(name, primaryPath);
+    private boolean loadFontWithEmbeddedFallback(String name, String path) {
+        long vg = NanoVGRenderer.getContext();
+
+        int fontHandle = loadFontWithMultiplePaths(vg, name, path);
 
         if (fontHandle != -1) {
             loadedFonts.put(name, fontHandle);
@@ -128,24 +106,84 @@ public class NanoVGManager implements Global {
             return true;
         }
 
-        // Try alternatives
-        String[] alternatives = {
-                "leapfrog/font/" + name + ".ttf",
-                "/assets/leapfrog/font/" + name + ".ttf",
-                "assets/minecraft/font/" + name + ".ttf"
-        };
-
-        for (String path : alternatives) {
-            fontHandle = NanoVGRenderer.createFont(name, path);
-            if (fontHandle != -1) {
-                loadedFonts.put(name, fontHandle);
-                LOGGER.info("Font '" + name + "' loaded from alternate path: " + path);
-                return true;
-            }
+        // Try embedded fallback
+        fontHandle = FontDebugger.loadFallbackFont(vg, name);
+        if (fontHandle != -1) {
+            loadedFonts.put(name, fontHandle);
+            LOGGER.info("Font '" + name + "' loaded via embedded fallback");
+            return true;
         }
 
         LOGGER.warn("Could not load font: " + name);
         return false;
+    }
+
+    /**
+     * Try loading a font using multiple path strategies
+     */
+    private int loadFontWithMultiplePaths(long vg, String name, String primaryPath) {
+        // First, try loading directly
+        int fontHandle = NanoVGRenderer.createFont(name, primaryPath);
+        if (fontHandle != -1) return fontHandle;
+
+        // Try extracting from classpath
+        try {
+            InputStream is = getClass().getClassLoader().getResourceAsStream(primaryPath);
+            if (is != null) {
+                Path tempFile = Files.createTempFile("nanovg_font_" + name, ".ttf");
+                Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                is.close();
+
+                fontHandle = NanoVGRenderer.createFont(name, tempFile.toString());
+
+                try {
+                    Files.deleteIfExists(tempFile);
+                } catch (Exception e) {
+                    // Ignore cleanup errors
+                }
+
+                if (fontHandle != -1) return fontHandle;
+            }
+        } catch (Exception e) {
+            LOGGER.debug("Failed to extract font from classpath: " + e.getMessage());
+        }
+
+        // Try standard alternative paths
+        String[] alternatives = {
+                "leapfrog/fonts/" + name + ".ttf",
+                "/assets/leapfrog/fonts/" + name + ".ttf",
+                "fonts/" + name + ".ttf",
+                "assets/minecraft/fonts/" + name + ".ttf"
+        };
+
+        for (String path : alternatives) {
+            fontHandle = NanoVGRenderer.createFont(name, path);
+            if (fontHandle != -1) return fontHandle;
+
+            // Try extracting from classpath
+            try {
+                InputStream is = getClass().getClassLoader().getResourceAsStream(path);
+                if (is != null) {
+                    Path tempFile = Files.createTempFile("nanovg_font_" + name, ".ttf");
+                    Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                    is.close();
+
+                    fontHandle = NanoVGRenderer.createFont(name, tempFile.toString());
+
+                    try {
+                        Files.deleteIfExists(tempFile);
+                    } catch (Exception e) {
+                        // Ignore cleanup errors
+                    }
+
+                    if (fontHandle != -1) return fontHandle;
+                }
+            } catch (Exception e) {
+                LOGGER.debug("Failed to extract font from classpath: " + e.getMessage());
+            }
+        }
+
+        return -1;
     }
 
     /**
@@ -157,7 +195,7 @@ public class NanoVGManager implements Global {
     public boolean loadFont(String name, String path) {
         if (!initialized) return false;
 
-        int fontHandle = NanoVGRenderer.createFont(name, path);
+        int fontHandle = loadFontWithMultiplePaths(NanoVGRenderer.getContext(), name, path);
         if (fontHandle != -1) {
             loadedFonts.put(name, fontHandle);
             LOGGER.info("Custom font '" + name + "' loaded successfully");
@@ -184,7 +222,6 @@ public class NanoVGManager implements Global {
     public String[] getLoadedFontNames() {
         return loadedFonts.keySet().toArray(new String[0]);
     }
-
 
     /**
      * Begin a NanoVG rendering frame
