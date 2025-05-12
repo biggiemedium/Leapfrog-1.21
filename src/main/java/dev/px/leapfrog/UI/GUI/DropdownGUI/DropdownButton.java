@@ -4,7 +4,6 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.Impl.*;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.*;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
@@ -24,6 +23,9 @@ import org.lwjgl.system.MemoryStack;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Button in dropdown GUI that represents a module
+ */
 public class DropdownButton extends AbstractComponent implements IComponent, IScroll {
 
     private Module module;
@@ -42,19 +44,18 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
     private static final float SETTING_BOTTOM_PADDING = 3.0f;
     private static final float SCROLLBAR_WIDTH = 3.0f;
     private static final float SCROLLBAR_PADDING = 2.0f;
+    private static final float MAX_VISIBLE_HEIGHT = 200.0f;
 
     private List<SettingButton<?>> settingButtons = new ArrayList<>();
     private float totalSettingsHeight = 0;
-    private float settingsScrollOffset = 0;
-    private float maxScrollOffset = 0;
+    private double settingsScrollOffset = 0;
+    private double maxScrollOffset = 0;
+    private float visibleSettingsAreaHeight = 0;
 
     private boolean draggingScrollbar = false;
     private float scrollDragStartY = 0;
-    private float scrollDragStartOffset = 0;
+    private double scrollDragStartOffset = 0;
 
-    /**
-     * Special flag for slider settings
-     */
     private boolean hasSliderSettings = false;
 
     public DropdownButton(Vec2d size, Vec2d position, Module module) {
@@ -67,6 +68,9 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         initSettings();
     }
 
+    /**
+     * Initialize settings for this module
+     */
     private void initSettings() {
         settingButtons.clear();
         float currentY = BUTTON_HEIGHT + SETTING_SPACING;
@@ -112,6 +116,18 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
                         new Vec2d(getSize().x - SETTINGS_LEFT_INDENT - SETTING_BOTTOM_PADDING, DropdownSettingButton.SETTING_HEIGHT),
                         (ColorSetting) s
                 );
+            } else if(s instanceof ModeSetting) {
+                button = new DropdownModeButton(
+                        new Vec2d(SETTINGS_LEFT_INDENT, currentY),
+                        new Vec2d(getSize().x - SETTINGS_LEFT_INDENT - SETTING_BOTTOM_PADDING, DropdownSettingButton.SETTING_HEIGHT),
+                        (ModeSetting) s
+                );
+            } else if(s instanceof ListSetting && !(s instanceof ModeSetting)) {
+                button = new DropdownListButton<>(
+                        new Vec2d(SETTINGS_LEFT_INDENT, currentY),
+                        new Vec2d(getSize().x - SETTINGS_LEFT_INDENT - SETTING_BOTTOM_PADDING, DropdownSettingButton.SETTING_HEIGHT),
+                        (ListSetting<?>) s
+                );
             }
 
             if (button != null) {
@@ -123,11 +139,21 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         updateSettingsHeight();
     }
 
+    /**
+     * Update the total height calculation for settings
+     */
     private void updateSettingsHeight() {
         float height = 0;
         for (SettingButton<?> setting : settingButtons) {
             if (isSettingVisible(setting.setting)) {
                 height += setting.getSize().y + SETTING_SPACING;
+
+                if (setting instanceof DropdownSettingButton) {
+                    DropdownSettingButton<?> dropdownSetting = (DropdownSettingButton<?>) setting;
+                    if (dropdownSetting.isExpanded()) {
+                        height += dropdownSetting.getExpandedHeight();
+                    }
+                }
             }
         }
 
@@ -137,17 +163,23 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
         totalSettingsHeight = height;
 
-        maxScrollOffset = (float) Math.max(0, totalSettingsHeight - (getSize().y - BUTTON_HEIGHT));
-
+        visibleSettingsAreaHeight = Math.min(totalSettingsHeight, MAX_VISIBLE_HEIGHT);
+        maxScrollOffset = Math.max(0, totalSettingsHeight - visibleSettingsAreaHeight);
         settingsScrollOffset = MathUtil.clamp(settingsScrollOffset, 0, maxScrollOffset);
     }
 
+    /**
+     * Check if a setting should be visible
+     */
     private boolean isSettingVisible(Setting<?> setting) {
         return setting.getHideIf() == null || !setting.getHideIf().getAsBoolean();
     }
 
+    /**
+     * Update positions of setting buttons
+     */
     private void updateSettingPositions() {
-        float currentY = BUTTON_HEIGHT + SETTING_SPACING - settingsScrollOffset;
+        double currentY = BUTTON_HEIGHT + SETTING_SPACING - settingsScrollOffset;
         float baseX = (float) getPosition().x;
 
         for (SettingButton<?> setting : settingButtons) {
@@ -156,25 +188,46 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
                         baseX + SETTINGS_LEFT_INDENT,
                         getPosition().y + currentY
                 ));
-                currentY += setting.getSize().y + SETTING_SPACING;
+
+                double settingHeight = setting.getSize().y + SETTING_SPACING;
+                currentY += settingHeight;
+
+                if (setting instanceof DropdownSettingButton) {
+                    DropdownSettingButton<?> dropdownSetting = (DropdownSettingButton<?>) setting;
+                    if (dropdownSetting.isExpanded()) {
+                        float expandedHeight = dropdownSetting.getExpandedHeight();
+                        currentY += expandedHeight;
+                    }
+                }
             }
         }
     }
 
+    /**
+     * Set hover state
+     */
     public void setHovered(boolean hovered) {
         this.hovered = hovered;
     }
 
+    /**
+     * Set last button state
+     */
     public void setLastButton(boolean isLast) {
         this.isLastButton = isLast;
     }
 
+    /**
+     * Get the total height of this button including expanded settings
+     */
     public float getTotalHeight() {
-        if (!expanded) {
+        if (expandAnimation.getAnimationFactor() < 0.01) {
             return BUTTON_HEIGHT;
         } else {
             float animFactor = (float)expandAnimation.getAnimationFactor();
-            return BUTTON_HEIGHT + (totalSettingsHeight * animFactor);
+            float visibleHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+            float height = BUTTON_HEIGHT + (visibleHeight * animFactor);
+            return height;
         }
     }
 
@@ -183,6 +236,9 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         render(context, mouseX, mouseY, delta, NanoVGRenderer.getContext());
     }
 
+    /**
+     * Render the button with context
+     */
     public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg) {
         float x = (float) getPosition().x;
         float y = (float) getPosition().y;
@@ -191,10 +247,11 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         updateSettingPositions();
         boolean isToggled = module.isToggled();
         boolean hasSettings = !settingButtons.isEmpty();
+        float expandProgress = (float) expandAnimation.getAnimationFactor();
 
         NanoVGRenderer.beginPath(vg);
 
-        if (isLastButton && (!expanded || !hasSettings || expandAnimation.getAnimationFactor() < 0.01)) {
+        if (isLastButton && expandProgress < 0.01) {
             NanoVGRenderer.roundedRectVarying(vg, x, y, width, BUTTON_HEIGHT, 0, 0, CORNER_RADIUS, CORNER_RADIUS);
         } else {
             NanoVGRenderer.rect(vg, x, y, width, BUTTON_HEIGHT);
@@ -236,7 +293,7 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
         NanoVGRenderer.beginPath(vg);
 
-        if (isLastButton && (!expanded || !hasSettings || expandAnimation.getAnimationFactor() < 0.01)) {
+        if (isLastButton && expandProgress < 0.01) {
             NanoVGRenderer.roundedRectVarying(vg, x, y, 2, BUTTON_HEIGHT, 0, 0, 0, CORNER_RADIUS);
         } else {
             NanoVGRenderer.rect(vg, x, y, 2, BUTTON_HEIGHT);
@@ -258,7 +315,7 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
         renderText(vg, module.getName(), isToggled, width, hasSettings);
 
-        if (!expanded && !isLastButton) {
+        if (expandProgress < 0.01 && !isLastButton) {
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.rect(vg, x, y + BUTTON_HEIGHT - 1, width, 1);
 
@@ -275,12 +332,12 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
             NanoVGRenderer.fill(vg);
         }
 
-        if (expanded && hasSettings && expandAnimation.getAnimationFactor() > 0.01) {
-            float visibleSettingsHeight = totalSettingsHeight;
-            float expandedHeight = visibleSettingsHeight * (float) expandAnimation.getAnimationFactor();
+        if (hasSettings && expandProgress > 0.01f) {
+            float actualVisibleHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+            float expandedHeight = actualVisibleHeight * expandProgress;
+            expandedHeight = Math.max(0.1f, expandedHeight);
 
             NanoVGRenderer.beginPath(vg);
-
             if (isLastButton) {
                 NanoVGRenderer.roundedRectVarying(vg, x, y + BUTTON_HEIGHT, width, expandedHeight, 0, 0, CORNER_RADIUS, CORNER_RADIUS);
             } else {
@@ -299,15 +356,16 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
             NanoVGRenderer.fill(vg);
 
-            NanoVGRenderer.save(vg);
-            NanoVGRenderer.scissor(vg, x, y + BUTTON_HEIGHT, width, expandedHeight);
+            NanoVG.nvgSave(vg);
+            NanoVG.nvgIntersectScissor(vg, x, y + BUTTON_HEIGHT, width, expandedHeight);
 
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     float settingY = (float) settingButton.getPosition().y;
+                    float settingHeight = (float) settingButton.getSize().y;
 
-                    if (settingY + settingButton.getSize().y >= y + BUTTON_HEIGHT &&
-                            settingY < y + BUTTON_HEIGHT + expandedHeight) {
+                    if (settingY + settingHeight >= y + BUTTON_HEIGHT &&
+                            settingY <= y + BUTTON_HEIGHT + expandedHeight) {
 
                         if (settingButton instanceof DropdownSettingButton) {
                             ((DropdownSettingButton<?>) settingButton).render(context, mouseX, mouseY, delta, vg);
@@ -316,27 +374,31 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
                 }
             }
 
-            NanoVGRenderer.resetScissor(vg);
-            NanoVGRenderer.restore(vg);
+            NanoVG.nvgRestore(vg);
 
-            if (maxScrollOffset > 0) {
+            if (maxScrollOffset > 0 && expandedHeight >= 10) {
                 renderScrollbar(vg, x, y + BUTTON_HEIGHT, width, expandedHeight);
             }
         }
     }
 
+    /**
+     * Renders the scrollbar
+     */
     private void renderScrollbar(long vg, float x, float y, float width, float height) {
-        float scrollbarHeight = (height / totalSettingsHeight) * height;
-        scrollbarHeight = Math.max(scrollbarHeight, 20f);
+        float actualVisibleHeight = Math.min(height, visibleSettingsAreaHeight);
+        float scrollbarRatio = actualVisibleHeight / Math.max(1, totalSettingsHeight);
+        float scrollbarHeight = Math.max(20, height * scrollbarRatio);
 
-        float scrollRatio = settingsScrollOffset / maxScrollOffset;
-        float scrollableSpace = height - scrollbarHeight;
-        float scrollbarY = y + (scrollRatio * scrollableSpace);
+        double scrollRatio = settingsScrollOffset / Math.max(0.1, maxScrollOffset);
+        float scrollableSpace = Math.max(0.1f, height - scrollbarHeight);
+        double scrollbarY = y + (scrollRatio * scrollableSpace);
 
         scrollbarY = MathUtil.clamp(scrollbarY, y, y + height - scrollbarHeight);
 
         NanoVGRenderer.beginPath(vg);
-        NanoVGRenderer.rect(vg, x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING, y, SCROLLBAR_WIDTH, height);
+        NanoVGRenderer.roundedRect(vg, x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING, y,
+                SCROLLBAR_WIDTH, height, SCROLLBAR_WIDTH/2);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             NVGColor trackColor = NVGColor.calloc(stack);
@@ -352,7 +414,7 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING,
-                scrollbarY, SCROLLBAR_WIDTH, scrollbarHeight, SCROLLBAR_WIDTH / 2);
+                (float) scrollbarY, SCROLLBAR_WIDTH, scrollbarHeight, SCROLLBAR_WIDTH / 2);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             NVGColor thumbColor = NVGColor.calloc(stack);
@@ -375,6 +437,9 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         NanoVGRenderer.fill(vg);
     }
 
+    /**
+     * Renders the module name
+     */
     private void renderText(long vg, String text, boolean isToggled, float width, boolean hasSettings) {
         NanoVGRenderer.fontFace(vg, "default");
         NanoVGRenderer.fontSize(vg, TEXT_SIZE);
@@ -429,6 +494,9 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         }
     }
 
+    /**
+     * Renders the expansion indicator arrow
+     */
     private void renderExpandIndicator(long vg) {
         float size = 6f;
         float x = (float) (getPosition().x + getSize().x - size - 5);
@@ -471,73 +539,109 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
             return;
         }
 
-        if (expanded && expandAnimation.getAnimationFactor() > 0.01 && maxScrollOffset > 0) {
+        float expandProgress = (float) expandAnimation.getAnimationFactor();
+
+        if (expandProgress > 0.01) {
+            float actualVisibleHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+            float expandedHeight = actualVisibleHeight * expandProgress;
             float x = (float) getPosition().x;
             float y = (float) getPosition().y + BUTTON_HEIGHT;
             float width = (float) getSize().x;
-            float expandedHeight = totalSettingsHeight * (float)expandAnimation.getAnimationFactor();
 
-            float scrollbarHeight = (expandedHeight / totalSettingsHeight) * expandedHeight;
-            scrollbarHeight = Math.max(20, scrollbarHeight);
+            if (maxScrollOffset > 0) {
+                float scrollbarRatio = expandedHeight / Math.max(1, totalSettingsHeight);
+                float scrollbarHeight = Math.max(20, expandedHeight * scrollbarRatio);
 
-            float scrollRatio = settingsScrollOffset / maxScrollOffset;
-            float scrollableSpace = expandedHeight - scrollbarHeight;
-            float scrollbarY = y + (scrollRatio * scrollableSpace);
+                double scrollRatio = settingsScrollOffset / Math.max(0.1, maxScrollOffset);
+                float scrollableSpace = expandedHeight - scrollbarHeight;
+                double scrollbarY = y + (scrollRatio * scrollableSpace);
 
-            if (mouseX >= x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING &&
-                    mouseX <= x + width - SCROLLBAR_PADDING) {
+                if (mouseX >= x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING &&
+                        mouseX <= x + width - SCROLLBAR_PADDING) {
 
-                if (mouseY >= scrollbarY && mouseY <= scrollbarY + scrollbarHeight) {
-                    draggingScrollbar = true;
-                    scrollDragStartY = (float) mouseY;
-                    scrollDragStartOffset = settingsScrollOffset;
-                    return;
-                }
+                    if (mouseY >= scrollbarY && mouseY <= scrollbarY + scrollbarHeight) {
+                        draggingScrollbar = true;
+                        scrollDragStartY = (float) mouseY;
+                        scrollDragStartOffset = settingsScrollOffset;
+                        return;
+                    }
 
-                if (mouseY >= y && mouseY < scrollbarY) {
-                    settingsScrollOffset = Math.max(0, settingsScrollOffset - expandedHeight * 0.8f);
-                    return;
-                }
+                    if (mouseY >= y && mouseY < scrollbarY) {
+                        settingsScrollOffset = Math.max(0, settingsScrollOffset - expandedHeight * 0.8f);
+                        return;
+                    }
 
-                if (mouseY > scrollbarY + scrollbarHeight && mouseY <= y + expandedHeight) {
-                    settingsScrollOffset = Math.min(maxScrollOffset,
-                            settingsScrollOffset + expandedHeight * 0.8f);
-                    return;
+                    if (mouseY > scrollbarY + scrollbarHeight && mouseY <= y + expandedHeight) {
+                        settingsScrollOffset = Math.min(maxScrollOffset,
+                                settingsScrollOffset + expandedHeight * 0.8f);
+                        return;
+                    }
                 }
             }
-        }
 
-        if (expanded && expandAnimation.getAnimationFactor() > 0.01) {
-            float expandedHeight = totalSettingsHeight * (float)expandAnimation.getAnimationFactor();
+            for (SettingButton<?> settingButton : settingButtons) {
+                if (isSettingVisible(settingButton.setting) && settingButton instanceof DropdownSettingButton) {
+                    DropdownSettingButton<?> dropdownSetting = (DropdownSettingButton<?>) settingButton;
 
-            if (RenderUtil.isMouseOver(
-                    getPosition().x, getPosition().y + BUTTON_HEIGHT,
-                    getSize().x - SCROLLBAR_WIDTH - SCROLLBAR_PADDING, expandedHeight,
-                    mouseX, mouseY)) {
+                    if (dropdownSetting.isExpanded() && dropdownSetting instanceof DropdownColorButton) {
+                        DropdownColorButton colorButton = (DropdownColorButton) dropdownSetting;
 
-                for (SettingButton<?> settingButton : settingButtons) {
-                    if (isSettingVisible(settingButton.setting)) {
-                        if (RenderUtil.isMouseOver(
-                                settingButton.getPosition().x,
-                                settingButton.getPosition().y,
-                                settingButton.getSize().x,
-                                settingButton.getSize().y,
-                                mouseX, mouseY)) {
+                        float colorExpandedHeight = colorButton.getExpandedHeight();
+                        float colorX = (float) colorButton.getPosition().x;
+                        float colorY = (float) colorButton.getPosition().y + DropdownSettingButton.SETTING_HEIGHT;
+                        float colorWidth = (float) colorButton.getSize().x;
 
-                            settingButton.mouseClicked(mouseX, mouseY, button);
+                        if (mouseY >= colorY && mouseY <= colorY + colorExpandedHeight &&
+                                mouseX >= colorX && mouseX <= colorX + colorWidth) {
+                            colorButton.mouseClicked(mouseX, mouseY, button);
                             return;
                         }
+                    }
+                }
+            }
+
+            for (SettingButton<?> settingButton : settingButtons) {
+                if (isSettingVisible(settingButton.setting)) {
+                    if (RenderUtil.isMouseOver(
+                            settingButton.getPosition().x,
+                            settingButton.getPosition().y,
+                            settingButton.getSize().x,
+                            settingButton.getSize().y,
+                            mouseX, mouseY)) {
+
+                        settingButton.mouseClicked(mouseX, mouseY, button);
+                        return;
                     }
                 }
             }
         }
     }
 
+    /**
+     * Handles character typing
+     */
+    public void onCharTyped(char chr, int modifiers) {
+        if (expandAnimation.getAnimationFactor() > 0.01) {
+            for (SettingButton<?> settingButton : settingButtons) {
+                if (isSettingVisible(settingButton.setting) && settingButton instanceof DropdownSettingButton) {
+                    ((DropdownSettingButton<?>) settingButton).onTyped(chr, modifiers);
+                }
+            }
+        }
+    }
+
+    /**
+     * Get all setting buttons
+     */
+    public List<SettingButton<?>> getSettingButtons() {
+        return settingButtons;
+    }
+
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         draggingScrollbar = false;
 
-        if (expanded && expandAnimation.getAnimationFactor() > 0.01) {
+        if (expandAnimation.getAnimationFactor() > 0.01) {
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     settingButton.mouseReleased(mouseX, mouseY, button);
@@ -548,7 +652,7 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
     @Override
     public void onPress(int keyCode, int scanCode, int modifiers) {
-        if (expanded) {
+        if (expandAnimation.getAnimationFactor() > 0.01) {
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     settingButton.onPress(keyCode, scanCode, modifiers);
@@ -559,11 +663,12 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (expanded && maxScrollOffset > 0) {
+        if (expandAnimation.getAnimationFactor() > 0.01 && maxScrollOffset > 0) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y + BUTTON_HEIGHT;
             float width = (float) getSize().x;
-            float expandedHeight = totalSettingsHeight * (float)expandAnimation.getAnimationFactor();
+            float actualVisibleHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+            float expandedHeight = actualVisibleHeight * (float)expandAnimation.getAnimationFactor();
 
             if (RenderUtil.isMouseOver(x, y, width, expandedHeight, mouseX, mouseY)) {
                 float scrollSpeed = 15.0f;
@@ -574,12 +679,13 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
             }
         }
 
-        if (expanded) {
+        if (expandAnimation.getAnimationFactor() > 0.01) {
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     float settingY = (float) settingButton.getPosition().y;
                     float buttonY = (float) getPosition().y + BUTTON_HEIGHT;
-                    float expandedHeight = totalSettingsHeight * (float)expandAnimation.getAnimationFactor();
+                    float expandedHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+                    expandedHeight *= (float)expandAnimation.getAnimationFactor();
 
                     if (settingY + settingButton.getSize().y >= buttonY &&
                             settingY < buttonY + expandedHeight) {
@@ -600,20 +706,61 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         }
     }
 
+    /**
+     * Handle mouse movement for drag operations
+     */
     public void mouseMoved(double mouseX, double mouseY) {
         if (draggingScrollbar && maxScrollOffset > 0) {
             float dragDelta = (float) mouseY - scrollDragStartY;
-            float expandedHeight = totalSettingsHeight * (float)expandAnimation.getAnimationFactor();
+            float actualVisibleHeight = Math.min(totalSettingsHeight, visibleSettingsAreaHeight);
+            float expandedHeight = actualVisibleHeight * (float)expandAnimation.getAnimationFactor();
 
-            float scrollbarHeight = (expandedHeight / totalSettingsHeight) * expandedHeight;
-            scrollbarHeight = Math.max(20, scrollbarHeight);
+            float scrollbarRatio = expandedHeight / Math.max(1, totalSettingsHeight);
+            float scrollbarHeight = Math.max(20, expandedHeight * scrollbarRatio);
 
-            float scrollableSpace = expandedHeight - scrollbarHeight;
+            float scrollableSpace = Math.max(0.1f, expandedHeight - scrollbarHeight);
             float scrollRatio = dragDelta / scrollableSpace;
-            float scrollDelta = scrollRatio * maxScrollOffset;
+            double scrollDelta = scrollRatio * maxScrollOffset;
 
             settingsScrollOffset = MathUtil.clamp(scrollDragStartOffset + scrollDelta, 0, maxScrollOffset);
             updateSettingPositions();
+        }
+
+        if (expandAnimation.getAnimationFactor() > 0.01) {
+            for (SettingButton<?> settingButton : settingButtons) {
+                if (isSettingVisible(settingButton.setting)) {
+                    if (settingButton instanceof DropdownColorButton) {
+                        DropdownColorButton colorButton = (DropdownColorButton) settingButton;
+                        if (colorButton.isDragging()) {
+                            colorButton.mouseMoved(mouseX, mouseY);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Handle mouse dragging
+     */
+    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (draggingScrollbar && maxScrollOffset > 0) {
+            mouseMoved(mouseX, mouseY);
+            return;
+        }
+
+        if (expandAnimation.getAnimationFactor() > 0.01) {
+            for (SettingButton<?> settingButton : settingButtons) {
+                if (isSettingVisible(settingButton.setting)) {
+                    if (settingButton instanceof DropdownColorButton) {
+                        DropdownColorButton colorButton = (DropdownColorButton) settingButton;
+                        if (colorButton.isDragging()) {
+                            colorButton.mouseMoved(mouseX, mouseY);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -623,14 +770,23 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         mouseMoved(mouseX, mouseY);
     }
 
+    /**
+     * Get the height of the button
+     */
     public static int getHeight() {
         return BUTTON_HEIGHT;
     }
 
+    /**
+     * Get the module for this button
+     */
     public Module getModule() {
         return module;
     }
 
+    /**
+     * Check if settings are expanded
+     */
     public boolean isExpanded() {
         return expanded;
     }

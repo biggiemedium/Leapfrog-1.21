@@ -12,10 +12,8 @@ import dev.px.leapfrog.Event.World.WorldCobWebCollisionEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ModeSetting;
-import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.Interfaces.IMixinPlayerInteractEntityC2SPacket;
 import dev.px.leapfrog.Util.Math.MovementUtil;
 import dev.px.leapfrog.Util.Release.Development;
@@ -36,6 +34,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
+import java.awt.*;
+
 @Development
 @Module.ModuleInterface(name = "Test Module", type = Type.Combat, description = "Test Module", keyBind = 71)
 public class TestModule extends Module {
@@ -45,7 +45,10 @@ public class TestModule extends Module {
     }
 
     private NumberSetting speed = new NumberSetting("Speed", this, 1.0, 1.0, 3.0, 1);
-
+    private StringSetting testString = new StringSetting("Test String", this, "");
+    private ColorSetting colorSetting = new ColorSetting("Color setting", this, new Color(255, 255, 255, 150));
+    private BindSetting bind = new BindSetting("Bind", this, new Bind(-1));
+    private BoundNumberSetting boundNumberSetting = new BoundNumberSetting("Bounded Number", this, 1, 2, 1, 5, 1);
 
     @Subscribe
     public void onMotion(PlayerMotionEvent event) {

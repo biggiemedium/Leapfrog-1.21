@@ -71,6 +71,22 @@ public abstract class DropdownSettingButton<T> extends SettingButton<T> {
         NanoVG.nvgText(vg, x, y, name);
     }
 
+    /**
+     * Get additional height needed for expanded elements
+     * @return Height in pixels
+     */
+    public float getExpandedHeight() {
+        return 0;
+    }
+
+    /**
+     * Check if this setting is currently expanded
+     * @return True if expanded
+     */
+    public boolean isExpanded() {
+        return false;
+    }
+
     protected abstract void renderSetting(DrawContext context, int mouseX, int mouseY, float delta, long vg);
 
     @Override
@@ -78,4 +94,21 @@ public abstract class DropdownSettingButton<T> extends SettingButton<T> {
         render(context, (int)mouseX, (int)mouseY, delta, NanoVGRenderer.getContext());
     }
 
+    /**
+     * Handle key typing events (for text input)
+     * @param character The character typed
+     * @param keyCode The key code
+     */
+    public void onTyped(char character, int keyCode) {
+        // Override in subclasses that need typing
+    }
+
+    /**
+     * Handles mouse movement for dragging sliders and color pickers
+     * @param mouseX Mouse X position
+     * @param mouseY Mouse Y position
+     */
+    public void mouseMoved(double mouseX, double mouseY) {
+        // Base implementation - override in subclasses that need mouse movement tracking
+    }
 }

@@ -38,7 +38,7 @@ public class BlockOverlay extends Module {
     private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 3f, 1f, 5.0f, 2);
     private final NumberSetting outlineExpand = new NumberSetting("Outline Expand", this, 0.003f, 0.001f, 0.006f, 3);
     private final BooleanSetting interpolate = new BooleanSetting("Interpolate", this, true);
-    private final NumberSetting interpSpeed = new NumberSetting("InterpSpeed", this, 8f, 5f, 15.0f, 2, () -> !interpolate.getValue());
+    private final NumberSetting interpSpeed = new NumberSetting("InterpSpeed", this, 10f, 5f, 15.0f, 2, () -> !interpolate.getValue());
 
     private BlockPos currentBlock = null;
     private BlockPos previousBlock = null;

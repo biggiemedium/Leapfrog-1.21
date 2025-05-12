@@ -21,7 +21,6 @@ public class DropdownMasterContainer implements IComponent, IScroll {
     private static final float FRAME_SCALE_DELAY = 0.15f;
     private int hoveredCategoryIndex = -1;
 
-    // Maximum height for category (80% of screen height)
     private static final float MAX_CATEGORY_HEIGHT_PERCENT = 0.8f;
 
     public DropdownMasterContainer(Vec2d position) {
@@ -40,16 +39,12 @@ public class DropdownMasterContainer implements IComponent, IScroll {
 
             float delay = i * FRAME_SCALE_DELAY;
             category.setScaleDelay(delay);
-           // category.setMaxHeight(getMaxCategoryHeight());
 
             this.categories.add(category);
             offset += 125;
         }
     }
 
-    /**
-     * Calculates the maximum height a category can have based on screen size
-     */
     private int getMaxCategoryHeight() {
         MinecraftClient mc = MinecraftClient.getInstance();
         return (int)(mc.getWindow().getScaledHeight() * MAX_CATEGORY_HEIGHT_PERCENT);
@@ -139,6 +134,44 @@ public class DropdownMasterContainer implements IComponent, IScroll {
 
         for (DropdownCategory category : categories) {
             category.mouseReleased(mouseX, mouseY, button);
+        }
+    }
+
+    /**
+     * Handles mouse drag events for color pickers and sliders
+     */
+    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
+            DropdownCategory category = categories.get(hoveredCategoryIndex);
+            if (category.isExpanded()) {
+                category.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+            }
+        }
+
+        // Also update general position for dragging the container itself
+        if (this.drag.dragging) {
+            this.setPosition(new Vec2d(
+                    mouseX - this.drag.dragPositions.x,
+                    mouseY - this.drag.dragPositions.y
+            ));
+        }
+    }
+
+    /**
+     * Handles character typing events
+     */
+    public void onCharTyped(char chr, int modifiers) {
+        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
+            categories.get(hoveredCategoryIndex).onCharTyped(chr, modifiers);
+        }
+    }
+
+    /**
+     * Handles key press events
+     */
+    public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
+        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
+            categories.get(hoveredCategoryIndex).onKeyPressed(keyCode, scanCode, modifiers);
         }
     }
 

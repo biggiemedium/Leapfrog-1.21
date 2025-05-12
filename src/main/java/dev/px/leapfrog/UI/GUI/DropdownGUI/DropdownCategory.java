@@ -5,6 +5,8 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.Container;
 import dev.px.leapfrog.UI.Containers.Draggable;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.DropdownColorButton;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
 import dev.px.leapfrog.Util.Math.MathUtil;
@@ -469,6 +471,25 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
         }
     }
 
+    /**
+     * Handles character typing events
+     */
+    public void onCharTyped(char chr, int modifiers) {
+        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < moduleButtons.size()) {
+            moduleButtons.get(hoveredButtonIndex).onCharTyped(chr, modifiers);
+        }
+    }
+
+    /**
+     * Handles key press events
+     */
+    public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
+        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < moduleButtons.size()) {
+            moduleButtons.get(hoveredButtonIndex).onPress(keyCode, scanCode, modifiers);
+        }
+    }
+
+
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (expanded) {
@@ -489,6 +510,22 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
                 updateButtonPositions();
             }
         }
+    }
+
+    /**
+     * Handles mouse drag events for settings that need drag interaction
+     */
+    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < moduleButtons.size()) {
+            moduleButtons.get(hoveredButtonIndex).mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        }
+    }
+
+    /**
+     * Get all module buttons in this category
+     */
+    public List<DropdownButton> getModuleButtons() {
+        return moduleButtons;
     }
 
     public void mouseMoved(double mouseX, double mouseY) {

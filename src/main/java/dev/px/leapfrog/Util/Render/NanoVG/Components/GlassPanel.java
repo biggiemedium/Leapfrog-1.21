@@ -3,7 +3,6 @@ package dev.px.leapfrog.Util.Render.NanoVG.Components;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoComponent;
-import dev.px.leapfrog.Util.Render.NanoVG.NanoUI;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;

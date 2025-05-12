@@ -2,6 +2,8 @@ package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.DropdownSettingButton;
 import dev.px.leapfrog.Util.ADT.Pair;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
@@ -67,7 +69,7 @@ public class DropdownGUI extends Screen implements Global {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        this.masterContainer.mouseMoved(mouseX, mouseY);
+        this.masterContainer.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
@@ -75,6 +77,22 @@ public class DropdownGUI extends Screen implements Global {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         this.masterContainer.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        this.masterContainer.onCharTyped(chr, modifiers);
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (super.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+
+        this.masterContainer.onKeyPressed(keyCode, scanCode, modifiers);
+        return true;
     }
 
     @Override

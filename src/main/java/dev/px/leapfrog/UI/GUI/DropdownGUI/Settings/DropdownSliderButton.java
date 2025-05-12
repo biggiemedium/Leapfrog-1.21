@@ -24,11 +24,14 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
     private double targetProgress;
     private Animation sliderAnimation;
 
-    private static final float SLIDER_HEIGHT = 4f;
+    private static final float SLIDER_HEIGHT = 4.5f;
     private static final float SLIDER_RADIUS = 2f;
-    private static final float SLIDER_KNOB_RADIUS = 4.5f;
-    private static final float TEXT_ROW_HEIGHT = 10f;
-    private static final float VALUE_RIGHT_MARGIN = 8f;
+    private static final float SLIDER_KNOB_RADIUS = 5f;
+    private static final float TEXT_ROW_HEIGHT = 12f;
+    private static final float VALUE_RIGHT_MARGIN = 14f; // Increased from 8f to 14f
+    private static final float BOTTOM_PADDING = 3f;
+    private static final float EXTENDED_HEIGHT = 26f;
+
     private final DecimalFormat df;
     private double animatedProgressLerp = 0;
 
@@ -78,10 +81,9 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
 
         float nameMaxWidth = valueX - nameX - NAME_PADDING;
 
-        // Provide more space for the slider
         float sliderX = x + NAME_PADDING;
         float sliderWidth = width - (NAME_PADDING * 2);
-        float sliderY = y + TEXT_ROW_HEIGHT + 5;
+        float sliderY = y + TEXT_ROW_HEIGHT + 6;
 
         if (sliding) {
             float percentage = Math.max(0, Math.min(1, (float) ((mouseX - sliderX) / sliderWidth)));
@@ -112,7 +114,6 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
 
         renderValue(vg, valueText, valueX, valueY, hoverProgress);
 
-        // Draw slider track background with depth effect
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, sliderX, sliderY, sliderWidth, SLIDER_HEIGHT, SLIDER_RADIUS);
 
@@ -128,7 +129,6 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
 
         NanoVGRenderer.fill(vg);
 
-        // Draw inner track
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg,
                 sliderX + 0.5f,
@@ -285,7 +285,7 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
         if (button == 0 && hovered) {
             float sliderX = (float)getPosition().x + NAME_PADDING;
             float sliderWidth = (float)getSize().x - (NAME_PADDING * 2);
-            float sliderY = (float)getPosition().y + TEXT_ROW_HEIGHT + 4;
+            float sliderY = (float)getPosition().y + TEXT_ROW_HEIGHT + 6;
 
             float expandedRadius = SLIDER_KNOB_RADIUS * 1.5f;
             if (mouseX >= sliderX - expandedRadius &&
@@ -345,5 +345,14 @@ public class DropdownSliderButton extends DropdownSettingButton<Number> {
 
             targetProgress = (newValue - min) / (max - min);
         }
+    }
+
+    /**
+     * Override to return extended height for slider settings
+     */
+    @Override
+    public Vec2d getSize() {
+        Vec2d originalSize = super.getSize();
+        return new Vec2d(originalSize.x, EXTENDED_HEIGHT);
     }
 }

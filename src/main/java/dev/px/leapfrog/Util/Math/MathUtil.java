@@ -71,4 +71,17 @@ public class MathUtil implements Global {
     public static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
+
+
+    /**
+     * Clamps a value between a minimum and maximum value.
+     *
+     * @param value The value to clamp
+     * @param min The minimum allowed value
+     * @param max The maximum allowed value
+     * @return The clamped value between min and max
+     */
+    public static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
 }
