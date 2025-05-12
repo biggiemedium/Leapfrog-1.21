@@ -156,7 +156,7 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                 elementCategory.render(context, mouseX, mouseY, delta, vg);
                 break;
             case 2: // Themes tab
-                themeSelector.render(context, mouseX, mouseY, delta, vg);
+                themeSelector.render(context, mouseX, mouseY, delta, vg, animProgress);
                 break;
         }
     }

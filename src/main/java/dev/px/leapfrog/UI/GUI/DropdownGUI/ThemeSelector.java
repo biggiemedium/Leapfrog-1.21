@@ -161,26 +161,24 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
+     * Standard render method - delegates to render with animation
+     */
+   // @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        render(context, mouseX, mouseY, delta, NanoVGRenderer.getContext(), 1.0);
+    }
+
+    /**
      * Renders the theme selector
      */
     public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg) {
-        this.height = calculateHeight();
-
-        // Apply scaling animation
-        renderWithScale(context, mouseX, mouseY, delta, vg, 1.0);
+        render(context, mouseX, mouseY, delta, vg, 1.0);
     }
 
     /**
      * Renders the theme selector with scaling animation
      */
-    public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg, double animProgress) {
-        renderWithScale(context, mouseX, mouseY, delta, vg, animProgress);
-    }
-
-    /**
-     * Helper method to render with scaling effect
-     */
-    private void renderWithScale(DrawContext context, int mouseX, int mouseY, float delta, long vg, double masterProgress) {
+    public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg, double masterProgress) {
         float x = (float) position.x;
         float y = (float) position.y;
 
@@ -200,6 +198,7 @@ public class ThemeSelector implements IScroll {
             }
         }
 
+        this.height = calculateHeight();
         updateHoveredTheme(mouseX, mouseY);
 
         // Save the NanoVG state for scaling
@@ -376,7 +375,44 @@ public class ThemeSelector implements IScroll {
         float centerY = y + HEADER_HEIGHT / 2;
         NanoVG.nvgText(vg, centerX, centerY, "Theme Selection");
 
+        if (Leapfrog.COLOR.getColors().size() > 0) {
+            renderExpandIndicator(vg, x, y);
+        }
+
         NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
+    }
+
+    /**
+     * Renders expand/collapse indicator arrow
+     */
+    private void renderExpandIndicator(long vg, float x, float y) {
+        float size = 6f;
+        float arrowX = x + width - size - 5;
+        float arrowY = y + HEADER_HEIGHT / 2;
+
+        NanoVGRenderer.beginPath(vg);
+
+        if (expanded) {
+            NanoVG.nvgMoveTo(vg, arrowX - size / 2, arrowY + size / 4);
+            NanoVG.nvgLineTo(vg, arrowX, arrowY - size / 4);
+            NanoVG.nvgLineTo(vg, arrowX + size / 2, arrowY + size / 4);
+        } else {
+            NanoVG.nvgMoveTo(vg, arrowX - size / 2, arrowY - size / 4);
+            NanoVG.nvgLineTo(vg, arrowX, arrowY + size / 4);
+            NanoVG.nvgLineTo(vg, arrowX + size / 2, arrowY - size / 4);
+        }
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor arrowColor = NVGColor.calloc(stack);
+            arrowColor.r(1.0f);
+            arrowColor.g(1.0f);
+            arrowColor.b(1.0f);
+            arrowColor.a(0.8f);
+
+            NanoVG.nvgStrokeWidth(vg, 1.5f);
+            NanoVG.nvgStrokeColor(vg, arrowColor);
+            NanoVG.nvgStroke(vg);
+        }
     }
 
     /**
