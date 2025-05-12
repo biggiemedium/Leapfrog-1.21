@@ -2,12 +2,14 @@ package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.AccentColor;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import dev.px.leapfrog.Util.Render.RenderUtil;
+import dev.px.leapfrog.Util.Interfaces.IScroll;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
@@ -20,39 +22,75 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Compact theme selector component
+ * Compact, scrollable theme selector component
  */
-public class ThemeSelector {
+public class ThemeSelector implements IScroll {
     private Vec2d position;
     private float width;
     private float height;
+    private float visibleHeight;
+    private float scaleDelay = 0f;
 
+    /**
+     * Layout constants
+     */
     private static final int THEMES_PER_ROW = 6;
-    private static final float THEME_ITEM_SIZE = 48f;
-    private static final float THEME_SPACING = 12f;
-    private static final float HEADER_HEIGHT = 36f;
-    private static final float CONTENT_PADDING = 12f;
-    private static final float CONTAINER_PADDING = 15f;
-    private static final float BORDER_WIDTH = 1.5f;
+    private static final float THEME_ITEM_SIZE = 50f;
+    private static final float THEME_SPACING = 7f;
+    private static final float HEADER_HEIGHT = 30f;
+    private static final float CONTENT_PADDING = 10f;
     private static final float CORNER_RADIUS = 6f;
-    private static final int HOVER_ANIM_DURATION = 120;
+    private static final float MAX_VISIBLE_ROWS = 6f;
 
+    /**
+     * Animation settings
+     */
+    private static final int HOVER_ANIM_DURATION = 150;
+    private static final int SELECT_ANIM_DURATION = 250;
+    private static final long SPINNER_SPEED = 3000;
+
+    /**
+     * Scroll settings
+     */
+    private float scrollOffset = 0f;
+    private float maxScrollOffset = 0f;
+    private Animation scrollAnimation = new Animation(300, false, Easing.CUBIC_OUT);
+    private float targetScrollOffset = 0f;
+    private static final float SCROLL_SENSITIVITY = 30f;
+    private static final float SCROLLBAR_WIDTH = 3.0f;
+    private static final float SCROLLBAR_PADDING = 2.0f;
+
+    /**
+     * State tracking
+     */
     private int hoveredThemeIndex = -1;
     private int selectedThemeIndex = -1;
+    private long startTime = System.currentTimeMillis();
+    private boolean draggingScrollbar = false;
+    private float scrollDragStartY = 0;
+    private float scrollDragStartOffset = 0;
+    private boolean expanded = true;
 
+    /**
+     * Animation maps
+     */
     private Map<AccentColor, Animation> hoverAnimations = new HashMap<>();
     private Map<AccentColor, Animation> selectAnimations = new HashMap<>();
+    private Animation expandAnimation;
 
     /**
      * Creates a theme selector
      */
     public ThemeSelector(Vec2d position, float width) {
         this.position = position;
-        this.width = width;
-        this.height = calculateHeight();
+        this.width = 400f;
+        this.expandAnimation = new Animation(250, true, Easing.CUBIC_OUT);
 
         initializeAnimations();
         findCurrentTheme();
+
+        this.height = calculateHeight();
+        updateMaxScrollOffset();
     }
 
     /**
@@ -61,7 +99,7 @@ public class ThemeSelector {
     private void initializeAnimations() {
         for (AccentColor theme : Leapfrog.COLOR.getColors()) {
             hoverAnimations.put(theme, new Animation(HOVER_ANIM_DURATION, false, Easing.CUBIC_OUT));
-            selectAnimations.put(theme, new Animation(200, false, Easing.CUBIC_OUT));
+            selectAnimations.put(theme, new Animation(SELECT_ANIM_DURATION, false, Easing.CUBIC_OUT));
         }
     }
 
@@ -76,39 +114,140 @@ public class ThemeSelector {
             if (themes.get(i).getName().equals(currentTheme.getName())) {
                 selectedThemeIndex = i;
                 selectAnimations.get(themes.get(i)).setState(true);
+                scrollToTheme(i);
                 break;
             }
         }
     }
 
     /**
-     * Calculates the total height needed for the theme grid
+     * Calculates the total height needed for the visible area
      */
     private float calculateHeight() {
+        float totalContentHeight = calculateTotalContentHeight();
+        visibleHeight = Math.min(totalContentHeight, MAX_VISIBLE_ROWS * (THEME_ITEM_SIZE + THEME_SPACING));
+        return HEADER_HEIGHT + visibleHeight * (float)expandAnimation.getAnimationFactor();
+    }
+
+    /**
+     * Calculates total content height without animation
+     */
+    private float calculateTotalContentHeight() {
         int themeCount = Leapfrog.COLOR.getColors().size();
         int rows = (int) Math.ceil(themeCount / (float) THEMES_PER_ROW);
-        return HEADER_HEIGHT + CONTENT_PADDING + rows * (THEME_ITEM_SIZE + THEME_SPACING) + CONTENT_PADDING;
+        return rows * (THEME_ITEM_SIZE + THEME_SPACING) + CONTENT_PADDING * 2;
+    }
+
+    /**
+     * Updates the maximum scroll offset based on content height
+     */
+    private void updateMaxScrollOffset() {
+        float totalContentHeight = calculateTotalContentHeight() - CONTENT_PADDING;
+        maxScrollOffset = Math.max(0, totalContentHeight - visibleHeight);
+    }
+
+    /**
+     * Scrolls to make the specified theme visible
+     */
+    private void scrollToTheme(int themeIndex) {
+        int row = themeIndex / THEMES_PER_ROW;
+        float targetY = row * (THEME_ITEM_SIZE + THEME_SPACING) + CONTENT_PADDING;
+
+        float rowCenter = targetY + THEME_ITEM_SIZE / 2;
+        float visibleCenter = visibleHeight / 2;
+
+        targetScrollOffset = Math.max(0, Math.min(maxScrollOffset, rowCenter - visibleCenter));
+        scrollOffset = targetScrollOffset;
     }
 
     /**
      * Renders the theme selector
      */
     public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg) {
-        float x = (float) position.x;
-        float y = (float) position.y;
+        this.height = calculateHeight();
 
-        updateHoveredTheme(mouseX, mouseY);
-
-        renderContainerBackground(vg, x + CONTAINER_PADDING, y + CONTAINER_PADDING,
-                width - 2 * CONTAINER_PADDING, height - 2 * CONTAINER_PADDING);
-
-        renderHeader(vg, x, y, width);
-
-        renderThemeGrid(vg, x, y + HEADER_HEIGHT + CONTENT_PADDING, width);
+        // Apply scaling animation
+        renderWithScale(context, mouseX, mouseY, delta, vg, 1.0);
     }
 
     /**
-     * Renders the container background with client color outline
+     * Renders the theme selector with scaling animation
+     */
+    public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg, double animProgress) {
+        renderWithScale(context, mouseX, mouseY, delta, vg, animProgress);
+    }
+
+    /**
+     * Helper method to render with scaling effect
+     */
+    private void renderWithScale(DrawContext context, int mouseX, int mouseY, float delta, long vg, double masterProgress) {
+        float x = (float) position.x;
+        float y = (float) position.y;
+
+        // Calculate scale based on animation progress with delay
+        double scaleProgress = calculateStaggeredProgress(masterProgress, scaleDelay);
+        float scale = (float) scaleProgress;
+
+        if (scale <= 0.01f) {
+            return;
+        }
+
+        if (scrollAnimation.getState()) {
+            scrollOffset = (float) scrollAnimation.getCurrent(scrollOffset, targetScrollOffset);
+            if (scrollAnimation.getAnimationFactor() >= 0.99) {
+                scrollAnimation.setState(false);
+                scrollOffset = targetScrollOffset;
+            }
+        }
+
+        updateHoveredTheme(mouseX, mouseY);
+
+        // Save the NanoVG state for scaling
+        NanoVGRenderer.save(vg);
+
+        // Calculate the center for scaling
+        float centerX = x + width / 2;
+        float centerY = y + height / 2;
+
+        // Apply scaling transformation
+        NanoVGRenderer.translate(vg, centerX, centerY);
+        NanoVGRenderer.scale(vg, scale, scale);
+        NanoVGRenderer.translate(vg, -centerX, -centerY);
+
+        float animatedHeight = HEADER_HEIGHT + visibleHeight * (float)expandAnimation.getAnimationFactor();
+        renderContainerBackground(vg, x, y, width, animatedHeight);
+
+        if (expandAnimation.getAnimationFactor() > 0.01) {
+            float contentY = y + HEADER_HEIGHT;
+            float contentHeight = animatedHeight - HEADER_HEIGHT;
+
+            NanoVGRenderer.scissor(vg, x, contentY, width, contentHeight);
+            renderThemeGrid(vg, x, contentY - scrollOffset, width);
+            NanoVGRenderer.resetScissor(vg);
+
+            if (maxScrollOffset > 0 && expandAnimation.getAnimationFactor() > 0.5) {
+                renderScrollbar(vg, x, contentY, width, contentHeight);
+            }
+        }
+
+        renderHeader(vg, x, y);
+
+        // Restore the NanoVG state
+        NanoVGRenderer.restore(vg);
+    }
+
+    /**
+     * Calculates staggered animation progress
+     */
+    private double calculateStaggeredProgress(double masterProgress, float delay) {
+        if (masterProgress <= delay) return 0;
+
+        double frameProgress = (masterProgress - delay) / (1.0 - delay);
+        return Math.min(1.0, frameProgress);
+    }
+
+    /**
+     * Renders a clean container background
      */
     private void renderContainerBackground(long vg, float x, float y, float width, float height) {
         NanoVGRenderer.beginPath(vg);
@@ -116,10 +255,10 @@ public class ThemeSelector {
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             NVGColor bgColor = NVGColor.calloc(stack);
-            bgColor.r(0.14f);
-            bgColor.g(0.14f);
-            bgColor.b(0.15f);
-            bgColor.a(0.92f);
+            bgColor.r(0.12f);
+            bgColor.g(0.12f);
+            bgColor.b(0.13f);
+            bgColor.a(0.95f);
 
             NanoVG.nvgFillColor(vg, bgColor);
         }
@@ -130,13 +269,26 @@ public class ThemeSelector {
         NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor startColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 220), stack);
-            NVGColor endColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(180, 220), stack);
+            AccentColor currentColor = Leapfrog.COLOR.getClientColor();
+            Color startColor = currentColor.getMainColor();
+            Color endColor = currentColor.getAlternativeColor();
 
-            NanoVG.nvgStrokeWidth(vg, BORDER_WIDTH);
+            NVGColor nvgStartColor = NVGColor.calloc(stack);
+            nvgStartColor.r(startColor.getRed() / 255f);
+            nvgStartColor.g(startColor.getGreen() / 255f);
+            nvgStartColor.b(startColor.getBlue() / 255f);
+            nvgStartColor.a(0.7f);
+
+            NVGColor nvgEndColor = NVGColor.calloc(stack);
+            nvgEndColor.r(endColor.getRed() / 255f);
+            nvgEndColor.g(endColor.getGreen() / 255f);
+            nvgEndColor.b(endColor.getBlue() / 255f);
+            nvgEndColor.a(0.7f);
+
+            NanoVG.nvgStrokeWidth(vg, 1.0f);
 
             NVGPaint paint = NVGPaint.calloc(stack);
-            NanoVG.nvgLinearGradient(vg, x, y, x + width, y, startColor, endColor, paint);
+            NanoVG.nvgLinearGradient(vg, x, y, x + width, y + height, nvgStartColor, nvgEndColor, paint);
             NanoVG.nvgStrokePaint(vg, paint);
         }
 
@@ -144,55 +296,102 @@ public class ThemeSelector {
     }
 
     /**
-     * Renders the header with title
+     * Renders scrollbar for content navigation
      */
-    private void renderHeader(long vg, float x, float y, float width) {
-        float headerX = x + CONTAINER_PADDING;
-        float headerY = y + CONTAINER_PADDING;
-        float headerWidth = width - 2 * CONTAINER_PADDING;
+    private void renderScrollbar(long vg, float x, float y, float width, float visibleHeight) {
+        if (maxScrollOffset <= 0) return;
 
-        NanoVGRenderer.fontFace(vg, "regular_bold");
-        NanoVGRenderer.fontSize(vg, 14f);
-        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        float totalContentHeight = calculateTotalContentHeight();
+        float scrollbarHeight = (visibleHeight / totalContentHeight) * visibleHeight;
+        scrollbarHeight = Math.max(20, scrollbarHeight);
+
+        float scrollRatio = scrollOffset / maxScrollOffset;
+        float scrollableSpace = visibleHeight - scrollbarHeight;
+        float scrollbarY = y + (scrollRatio * scrollableSpace);
+
+        scrollbarY = MathUtil.clamp(scrollbarY, y, y + visibleHeight - scrollbarHeight);
+
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.rect(vg, x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING, y, SCROLLBAR_WIDTH, visibleHeight);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor trackColor = NVGColor.calloc(stack);
+            trackColor.r(0.2f);
+            trackColor.g(0.2f);
+            trackColor.b(0.2f);
+            trackColor.a(0.4f);
+
+            NanoVG.nvgFillColor(vg, trackColor);
+        }
+
+        NanoVGRenderer.fill(vg);
+
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRect(vg, x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING,
+                scrollbarY, SCROLLBAR_WIDTH, scrollbarHeight, SCROLLBAR_WIDTH / 2);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor thumbColor = NVGColor.calloc(stack);
+
+            if (draggingScrollbar) {
+                thumbColor.r(0.6f);
+                thumbColor.g(0.6f);
+                thumbColor.b(0.6f);
+                thumbColor.a(0.8f);
+            } else {
+                thumbColor.r(0.5f);
+                thumbColor.g(0.5f);
+                thumbColor.b(0.5f);
+                thumbColor.a(0.6f);
+            }
+
+            NanoVG.nvgFillColor(vg, thumbColor);
+        }
+
+        NanoVGRenderer.fill(vg);
+    }
+
+    /**
+     * Renders the header with elegant title
+     */
+    private void renderHeader(long vg, float x, float y) {
+        NanoVGRenderer.fontFace(vg, "regular_bold");
+        NanoVGRenderer.fontSize(vg, 14f);
+        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            AccentColor currentTheme = Leapfrog.COLOR.getClientColor();
+            Color accentColor = currentTheme.getMainColor();
+
             NVGColor textColor = NVGColor.calloc(stack);
-            textColor.r(1.0f);
-            textColor.g(1.0f);
-            textColor.b(1.0f);
+            textColor.r(accentColor.getRed() / 255f);
+            textColor.g(accentColor.getGreen() / 255f);
+            textColor.b(accentColor.getBlue() / 255f);
             textColor.a(1.0f);
 
             NanoVG.nvgFillColor(vg, textColor);
         }
 
-        NanoVG.nvgText(vg, headerX + 12, headerY + HEADER_HEIGHT/2, "Client Themes");
+        float centerX = x + width / 2;
+        float centerY = y + HEADER_HEIGHT / 2;
+        NanoVG.nvgText(vg, centerX, centerY, "Theme Selection");
 
-        NanoVGRenderer.fontFace(vg, "default");
-        NanoVGRenderer.fontSize(vg, 11f);
-        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_RIGHT | NanoVG.NVG_ALIGN_MIDDLE);
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor textColor = NVGColor.calloc(stack);
-            textColor.r(1.0f);
-            textColor.g(1.0f);
-            textColor.b(1.0f);
-            textColor.a(0.7f);
-
-            NanoVG.nvgFillColor(vg, textColor);
-        }
-
-        NanoVG.nvgText(vg, headerX + headerWidth - 12, headerY + HEADER_HEIGHT/2, "Click to Select");
+        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
     }
 
     /**
-     * Renders the grid of themes
+     * Renders the grid of theme options
      */
-    private void renderThemeGrid(long vg, float x, float y, float width) {
+    private void renderThemeGrid(long vg, float startX, float startY, float containerWidth) {
         List<AccentColor> themes = Leapfrog.COLOR.getColors();
 
         float gridWidth = THEMES_PER_ROW * THEME_ITEM_SIZE + (THEMES_PER_ROW - 1) * THEME_SPACING;
-        float startX = x + (width - gridWidth) / 2;
-        float startY = y;
+
+        float gridX = startX + (containerWidth - gridWidth) / 2;
+        float gridY = startY + CONTENT_PADDING;
+
+        float rotationProgress = (float)((System.currentTimeMillis() - startTime) % SPINNER_SPEED) / SPINNER_SPEED;
+        float rotationAngle = rotationProgress * 360f;
 
         for (int i = 0; i < themes.size(); i++) {
             AccentColor theme = themes.get(i);
@@ -200,20 +399,21 @@ public class ThemeSelector {
             int row = i / THEMES_PER_ROW;
             int col = i % THEMES_PER_ROW;
 
-            float themeX = startX + col * (THEME_ITEM_SIZE + THEME_SPACING);
-            float themeY = startY + row * (THEME_ITEM_SIZE + THEME_SPACING);
+            float themeX = gridX + col * (THEME_ITEM_SIZE + THEME_SPACING);
+            float themeY = gridY + row * (THEME_ITEM_SIZE + THEME_SPACING);
 
             boolean isHovered = i == hoveredThemeIndex;
             boolean isSelected = i == selectedThemeIndex;
 
-            renderThemeItem(vg, theme, themeX, themeY, isHovered, isSelected);
+            renderThemeItem(vg, theme, themeX, themeY, isHovered, isSelected, rotationAngle);
         }
     }
 
     /**
-     * Renders an individual theme item
+     * Renders an individual theme item with spinning gradient
      */
-    private void renderThemeItem(long vg, AccentColor theme, float x, float y, boolean hovered, boolean selected) {
+    private void renderThemeItem(long vg, AccentColor theme, float x, float y,
+                                 boolean hovered, boolean selected, float rotationAngle) {
         Animation hoverAnim = hoverAnimations.get(theme);
         Animation selectAnim = selectAnimations.get(theme);
 
@@ -223,114 +423,216 @@ public class ThemeSelector {
         float hoverProgress = (float)hoverAnim.getAnimationFactor();
         float selectProgress = (float)selectAnim.getAnimationFactor();
 
-        float baseSize = THEME_ITEM_SIZE;
-        float borderSize = 2f + 2f * selectProgress;
-        float scaleEffect = hovered ? 0.05f * hoverProgress : 0f;
-        float scaledSize = baseSize * (1f + scaleEffect);
+        float selectionRing = 2f * selectProgress;
+
+        NanoVGRenderer.save(vg);
 
         if (selected) {
             NanoVGRenderer.beginPath(vg);
-            NanoVGRenderer.roundedRect(
-                    vg,
-                    x - borderSize + (baseSize - scaledSize) / 2,
-                    y - borderSize + (baseSize - scaledSize) / 2,
-                    scaledSize + borderSize * 2,
-                    scaledSize + borderSize * 2,
-                    4f
-            );
+            NanoVGRenderer.roundedRect(vg,
+                    x - selectionRing - 1f,
+                    y - selectionRing - 1f,
+                    THEME_ITEM_SIZE + selectionRing * 2 + 2f,
+                    THEME_ITEM_SIZE + selectionRing * 2 + 2f,
+                    CORNER_RADIUS + selectionRing);
 
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                NVGColor borderColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 200), stack);
-                NanoVG.nvgFillColor(vg, borderColor);
+                Color mainColor = theme.getMainColor();
+
+                NVGColor ringColor = NVGColor.calloc(stack);
+                ringColor.r(mainColor.getRed() / 255f);
+                ringColor.g(mainColor.getGreen() / 255f);
+                ringColor.b(mainColor.getBlue() / 255f);
+                ringColor.a(0.8f);
+
+                NanoVG.nvgFillColor(vg, ringColor);
             }
 
             NanoVGRenderer.fill(vg);
         }
 
         NanoVGRenderer.beginPath(vg);
-        NanoVGRenderer.roundedRect(
-                vg,
-                x + (baseSize - scaledSize) / 2,
-                y + (baseSize - scaledSize) / 2,
-                scaledSize,
-                scaledSize,
-                4f
-        );
+        NanoVGRenderer.roundedRect(vg,
+                x,
+                y,
+                THEME_ITEM_SIZE,
+                THEME_ITEM_SIZE,
+                CORNER_RADIUS);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            Color startColor = theme.getMainColor();
-            Color endColor = theme.getAlternativeColor();
+            Color mainColor = theme.getMainColor();
+            Color altColor = theme.getAlternativeColor();
 
-            NVGColor nvgStartColor = NVGColor.calloc(stack);
-            nvgStartColor.r(startColor.getRed() / 255f);
-            nvgStartColor.g(startColor.getGreen() / 255f);
-            nvgStartColor.b(startColor.getBlue() / 255f);
-            nvgStartColor.a(1.0f);
+            Color amplifiedMain = enhanceColor(mainColor);
+            Color amplifiedAlt = enhanceColor(altColor);
 
-            NVGColor nvgEndColor = NVGColor.calloc(stack);
-            nvgEndColor.r(endColor.getRed() / 255f);
-            nvgEndColor.g(endColor.getGreen() / 255f);
-            nvgEndColor.b(endColor.getBlue() / 255f);
-            nvgEndColor.a(1.0f);
+            Color color0 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 0, amplifiedMain, amplifiedAlt, false);
+            Color color90 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 90, amplifiedMain, amplifiedAlt, false);
+            Color color180 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 180, amplifiedMain, amplifiedAlt, false);
+            Color color270 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 270, amplifiedMain, amplifiedAlt, false);
+
+            NVGColor nvgColor0 = NVGColor.calloc(stack);
+            nvgColor0.r(color0.getRed() / 255f);
+            nvgColor0.g(color0.getGreen() / 255f);
+            nvgColor0.b(color0.getBlue() / 255f);
+            nvgColor0.a(1.0f);
+
+            NVGColor nvgColor90 = NVGColor.calloc(stack);
+            nvgColor90.r(color90.getRed() / 255f);
+            nvgColor90.g(color90.getGreen() / 255f);
+            nvgColor90.b(color90.getBlue() / 255f);
+            nvgColor90.a(1.0f);
+
+            NVGColor nvgColor180 = NVGColor.calloc(stack);
+            nvgColor180.r(color180.getRed() / 255f);
+            nvgColor180.g(color180.getGreen() / 255f);
+            nvgColor180.b(color180.getBlue() / 255f);
+            nvgColor180.a(1.0f);
+
+            NVGColor nvgColor270 = NVGColor.calloc(stack);
+            nvgColor270.r(color270.getRed() / 255f);
+            nvgColor270.g(color270.getGreen() / 255f);
+            nvgColor270.b(color270.getBlue() / 255f);
+            nvgColor270.a(1.0f);
 
             NVGPaint paint = NVGPaint.calloc(stack);
-            NanoVG.nvgLinearGradient(
-                    vg,
-                    x + (baseSize - scaledSize) / 2,
-                    y + (baseSize - scaledSize) / 2,
-                    x + (baseSize - scaledSize) / 2 + scaledSize,
-                    y + (baseSize - scaledSize) / 2 + scaledSize,
-                    nvgStartColor,
-                    nvgEndColor,
-                    paint
-            );
+
+            float centerX = x + THEME_ITEM_SIZE / 2;
+            float centerY = y + THEME_ITEM_SIZE / 2;
+            float radius = THEME_ITEM_SIZE * 0.7f;
+
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
+            NanoVG.nvgLinearGradient(vg,
+                    centerX - radius, centerY - radius,
+                    centerX + radius, centerY + radius,
+                    nvgColor0, nvgColor180, paint);
             NanoVG.nvgFillPaint(vg, paint);
+            NanoVGRenderer.fill(vg);
+
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
+            NanoVG.nvgLinearGradient(vg,
+                    centerX + radius, centerY - radius,
+                    centerX - radius, centerY + radius,
+                    nvgColor90, nvgColor270, paint);
+            NanoVG.nvgGlobalAlpha(vg, 0.95f);
+            NanoVG.nvgFillPaint(vg, paint);
+            NanoVGRenderer.fill(vg);
+            NanoVG.nvgGlobalAlpha(vg, 1.0f);
+        }
+
+        float nameHeight = THEME_ITEM_SIZE / 4;
+
+        NanoVGRenderer.beginPath(vg);
+
+        NanoVGRenderer.roundedRectVarying(vg,
+                x,
+                y + THEME_ITEM_SIZE - nameHeight,
+                THEME_ITEM_SIZE,
+                nameHeight,
+                0, 0, CORNER_RADIUS, CORNER_RADIUS);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor bgColor = NVGColor.calloc(stack);
+            bgColor.r(0.1f);
+            bgColor.g(0.1f);
+            bgColor.b(0.1f);
+            bgColor.a(0.8f + 0.2f * hoverProgress);
+
+            NanoVG.nvgFillColor(vg, bgColor);
         }
 
         NanoVGRenderer.fill(vg);
 
-        if (hovered && hoverProgress > 0.5f) {
-            String name = theme.getName();
+        NanoVGRenderer.fontFace(vg, "regular_bold");
+        NanoVGRenderer.fontSize(vg, 9f);
+        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
 
-            NanoVGRenderer.fontFace(vg, "default");
-            NanoVGRenderer.fontSize(vg, 11f);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor textColor = NVGColor.calloc(stack);
+            textColor.r(1.0f);
+            textColor.g(1.0f);
+            textColor.b(1.0f);
+            textColor.a(0.9f + 0.1f * hoverProgress);
 
-            float[] bounds = NanoVGRenderer.textBounds(vg, 0, 0, name);
-            float tooltipWidth = bounds[2] - bounds[0] + 10;
-            float tooltipHeight = 18f;
-
-            float tooltipX = x + (THEME_ITEM_SIZE - tooltipWidth) / 2;
-            float tooltipY = y - tooltipHeight - 5;
-
-            NanoVGRenderer.beginPath(vg);
-            NanoVGRenderer.roundedRect(vg, tooltipX, tooltipY, tooltipWidth, tooltipHeight, 3f);
-
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                NVGColor bgColor = NVGColor.calloc(stack);
-                bgColor.r(0.1f);
-                bgColor.g(0.1f);
-                bgColor.b(0.1f);
-                bgColor.a(0.9f * (hoverProgress - 0.5f) * 2);
-
-                NanoVG.nvgFillColor(vg, bgColor);
-            }
-
-            NanoVGRenderer.fill(vg);
-
-            NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
-
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                NVGColor textColor = NVGColor.calloc(stack);
-                textColor.r(1.0f);
-                textColor.g(1.0f);
-                textColor.b(1.0f);
-                textColor.a(0.9f * (hoverProgress - 0.5f) * 2);
-
-                NanoVG.nvgFillColor(vg, textColor);
-            }
-
-            NanoVG.nvgText(vg, tooltipX + tooltipWidth / 2, tooltipY + tooltipHeight / 2, name);
+            NanoVG.nvgFillColor(vg, textColor);
         }
+
+        float nameY = y + THEME_ITEM_SIZE - (nameHeight / 2);
+        float nameX = x + THEME_ITEM_SIZE / 2;
+
+        String name = theme.getName();
+        if (name.length() > 9) {
+            name = name.substring(0, 8) + "...";
+        }
+
+        NanoVG.nvgText(vg, nameX, nameY, name);
+
+        NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
+
+        if (selected) {
+            float checkSize = 14f;
+            float checkX = x + 2;
+            float checkY = y + 2;
+
+            drawCheckmarkBadge(vg, checkX, checkY, checkSize);
+        }
+
+        NanoVGRenderer.restore(vg);
+    }
+
+    /**
+     * Enhances a color to increase contrast for animation
+     */
+    private Color enhanceColor(Color color) {
+        float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
+        hsb[1] = Math.min(1.0f, hsb[1] * 1.5f);
+        return new Color(Color.HSBtoRGB(hsb[0], hsb[1], hsb[2]));
+    }
+
+    /**
+     * Draws a checkmark badge to indicate selection
+     */
+    private void drawCheckmarkBadge(long vg, float x, float y, float size) {
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.circle(vg, x + size/2, y + size/2, size/2);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor bgColor = NVGColor.calloc(stack);
+            bgColor.r(0.1f);
+            bgColor.g(0.1f);
+            bgColor.b(0.1f);
+            bgColor.a(0.7f);
+
+            NanoVG.nvgFillColor(vg, bgColor);
+        }
+
+        NanoVGRenderer.fill(vg);
+
+        NanoVGRenderer.beginPath(vg);
+
+        float centerX = x + size/2;
+        float centerY = y + size/2;
+
+        NanoVG.nvgMoveTo(vg, centerX - size/4, centerY);
+        NanoVG.nvgLineTo(vg, centerX - size/10, centerY + size/4);
+        NanoVG.nvgLineTo(vg, centerX + size/3, centerY - size/4);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor checkColor = NVGColor.calloc(stack);
+            checkColor.r(1f);
+            checkColor.g(1f);
+            checkColor.b(1f);
+            checkColor.a(1f);
+
+            NanoVG.nvgStrokeWidth(vg, 1.5f);
+            NanoVG.nvgStrokeColor(vg, checkColor);
+            NanoVG.nvgLineCap(vg, NanoVG.NVG_ROUND);
+            NanoVG.nvgLineJoin(vg, NanoVG.NVG_ROUND);
+        }
+
+        NanoVGRenderer.stroke(vg);
     }
 
     /**
@@ -339,27 +641,30 @@ public class ThemeSelector {
     private void updateHoveredTheme(int mouseX, int mouseY) {
         hoveredThemeIndex = -1;
 
-        float contentX = (float) position.x + CONTAINER_PADDING;
-        float contentY = (float) position.y + CONTAINER_PADDING;
-        float contentWidth = width - 2 * CONTAINER_PADDING;
-        float contentHeight = height - 2 * CONTAINER_PADDING;
+        float x = (float) position.x;
+        float y = (float) position.y + HEADER_HEIGHT;
 
-        if (!RenderUtil.isMouseOver(contentX, contentY, contentWidth, contentHeight, mouseX, mouseY)) {
+        if (!RenderUtil.isMouseOver(x, y, width, height - HEADER_HEIGHT, mouseX, mouseY) ||
+                expandAnimation.getAnimationFactor() < 0.5) {
             return;
         }
 
         List<AccentColor> themes = Leapfrog.COLOR.getColors();
 
         float gridWidth = THEMES_PER_ROW * THEME_ITEM_SIZE + (THEMES_PER_ROW - 1) * THEME_SPACING;
-        float startX = (float) position.x + (width - gridWidth) / 2;
-        float startY = (float) position.y + HEADER_HEIGHT + CONTENT_PADDING;
+        float gridX = x + (width - gridWidth) / 2;
+        float gridY = y + CONTENT_PADDING - scrollOffset;
 
         for (int i = 0; i < themes.size(); i++) {
             int row = i / THEMES_PER_ROW;
             int col = i % THEMES_PER_ROW;
 
-            float themeX = startX + col * (THEME_ITEM_SIZE + THEME_SPACING);
-            float themeY = startY + row * (THEME_ITEM_SIZE + THEME_SPACING);
+            float themeX = gridX + col * (THEME_ITEM_SIZE + THEME_SPACING);
+            float themeY = gridY + row * (THEME_ITEM_SIZE + THEME_SPACING);
+
+            if (themeY + THEME_ITEM_SIZE < y || themeY > y + height - HEADER_HEIGHT) {
+                continue;
+            }
 
             if (mouseX >= themeX && mouseX <= themeX + THEME_ITEM_SIZE &&
                     mouseY >= themeY && mouseY <= themeY + THEME_ITEM_SIZE) {
@@ -370,9 +675,73 @@ public class ThemeSelector {
     }
 
     /**
-     * Handles mouse clicks to select themes
+     * Handles mouse scrolling for navigation
+     */
+    @Override
+    public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        float x = (float) position.x;
+        float y = (float) position.y;
+
+        if (!RenderUtil.isMouseOver(x, y, width, height, mouseX, mouseY) ||
+                expandAnimation.getAnimationFactor() < 0.5) {
+            return;
+        }
+
+        targetScrollOffset -= verticalAmount * SCROLL_SENSITIVITY;
+        targetScrollOffset = Math.max(0, Math.min(maxScrollOffset, targetScrollOffset));
+
+        scrollAnimation.setState(true);
+    }
+
+    /**
+     * Handles mouse clicks to select themes and control scrollbar
      */
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && RenderUtil.isMouseOver(position.x, position.y, width, HEADER_HEIGHT, mouseX, mouseY)) {
+            expanded = !expanded;
+            expandAnimation.setState(expanded);
+            return true;
+        }
+
+        if (expandAnimation.getAnimationFactor() < 0.5) {
+            return false;
+        }
+
+        float x = (float) position.x;
+        float y = (float) position.y + HEADER_HEIGHT;
+        float visibleHeight = height - HEADER_HEIGHT;
+
+        if (maxScrollOffset > 0 && mouseX >= x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING &&
+                mouseX <= x + width - SCROLLBAR_PADDING && mouseY >= y && mouseY <= y + visibleHeight) {
+
+            float totalContentHeight = calculateTotalContentHeight();
+            float scrollbarHeight = (visibleHeight / totalContentHeight) * visibleHeight;
+            scrollbarHeight = Math.max(20, scrollbarHeight);
+
+            float scrollRatio = scrollOffset / maxScrollOffset;
+            float scrollableSpace = visibleHeight - scrollbarHeight;
+            float scrollbarY = y + (scrollRatio * scrollableSpace);
+
+            if (mouseY >= scrollbarY && mouseY <= scrollbarY + scrollbarHeight) {
+                draggingScrollbar = true;
+                scrollDragStartY = (float) mouseY;
+                scrollDragStartOffset = scrollOffset;
+                return true;
+            }
+
+            if (mouseY >= y && mouseY < scrollbarY) {
+                targetScrollOffset = Math.max(0, scrollOffset - visibleHeight * 0.8f);
+                scrollAnimation.setState(true);
+                return true;
+            }
+
+            if (mouseY > scrollbarY + scrollbarHeight && mouseY <= y + visibleHeight) {
+                targetScrollOffset = Math.min(maxScrollOffset, scrollOffset + visibleHeight * 0.8f);
+                scrollAnimation.setState(true);
+                return true;
+            }
+        }
+
         if (button == 0 && hoveredThemeIndex != -1) {
             List<AccentColor> themes = Leapfrog.COLOR.getColors();
 
@@ -386,7 +755,41 @@ public class ThemeSelector {
             Leapfrog.COLOR.setClientColor(themes.get(selectedThemeIndex));
             return true;
         }
+
         return false;
+    }
+
+    /**
+     * Handles mouse release events
+     */
+    public void mouseReleased(double mouseX, double mouseY, int button) {
+        draggingScrollbar = false;
+    }
+
+    /**
+     * Handles mouse movement for scrollbar dragging
+     */
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (draggingScrollbar && maxScrollOffset > 0) {
+            float dragDelta = (float) mouseY - scrollDragStartY;
+
+            float visibleHeight = height - HEADER_HEIGHT;
+            float totalContentHeight = calculateTotalContentHeight();
+            float scrollbarHeight = (visibleHeight / totalContentHeight) * visibleHeight;
+            scrollbarHeight = Math.max(20, scrollbarHeight);
+
+            float scrollableHeight = visibleHeight - scrollbarHeight;
+            float scrollDelta = dragDelta / scrollableHeight * maxScrollOffset;
+
+            scrollOffset = MathUtil.clamp(scrollDragStartOffset + scrollDelta, 0, maxScrollOffset);
+        }
+    }
+
+    /**
+     * Handles mouse drag events
+     */
+    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        mouseMoved(mouseX, mouseY);
     }
 
     /**
@@ -415,5 +818,19 @@ public class ThemeSelector {
      */
     public float getWidth() {
         return width;
+    }
+
+    /**
+     * Sets the scale delay for staggered animations
+     */
+    public void setScaleDelay(float delay) {
+        this.scaleDelay = delay;
+    }
+
+    /**
+     * Gets whether this component is expanded
+     */
+    public boolean isExpanded() {
+        return expanded;
     }
 }

@@ -286,6 +286,9 @@ public class DropdownMasterContainer implements IComponent, IScroll {
             case 1: // HUD
                 elementCategory.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
                 break;
+            case 2: // Themes
+                themeSelector.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
+                break;
         }
     }
 

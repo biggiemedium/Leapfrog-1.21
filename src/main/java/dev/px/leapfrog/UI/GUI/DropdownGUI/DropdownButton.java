@@ -409,6 +409,7 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
         try (MemoryStack stack = MemoryStack.stackPush()) {
             NVGColor textColor;
 
+            /*
             if (isToggled) {
                 textColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
             } else if (hovered) {
@@ -420,6 +421,13 @@ public class DropdownButton extends AbstractComponent implements IComponent, ISc
                 textColor.b(0.9f);
                 textColor.a(1.0f);
             }
+             */
+
+            textColor = NVGColor.calloc(stack);
+            textColor.r(0.9f);
+            textColor.g(0.9f);
+            textColor.b(0.9f);
+            textColor.a(1.0f);
 
             NanoVG.nvgFillColor(vg, textColor);
         }
