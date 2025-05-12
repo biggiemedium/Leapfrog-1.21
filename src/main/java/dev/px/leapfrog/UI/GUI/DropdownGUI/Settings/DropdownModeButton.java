@@ -412,8 +412,6 @@ public class DropdownModeButton extends DropdownSettingButton<Mode<?>> {
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (!hovered && !isClickInDropdown(mouseX, mouseY)) return;
-
         if (button == 0) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y;
@@ -431,9 +429,7 @@ public class DropdownModeButton extends DropdownSettingButton<Mode<?>> {
             }
 
             // Click on an item in the expanded dropdown
-            if (expanded && expandAnimation.getAnimationFactor() > 0.5f &&
-                    isClickInDropdown(mouseX, mouseY)) {
-
+            if (expanded && isClickInDropdown(mouseX, mouseY)) {
                 ModeSetting modeSetting = (ModeSetting) setting;
                 List<Mode<?>> options = modeSetting.getModes();
 
@@ -455,7 +451,6 @@ public class DropdownModeButton extends DropdownSettingButton<Mode<?>> {
      */
     private boolean isClickInDropdown(double mouseX, double mouseY) {
         return expanded &&
-                expandAnimation.getAnimationFactor() > 0.01f &&
                 mouseX >= dropdownX &&
                 mouseX <= dropdownX + dropdownWidth &&
                 mouseY >= dropdownY &&
@@ -464,20 +459,11 @@ public class DropdownModeButton extends DropdownSettingButton<Mode<?>> {
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        // If expanded and either hovering over the main button or the dropdown
-        if (expanded && expandAnimation.getAnimationFactor() > 0.01f) {
-            boolean overDropdown = mouseX >= dropdownX &&
-                    mouseX <= dropdownX + dropdownWidth &&
-                    mouseY >= dropdownY &&
-                    mouseY <= dropdownY + dropdownHeight;
-
-            boolean overMainButton = hovered;
-
-            if (overDropdown || overMainButton) {
-                float scrollSpeed = 10.0f;
-                scrollOffset += verticalAmount * scrollSpeed;
-                scrollOffset = MathUtil.clamp(scrollOffset, 0, maxScrollOffset);
-            }
+        // If expanded and mouse is over the dropdown area
+        if (expanded && isClickInDropdown(mouseX, mouseY)) {
+            float scrollSpeed = 10.0f;
+            scrollOffset += verticalAmount * scrollSpeed;
+            scrollOffset = MathUtil.clamp(scrollOffset, 0, maxScrollOffset);
         }
     }
 

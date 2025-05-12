@@ -1,24 +1,13 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.api.Type;
-import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
-import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.DropdownSettingButton;
-import dev.px.leapfrog.Util.ADT.Pair;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
-import dev.px.leapfrog.Util.Render.NanoVG.NanoUI;
-import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.Window;
 import net.minecraft.text.Text;
-
-import java.awt.Color;
-import java.util.LinkedList;
-import java.util.List;
 
 public class DropdownGUI extends Screen implements Global {
 
@@ -27,7 +16,7 @@ public class DropdownGUI extends Screen implements Global {
     private boolean closing;
 
     public DropdownGUI() {
-        super(Text.of("Dropdown UI"));
+        super(Text.of("Leapfrog UI"));
         this.openAnimation = new Animation(400, false, Easing.CUBIC_OUT);
         this.masterContainer = new DropdownMasterContainer(new Vec2d(25, 25));
     }

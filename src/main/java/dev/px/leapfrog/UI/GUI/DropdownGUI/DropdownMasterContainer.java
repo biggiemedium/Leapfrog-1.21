@@ -6,92 +6,177 @@ import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Main container for the dropdown GUI that manages tabs and content
+ */
 public class DropdownMasterContainer implements IComponent, IScroll {
 
     private Vec2d position;
     private Draggable drag;
-    private List<DropdownCategory> categories;
-    private static final int CATEGORY_SPACING = 15;
-    private static final float FRAME_SCALE_DELAY = 0.15f;
+
+    private TabSelector tabSelector;
+    private Map<Type, DropdownCategory> moduleCategories;
+    private ElementCategory elementCategory;
+    private ThemeSelector themeSelector;
+
+    private int activeTabIndex = 0;
     private int hoveredCategoryIndex = -1;
 
-    private static final float MAX_CATEGORY_HEIGHT_PERCENT = 0.8f;
+    private static final int CATEGORY_SPACING = 12;
+    private static final float FRAME_SCALE_DELAY = 0.15f;
+    private static final float TAB_BAR_HEIGHT = 22f;
+    private static final float TAB_CONTENT_PADDING = 10f;
+    private static final float CONTAINER_WIDTH = 650f;
 
+    /**
+     * Creates the master container
+     */
     public DropdownMasterContainer(Vec2d position) {
         this.position = position;
         this.drag = new Draggable();
-        this.categories = new ArrayList<>();
+        this.moduleCategories = new LinkedHashMap<>();
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        // Initialize tab selector with reduced height and centered position
+        this.tabSelector = new TabSelector(
+                new Vec2d(0, position.y), // X position is handled in TabSelector
+                0, // Width is calculated in TabSelector
+                TAB_BAR_HEIGHT,
+                "Modules", "HUD Elements", "Themes"
+        );
+
+        // Initialize element category
+        this.elementCategory = new ElementCategory(
+                "HUD Elements",
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING)
+        );
+
+        // Initialize theme selector
+        this.themeSelector = new ThemeSelector(
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING),
+                CONTAINER_WIDTH
+        );
+
+        // Set tab change callback
+        this.tabSelector.setOnTabSelected(index -> {
+            activeTabIndex = index;
+        });
     }
 
+    /**
+     * Initialize components
+     */
     public void init() {
-        this.categories.clear();
-        int offset = 0;
+        initModuleCategories();
+    }
 
-        for (int i = 0; i < Type.values().length; i++) {
-            Type type = Type.values()[i];
-            DropdownCategory category = new DropdownCategory(type, new Vec2d(position.x + offset, position.y));
+    /**
+     * Initialize module categories
+     */
+    private void initModuleCategories() {
+        moduleCategories.clear();
+        List<Type> availableTypes = new ArrayList<>();
 
-            float delay = i * FRAME_SCALE_DELAY;
-            category.setScaleDelay(delay);
+        for (Type type : Type.values()) {
+            availableTypes.add(type);
+        }
 
-            this.categories.add(category);
-            offset += 125;
+        float totalWidth = availableTypes.size() * 115f + (availableTypes.size() - 1) * CATEGORY_SPACING;
+        float startX = (float)position.x + (CONTAINER_WIDTH - totalWidth) / 2;
+        float y =(float) position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING;
+
+        for (int i = 0; i < availableTypes.size(); i++) {
+            Type type = availableTypes.get(i);
+            float x = startX + i * (115f + CATEGORY_SPACING);
+
+            Vec2d categoryPosition = new Vec2d(x, y);
+            DropdownCategory category = new DropdownCategory(type, categoryPosition);
+            category.setScaleDelay(i * FRAME_SCALE_DELAY);
+
+            moduleCategories.put(type, category);
         }
     }
 
-    private int getMaxCategoryHeight() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        return (int)(mc.getWindow().getScaledHeight() * MAX_CATEGORY_HEIGHT_PERCENT);
+    /**
+     * Update positions of all components
+     */
+    private void updatePositions() {
+        // TabSelector will handle horizontal centering internally
+        tabSelector.setPosition(new Vec2d(0, position.y));
+
+        elementCategory.setPosition(
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING)
+        );
+
+        themeSelector.setPosition(
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING)
+        );
+
+        List<Type> types = new ArrayList<>(moduleCategories.keySet());
+        float totalWidth = types.size() * 115f + (types.size() - 1) * CATEGORY_SPACING;
+        float startX = (float) position.x + (CONTAINER_WIDTH - totalWidth) / 2;
+        float y =(float) position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING;
+
+        for (int i = 0; i < types.size(); i++) {
+            Type type = types.get(i);
+            float x = startX + i * (115f + CATEGORY_SPACING);
+
+            moduleCategories.get(type).setPosition(new Vec2d(x, y));
+        }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.drag.updateDragging(this.position, mouseX, mouseY);
+        render(context, mouseX, mouseY, delta, 1.0);
+    }
 
-        hoveredCategoryIndex = -1;
+    /**
+     * Render container with optional animation
+     */
+    public void render(DrawContext context, int mouseX, int mouseY, float delta, double animProgress) {
+        drag.updateDragging(this.position, mouseX, mouseY);
+        long vg = NanoVGRenderer.getContext();
 
-        for (int i = 0; i < categories.size(); i++) {
-            DropdownCategory category = categories.get(i);
-            if (category.isMouseOver(mouseX, mouseY)) {
-                hoveredCategoryIndex = i;
+        tabSelector.render(context, mouseX, mouseY, delta, vg);
+
+        switch (activeTabIndex) {
+            case 0: // Modules tab
+                renderModules(context, mouseX, mouseY, delta, vg, animProgress);
                 break;
-            }
-        }
-
-        for (int i = 0; i < categories.size(); i++) {
-            categories.get(i).setHovered(i == hoveredCategoryIndex);
-            categories.get(i).render(context, mouseX, mouseY, delta);
+            case 1: // HUD tab
+                elementCategory.render(context, mouseX, mouseY, delta, vg);
+                break;
+            case 2: // Themes tab
+                themeSelector.render(context, mouseX, mouseY, delta, vg);
+                break;
         }
     }
 
-    public void render(DrawContext context, int mouseX, int mouseY, float delta, double animProgress) {
-        this.drag.updateDragging(this.position, mouseX, mouseY);
-        long vg = NanoVGRenderer.getContext();
+    /**
+     * Render the module categories
+     */
+    private void renderModules(DrawContext context, int mouseX, int mouseY, float delta, long vg, double animProgress) {
+        updateHoveredModuleCategory(mouseX, mouseY);
 
-        hoveredCategoryIndex = -1;
-
-        for (int i = 0; i < categories.size(); i++) {
-            DropdownCategory category = categories.get(i);
-            if (category.isMouseOver(mouseX, mouseY)) {
-                hoveredCategoryIndex = i;
-                break;
-            }
-        }
-
-        for (int i = 0; i < categories.size(); i++) {
-            DropdownCategory category = categories.get(i);
+        for (Map.Entry<Type, DropdownCategory> entry : moduleCategories.entrySet()) {
+            DropdownCategory category = entry.getValue();
             float delay = category.getScaleDelay();
 
             double categoryProgress = calculateStaggeredProgress(animProgress, delay);
             float scale = (float) categoryProgress;
 
-            category.setHovered(i == hoveredCategoryIndex);
+            Type type = entry.getKey();
+            boolean isHovered = moduleCategories.get(type).isMouseOver(mouseX, mouseY);
+            category.setHovered(isHovered);
 
             if (scale > 0.01f) {
                 NanoVGRenderer.save(vg);
@@ -114,6 +199,9 @@ public class DropdownMasterContainer implements IComponent, IScroll {
         }
     }
 
+    /**
+     * Calculate animation progress with staggering effect
+     */
     private double calculateStaggeredProgress(double masterProgress, float delay) {
         if (masterProgress <= delay) return 0;
 
@@ -121,96 +209,179 @@ public class DropdownMasterContainer implements IComponent, IScroll {
         return Math.min(1.0, frameProgress);
     }
 
+    /**
+     * Update which category is currently hovered
+     */
+    private void updateHoveredModuleCategory(int mouseX, int mouseY) {
+        hoveredCategoryIndex = -1;
+
+        int i = 0;
+        for (Map.Entry<Type, DropdownCategory> entry : moduleCategories.entrySet()) {
+            if (entry.getValue().isMouseOver(mouseX, mouseY)) {
+                hoveredCategoryIndex = i;
+                break;
+            }
+            i++;
+        }
+    }
+
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            categories.get(hoveredCategoryIndex).mouseClicked(mouseX, mouseY, button);
+        if (tabSelector.mouseClicked(mouseX, mouseY, button)) {
+            return;
+        }
+
+        switch (activeTabIndex) {
+            case 0: // Modules
+                handleModulesClick(mouseX, mouseY, button);
+                break;
+            case 1: // HUD
+                elementCategory.mouseClicked(mouseX, mouseY, button);
+                break;
+            case 2: // Themes
+                themeSelector.mouseClicked(mouseX, mouseY, button);
+                break;
+        }
+    }
+
+    /**
+     * Handle clicks in module categories
+     */
+    private void handleModulesClick(double mouseX, double mouseY, int button) {
+        for (DropdownCategory category : moduleCategories.values()) {
+            if (category.isMouseOver(mouseX, mouseY)) {
+                category.mouseClicked(mouseX, mouseY, button);
+                return;
+            }
         }
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        this.drag.dragging = false;
+        drag.dragging = false;
 
-        for (DropdownCategory category : categories) {
-            category.mouseReleased(mouseX, mouseY, button);
-        }
-    }
-
-    /**
-     * Handles mouse drag events for color pickers and sliders
-     */
-    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            DropdownCategory category = categories.get(hoveredCategoryIndex);
-            if (category.isExpanded()) {
-                category.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-            }
-        }
-
-        // Also update general position for dragging the container itself
-        if (this.drag.dragging) {
-            this.setPosition(new Vec2d(
-                    mouseX - this.drag.dragPositions.x,
-                    mouseY - this.drag.dragPositions.y
-            ));
-        }
-    }
-
-    /**
-     * Handles character typing events
-     */
-    public void onCharTyped(char chr, int modifiers) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            categories.get(hoveredCategoryIndex).onCharTyped(chr, modifiers);
-        }
-    }
-
-    /**
-     * Handles key press events
-     */
-    public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            categories.get(hoveredCategoryIndex).onKeyPressed(keyCode, scanCode, modifiers);
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    category.mouseReleased(mouseX, mouseY, button);
+                }
+                break;
+            case 1: // HUD
+                elementCategory.mouseReleased(mouseX, mouseY, button);
+                break;
         }
     }
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            DropdownCategory category = categories.get(hoveredCategoryIndex);
-            if (category.isExpanded()) {
-                category.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
-            }
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isMouseOver(mouseX, mouseY)) {
+                        category.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
+                        return;
+                    }
+                }
+                break;
+            case 1: // HUD
+                elementCategory.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
+                break;
         }
     }
 
     /**
-     * Handles mouse movement for scrollbar dragging
+     * Handle mouse drag events
+     */
+    public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (drag.dragging) {
+            setPosition(new Vec2d(mouseX - drag.dragPositions.x, mouseY - drag.dragPositions.y));
+            return;
+        }
+
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isMouseOver(mouseX, mouseY) && category.isExpanded()) {
+                        category.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+                        return;
+                    }
+                }
+                break;
+            case 1: // HUD
+                elementCategory.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+                break;
+        }
+    }
+
+    /**
+     * Handle character typing
+     */
+    public void onCharTyped(char chr, int modifiers) {
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isExpanded()) {
+                        category.onCharTyped(chr, modifiers);
+                        return;
+                    }
+                }
+                break;
+            case 1: // HUD
+                elementCategory.onCharTyped(chr, modifiers);
+                break;
+        }
+    }
+
+    /**
+     * Handle key press events
+     */
+    public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isExpanded()) {
+                        category.onKeyPressed(keyCode, scanCode, modifiers);
+                        return;
+                    }
+                }
+                break;
+            case 1: // HUD
+                elementCategory.onKeyPressed(keyCode, scanCode, modifiers);
+                break;
+        }
+    }
+
+    /**
+     * Handle mouse movement for various interactions
      */
     public void mouseMoved(double mouseX, double mouseY) {
-        if (hoveredCategoryIndex >= 0 && hoveredCategoryIndex < categories.size()) {
-            categories.get(hoveredCategoryIndex).mouseMoved(mouseX, mouseY);
+        switch (activeTabIndex) {
+            case 0: // Modules
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isMouseOver(mouseX, mouseY) && category.isExpanded()) {
+                        category.mouseMoved(mouseX, mouseY);
+                        return;
+                    }
+                }
+                break;
+            case 1: // HUD
+                elementCategory.mouseMoved(mouseX, mouseY);
+                break;
         }
     }
 
+    /**
+     * Set the container position and update all child components
+     */
+    public void setPosition(Vec2d position) {
+        this.position = position;
+        updatePositions();
+    }
+
+    /**
+     * Get the container position
+     */
     public Vec2d getPosition() {
         return position;
-    }
-
-    public void setPosition(Vec2d position) {
-        Vec2d offset = new Vec2d(
-                position.x - this.position.x,
-                position.y - this.position.y
-        );
-
-        this.position = position;
-
-        for (DropdownCategory category : categories) {
-            category.setPosition(new Vec2d(
-                    category.getPosition().x + offset.x,
-                    category.getPosition().y + offset.y
-            ));
-        }
     }
 }

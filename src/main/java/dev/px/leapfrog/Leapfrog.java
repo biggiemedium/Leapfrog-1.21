@@ -88,9 +88,6 @@ public class Leapfrog implements ClientModInitializer {
 		MODULE = new ModuleManager();
 		LOGGER.info("ModuleManager initialized successfully.");
 
-		EVENT = new EventManager();
-		LOGGER.info("EventManager initialized successfully.");
-
 		COLOR = new ColorManager();
 		LOGGER.info("ColorManager initialized successfully.");
 
@@ -110,6 +107,9 @@ public class Leapfrog implements ClientModInitializer {
 
 		ELEMENT = new ElementManager();
 		LOGGER.info("ElementManager initialized successfully.");
+
+		EVENT = new EventManager(); // comes after element & Color manager due to dropdownGUI
+		LOGGER.info("EventManager initialized successfully.");
 
 		HOLE = new HoleManager();
 		LOGGER.info("HoleManager initialized successfully.");

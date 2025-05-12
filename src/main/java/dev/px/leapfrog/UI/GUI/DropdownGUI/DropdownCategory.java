@@ -489,21 +489,19 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
         }
     }
 
-
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (expanded) {
-            boolean handled = false;
+        // Handle category scrolling if category is expanded and has scrollbar
+        if (expanded && needsScrollbar) {
+            float x = (float) getPosition().x;
+            float y = (float) getPosition().y;
+            float width = (float) getSize().x;
+            float height = totalHeight;
 
-            if (hoveredButtonIndex >= 0 && hoveredButtonIndex < moduleButtons.size()) {
-                DropdownButton button = moduleButtons.get(hoveredButtonIndex);
-                if (button.isExpanded()) {
-                    button.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
-                    handled = true;
-                }
-            }
+            // Always scroll the module list when mouse is within category bounds
+            if (mouseX >= x && mouseX <= x + width &&
+                    mouseY >= y && mouseY <= y + height) {
 
-            if (!handled && needsScrollbar) {
                 float scrollSpeed = 15.0f;
                 moduleScrollAmount -= verticalAmount * scrollSpeed;
                 moduleScrollAmount = MathUtil.clamp(moduleScrollAmount, 0, maxScrollOffset);
