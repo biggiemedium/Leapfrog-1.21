@@ -42,6 +42,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ExtendedFirework());
         register(new FastMine());
         register(new Hitboxes());
+        register(new Phase());
         register(new PingSpoof());
         register(new PortalAdjustments());
         register(new RotationAdjustments());

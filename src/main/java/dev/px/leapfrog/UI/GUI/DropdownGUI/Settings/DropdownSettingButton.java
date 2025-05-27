@@ -87,6 +87,14 @@ public abstract class DropdownSettingButton<T> extends SettingButton<T> {
         return false;
     }
 
+    /**
+     * Returns true if this setting should consume key events with priority
+     * Override in subclasses that need exclusive key handling (like listening keybinds)
+     */
+    public boolean shouldConsumePriority() {
+        return false;
+    }
+
     protected abstract void renderSetting(DrawContext context, int mouseX, int mouseY, float delta, long vg);
 
     @Override

@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Module.Impl.Visual;
 
 import com.google.common.eventbus.Subscribe;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Event.Render.RenderNametagEvent;
@@ -8,14 +9,10 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Setting.Impl.SubMode;
 import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
-import dev.px.leapfrog.Util.Render.ESP.AbstractESP;
-import dev.px.leapfrog.Util.Render.ESP.Impl.EntityESP;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import dev.px.leapfrog.mixin.Accessor.IMixinItemRenderer;
@@ -38,7 +35,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.World;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
 
 import java.awt.*;
 import java.util.*;
@@ -76,12 +72,11 @@ public class NameTags extends Module {
     private BooleanSetting showEnchants = new BooleanSetting("Show Enchantments", this, true,
             () -> !showArmor.getValue());
 
-    private ModeSetting renderSpot = new ModeSetting("Render At", this)
-            .add(new SubMode("Top"))
-            .add(new SubMode("Side"))
-            .setDefault("Top");
-
-
+    @Override
+    public void onDisable() {
+        super.onDisable();
+        DiffuseLighting.enableGuiDepthLighting();
+    }
 
     @Subscribe
     public void onRender3D(Render3DEvent event) {
@@ -107,31 +102,16 @@ public class NameTags extends Module {
             MatrixStack matrices = event.getMatrixStack();
             matrices.push();
 
-            boolean isTopMode = renderSpot.getValue().getName().equalsIgnoreCase("Top");
-
             double x = interpolatedPos.x - cameraPos.x;
             double y = interpolatedPos.y - cameraPos.y;
             double z = interpolatedPos.z - cameraPos.z;
 
-            if (isTopMode) {
-                y += player.getHeight() + 0.5f;
-                matrices.translate(x, y, z);
+            y += player.getHeight() + 0.5f;
+            matrices.translate(x, y, z);
 
-                float yaw = (float) Math.toDegrees(Math.atan2(z, x)) - 90f;
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            } else {
-                y += player.getHeight() / 2.0f;
-
-                float sideOffset = 0.75f;
-                double offsetX = Math.cos(Math.toRadians(-camera.getYaw() - 90)) * sideOffset;
-                double offsetZ = Math.sin(Math.toRadians(-camera.getYaw() - 90)) * sideOffset;
-
-                matrices.translate(x + offsetX, y, z + offsetZ);
-
-                float yaw = camera.getYaw();
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
-            }
+            float yaw = (float) Math.toDegrees(Math.atan2(z, x)) - 90f;
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
 
             float scaleFactor = Math.max(scale.getValue().floatValue() * 0.025f, 0.025f);
             scaleFactor *= Math.max(1.0f, playerDistance / 20.0f);
@@ -143,9 +123,9 @@ public class NameTags extends Module {
 
             if (showArmor.getValue()) {
                 float textHeight = FontUtil.regular16.getFontHeight(nametagInfo);
-                float yOffset = isTopMode ? textHeight - 4 : textHeight + 4;
+                float yOffset = textHeight - 9;
                 matrices.translate(0, yOffset, 0);
-                renderItems(matrices, player, isTopMode);
+                renderItems(matrices, player);
             }
 
             matrices.pop();
@@ -193,14 +173,11 @@ public class NameTags extends Module {
 
         if (health.getValue()) {
             float playerHealth = player.getHealth() + player.getAbsorptionAmount();
-            info.append(" ").append(String.format("%.1f❤", playerHealth));
+            info.append(" ").append(String.format("%.1f", playerHealth));
         }
 
         if (poppedTotems.getValue()) {
-            // int totems = Leapfrog.INSTANCE.getTotemPopManager().getTotemPops(player);
-            // if (totems > 0) {
-            //     info.append(" -").append(totems);
-            // }
+
         }
 
         return info.toString();
@@ -226,9 +203,24 @@ public class NameTags extends Module {
     }
 
     /**
-     * Renders items (armor and held items) for a player
+     * Gets the color for health display based on health percentage
      */
-    private void renderItems(MatrixStack matrixStack, PlayerEntity player, boolean isTopMode) {
+    private int getHealthColor(float health, float maxHealth) {
+        float percentage = health / maxHealth;
+
+        if (percentage > 0.6f) {
+            return 0xFF00FF00;
+        } else if (percentage > 0.3f) {
+            return 0xFFFFFF00;
+        } else {
+            return 0xFFFF0000;
+        }
+    }
+
+    /**
+     * Renders items (armor and held items) for a player with smaller scale
+     */
+    private void renderItems(MatrixStack matrixStack, PlayerEntity player) {
         List<ItemStack> displayItems = new CopyOnWriteArrayList<>();
 
         if (!player.getOffHandStack().isEmpty()) {
@@ -256,67 +248,55 @@ public class NameTags extends Module {
 
         float m2 = enchantOffset(maxEnchantCount);
 
-        if (isTopMode) {
-            float totalWidth = displayItems.size() * 16;
-            float currentX = -totalWidth / 2.0f;
+        float totalWidth = displayItems.size() * 12;
+        float currentX = -totalWidth / 2.0f;
 
-            for (ItemStack stack : displayItems) {
-                renderItemAndInfo(matrixStack, stack, currentX, m2);
-                currentX += 16;
-            }
+        for (ItemStack stack : displayItems) {
+            renderItemAndInfo(matrixStack, stack, currentX, m2);
+            currentX += 12;
+        }
 
-            if (items.getValue() && !player.getMainHandStack().isEmpty()) {
-                String itemName = player.getMainHandStack().getName().getString();
-                float nameWidth = FontUtil.regular16.getStringWidth(itemName) / 2.0f;
+        if (items.getValue() && !player.getMainHandStack().isEmpty()) {
+            String itemName = player.getMainHandStack().getName().getString();
+            float nameWidth = FontUtil.regular16.getStringWidth(itemName) / 2.0f;
 
-                matrixStack.scale(0.5f, 0.5f, 0.5f);
-                FontUtil.regular12.drawString(matrixStack, itemName, -nameWidth,
-                        (m2 + 16 + (showDurability.getValue() ? 3 : 0)) * 2, -1);
-                matrixStack.scale(2.0f, 2.0f, 2.0f);
-            }
-        } else {
-            float currentY = 0;
-
-            for (ItemStack stack : displayItems) {
-                renderItemAndInfo(matrixStack, stack, 0, currentY);
-                currentY += 18;
-
-                if (stack.hasEnchantments() && showEnchants.getValue()) {
-                    currentY += Math.min(6, stack.getEnchantments().getSize()) * 4.5f;
-                }
-            }
-
-            if (items.getValue() && !player.getMainHandStack().isEmpty()) {
-                String itemName = player.getMainHandStack().getName().getString();
-                matrixStack.scale(0.5f, 0.5f, 0.5f);
-                FontUtil.regular12.drawString(matrixStack, itemName, 20, 0, -1);
-                matrixStack.scale(2.0f, 2.0f, 2.0f);
-            }
+            matrixStack.scale(0.5f, 0.5f, 0.5f);
+            FontUtil.regular12.drawString(matrixStack, itemName, -nameWidth,
+                    (m2 + 12 + (showDurability.getValue() ? 3 : 0)) * 2, -1);
+            matrixStack.scale(2.0f, 2.0f, 2.0f);
         }
     }
 
     private void renderItemAndInfo(MatrixStack matrixStack, ItemStack stack, float x, float y) {
         matrixStack.push();
-        matrixStack.translate(x, y, 0.0f);
-        matrixStack.translate(8.0f, 8.0f, 0.0f);
-        matrixStack.scale(16.0f, 16.0f, 0.0f);
-        matrixStack.multiplyPositionMatrix(new Matrix4f().scaling(1.0f, -1.0f, 0.0f));
 
-        DiffuseLighting.disableGuiDepthLighting();
-        renderItem(stack, ModelTransformationMode.GUI, 0xff0000, OverlayTexture.DEFAULT_UV,
-                matrixStack, mc.getBufferBuilders().getEntityVertexConsumers(), mc.world, 0);
-        mc.getBufferBuilders().getEntityVertexConsumers().draw();
-        DiffuseLighting.enableGuiDepthLighting();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+
+        matrixStack.translate(x, y, 0.0f);
+        matrixStack.translate(6.0f, 6.0f, 0.0f);
+        matrixStack.scale(12.0f, 12.0f, 12.0f);
+        matrixStack.multiplyPositionMatrix(new Matrix4f().scaling(1.0f, -1.0f, 1.0f));
+
+        VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+
+        renderItem(stack, ModelTransformationMode.GUI, LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                OverlayTexture.DEFAULT_UV, matrixStack, immediate, mc.world, 0);
+
+        immediate.draw();
+
+        RenderSystem.disableDepthTest();
         matrixStack.pop();
 
         renderItemOverlay(matrixStack, stack, (int) x, (int) y);
 
         matrixStack.scale(0.5f, 0.5f, 0.5f);
         if (showDurability.getValue()) {
-            renderDurability(matrixStack, stack, x * 2 + 4.0f, y * 2 - 9.0f);
+            renderDurability(matrixStack, stack, x * 2 + 3.0f, y * 2 - 7.0f);
         }
         if (showEnchants.getValue()) {
-            renderEnchants(matrixStack, stack, x * 2 + 4.0f, y * 2);
+            renderEnchants(matrixStack, stack, x * 2 + 3.0f, y * 2);
         }
         matrixStack.scale(2.0f, 2.0f, 2.0f);
     }
@@ -381,29 +361,31 @@ public class NameTags extends Module {
         matrixStack.push();
         if (stack.getCount() != 1) {
             String string = String.valueOf(stack.getCount());
-            FontUtil.regular12.drawString(matrixStack, string, x + 17 - mc.textRenderer.getWidth(string), y + 9.0f, -1);
+            FontUtil.regular12.drawString(matrixStack, string, x + 13 - mc.textRenderer.getWidth(string), y + 7.0f, -1);
         }
         if (stack.isItemBarVisible()) {
             int i = stack.getItemBarStep();
             int j = stack.getItemBarColor();
             int k = x + 2;
-            int l = y + 13;
-            RenderUtil.drawRect(matrixStack, k, l, 13, 1, Colors.BLACK);
-            RenderUtil.drawRect(matrixStack, k, l, i, 1, j | Colors.BLACK);
+            int l = y + 10;
+            RenderUtil.drawRect(matrixStack, k, l, 10, 1, Colors.BLACK);
+            RenderUtil.drawRect(matrixStack, k, l, (int) (i * 0.75f), 1, j | Colors.BLACK);
         }
         matrixStack.pop();
     }
 
     /**
-     * Renders an item in 3D space
+     * Renders an item in 3D space with proper lighting
      */
     private void renderItem(ItemStack stack, ModelTransformationMode renderMode, int light, int overlay, MatrixStack matrices,
                             VertexConsumerProvider vertexConsumers, World world, int seed) {
-        BakedModel bakedModel = mc.getItemRenderer().getModel(stack, world, null, seed);
         if (stack.isEmpty()) {
             return;
         }
+
+        BakedModel bakedModel = mc.getItemRenderer().getModel(stack, world, null, seed);
         boolean bl = renderMode == ModelTransformationMode.GUI || renderMode == ModelTransformationMode.GROUND || renderMode == ModelTransformationMode.FIXED;
+
         if (bl) {
             if (stack.isOf(Items.TRIDENT)) {
                 bakedModel = mc.getItemRenderer().getModels().getModelManager().getModel(ModelIdentifier.ofVanilla("trident", "inventory"));
@@ -411,8 +393,11 @@ public class NameTags extends Module {
                 bakedModel = mc.getItemRenderer().getModels().getModelManager().getModel(ModelIdentifier.ofVanilla("spyglass", "inventory"));
             }
         }
+
+        matrices.push();
         bakedModel.getTransformation().getTransformation(renderMode).apply(false, matrices);
         matrices.translate(-0.5f, -0.5f, -0.5f);
+
         if (bakedModel.isBuiltin() || stack.isOf(Items.TRIDENT) && !bl) {
             ((IMixinItemRenderer) mc.getItemRenderer()).getBuiltinModelItemRenderer().render(stack, renderMode,
                     matrices, vertexConsumers, light, overlay);
@@ -420,6 +405,8 @@ public class NameTags extends Module {
             ((IMixinItemRenderer) mc.getItemRenderer()).onRenderBakedItemModel(bakedModel, stack, light,
                     overlay, matrices, this.getItemGlintConsumer(vertexConsumers, RenderLayers.getItemLayer(stack, false), false, stack.hasGlint()));
         }
+
+        matrices.pop();
     }
 
     /**
@@ -454,10 +441,10 @@ public class NameTags extends Module {
 
     private float enchantOffset(final int n) {
         if (!showEnchants.getValue() || n <= 3) {
-            return -18.0f;
+            return -14.0f;
         }
-        float n2 = -14.0f;
-        n2 -= (n - 3) * 4.5f;
+        float n2 = -10.0f;
+        n2 -= (n - 3) * 3.5f;
         return n2;
     }
 }

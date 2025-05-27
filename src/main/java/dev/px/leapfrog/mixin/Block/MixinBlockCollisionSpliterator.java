@@ -1,8 +1,11 @@
 package dev.px.leapfrog.mixin.Block;
 
 import dev.px.leapfrog.Event.World.WorldBlockAABBEvent;
+import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
+import dev.px.leapfrog.Event.World.WorldBlockCollisionEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.shape.VoxelShape;
@@ -28,4 +31,26 @@ public abstract class MixinBlockCollisionSpliterator {
         return instance.getBlockState(blockPos);
     }
 
+    /**
+     * @param instance
+     * @param blockView
+     * @param blockPos
+     * @param shapeContext
+     * @return
+     */
+    @Redirect(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/" +
+            "block/BlockState;getCollisionShape(Lnet/minecraft/world/BlockView;Lnet/minecraft/" +
+            "util/math/BlockPos;Lnet/minecraft/block/ShapeContext;)Lnet/minecraft/util/shape/VoxelShape;"))
+    private VoxelShape hookGetCollisionShape(BlockState instance, BlockView blockView, BlockPos blockPos, ShapeContext shapeContext) {
+        VoxelShape voxelShape = instance.getCollisionShape(blockView, blockPos, shapeContext);
+        if (blockView != MinecraftClient.getInstance().world) {
+            return voxelShape;
+        }
+        WorldBlockCollisionEvent blockCollisionEvent = new WorldBlockCollisionEvent(voxelShape, shapeContext, blockPos);
+        Leapfrog.EVENT_BUS.post(blockCollisionEvent);
+        if (blockCollisionEvent.isCancelled()) {
+            return blockCollisionEvent.getShape();
+        }
+        return voxelShape;
+    }
 }

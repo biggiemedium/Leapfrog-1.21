@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerPushEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerCancelInventoryPortalEvent;
@@ -140,6 +141,16 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
             ci.cancel();
         }
 
+    }
+
+    @Inject(method = "pushOutOfBlocks", at = @At("HEAD"), cancellable = true)
+    public void onPushOutOfBlocks(double x, double z, CallbackInfo ci) {
+        PlayerPushEvent event = new PlayerPushEvent();
+        Leapfrog.EVENT_BUS.post(event);
+
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "tick", at = @At(value = "INVOKE",

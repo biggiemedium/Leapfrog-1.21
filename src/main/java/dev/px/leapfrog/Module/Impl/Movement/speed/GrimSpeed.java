@@ -37,6 +37,7 @@ public class GrimSpeed extends Mode<Speed> {
 
     @Subscribe
     public void onTick(PlayerTickEvent event) {
+        if(isNullCheck()) return;
         switch (event.getStage()) {
             case Pre -> {
                 if(tickMode.getValue().getName().equalsIgnoreCase("Pre")) {
@@ -53,7 +54,6 @@ public class GrimSpeed extends Mode<Speed> {
     }
 
     private void handleStrafe() {
-
         if(MovementUtil.isMoving() && mc.player.isOnGround() && autoJump.getValue()) {
             mc.player.jump();
         }

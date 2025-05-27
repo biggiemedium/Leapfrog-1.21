@@ -90,19 +90,4 @@ public class EventManager implements Global {
         }
     }
 
-    /**
-     * Gets the CSGO GUI instance
-     * @return CSGO GUI
-     */
-    public CSGOGUI getCSGOGUI() {
-        return CSGOGUI;
-    }
-
-    /**
-     * Gets the Dropdown GUI instance
-     * @return Dropdown GUI
-     */
-    public DropdownGUI getDROPDOWNGUI() {
-        return DROPDOWNGUI;
-    }
 }

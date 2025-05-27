@@ -27,7 +27,6 @@ public class DropdownGUI extends Screen implements Global {
         this.openAnimation.setState(true);
         this.closing = false;
         this.masterContainer.init();
-
         Leapfrog.CONFIG.getConfig(() -> DropdownGUIConfig.class).applyConfig();
     }
 
@@ -89,13 +88,12 @@ public class DropdownGUI extends Screen implements Global {
 
     @Override
     public void close() {
-        Leapfrog.CONFIG.getConfig(() -> DropdownGUIConfig.class).save();
-        Leapfrog.CONFIG.saveAll();
-
         if (!closing) {
             this.closing = true;
             this.openAnimation.setState(false);
         }
+
+        Leapfrog.CONFIG.saveAll();
     }
 
     @Override

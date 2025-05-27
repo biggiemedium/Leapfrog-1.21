@@ -3,12 +3,10 @@ package dev.px.leapfrog.Module.Impl.Combat;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
-import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
-import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Manager.Game.TickManager;
+import dev.px.leapfrog.Manager.Game.TPSManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
@@ -220,7 +218,7 @@ public class KillAura extends RotationModule implements TargetProvider {
                 }
 
                 if (attackDelay.getValue()) {
-                    float ticks = 20.0f - Leapfrog.TICK.getTickSync(tpsSync.getValue() ? TickManager.TickSync.CURRENT : TickManager.TickSync.NONE);
+                    float ticks = 20.0f - Leapfrog.TICK.getTickSync(tpsSync.getValue() ? TPSManager.TickSync.CURRENT : TPSManager.TickSync.NONE);
                     float progress = mc.player.getAttackCooldownProgress(ticks);
                     if (progress >= 1.0f && attackTarget(this.currentTarget)) {
                         mc.player.resetLastAttackedTicks();

@@ -3,7 +3,6 @@ package dev.px.leapfrog.UI.GUI.DropdownGUI;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Setting;
-import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
 import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.*;
@@ -27,7 +26,7 @@ import java.util.List;
 /**
  * Button in dropdown GUI that represents a module
  */
-public class DropdownButton<T extends SettingHolder> extends AbstractComponent implements IComponent, IScroll {
+public class DropdownButton extends AbstractComponent implements IComponent, IScroll {
 
     private Module module;
     private boolean hovered;
@@ -581,22 +580,6 @@ public class DropdownButton<T extends SettingHolder> extends AbstractComponent i
     @Override
     public void onPress(int keyCode, int scanCode, int modifiers) {
         if (expandAnimation.getAnimationFactor() > 0.01) {
-            // First check for any keybind buttons in listening mode
-            for (SettingButton<?> settingButton : settingButtons) {
-                if (isSettingVisible(settingButton.setting) &&
-                        settingButton instanceof DropdownKeybindButton) {
-                    DropdownKeybindButton keybindButton = (DropdownKeybindButton) settingButton;
-
-                    // If this keybind button is listening, it should take priority
-                    if (keybindButton.isListening()) {
-                        System.out.println("Found listening keybind button, forwarding key: " + keyCode);
-                        keybindButton.onPress(keyCode, scanCode, modifiers);
-                        return; // Don't process further
-                    }
-                }
-            }
-
-            // Handle other settings if no keybind button is listening
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     settingButton.onPress(keyCode, scanCode, modifiers);

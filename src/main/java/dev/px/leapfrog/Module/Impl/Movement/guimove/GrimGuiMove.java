@@ -25,6 +25,8 @@ public class GrimGuiMove extends StandardGuiMove {
      */
     @Subscribe
     public void onPacketSend(PacketSendEvent event) {
+        if(isNullCheck()) return;
+
         if (!MovementUtil.isMoving() || !mc.options.jumpKey.isPressed()) {
             return;
         }

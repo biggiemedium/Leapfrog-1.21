@@ -13,7 +13,6 @@ import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
 import net.minecraft.client.RunArgs;
-import net.minecraft.client.render.RenderTickCounter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -60,7 +59,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static InventoryManager INVENTORY;
 	public static AntiCheatManager ANTICHEAT;
 	public static RotationManager ROTATION;
-	public static TickManager TICK;
+	public static TPSManager TICK;
 	public static CrystalManager CRYSTAL;
 	public static InteractionManager INTERACTION;
 	public static BlockRendererManager RENDERER;
@@ -129,7 +128,7 @@ public class Leapfrog implements ClientModInitializer {
 		ROTATION = new RotationManager();
 		LOGGER.info("RotationManager initialized successfully.");
 
-		TICK = new TickManager();
+		TICK = new TPSManager();
 		LOGGER.info("TickManager initialized successfully.");
 
 		CRYSTAL = new CrystalManager();
