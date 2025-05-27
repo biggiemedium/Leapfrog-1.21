@@ -1033,6 +1033,42 @@ public class CrystalAura extends RotationModule implements TargetProvider {
         return null;
     }
 
+    /**
+     *
+     * @return
+     */
+    public int getBreakMs() {
+        float avg = 0.0f;
+        // fix ConcurrentModificationException
+        ArrayList<Long> latencyCopy = Lists.newArrayList(attackLatency);
+        if (!latencyCopy.isEmpty()) {
+            for (float t : latencyCopy) {
+                avg += t;
+            }
+            avg /= latencyCopy.size();
+        }
+        return (int) avg;
+    }
+
+    @Override
+    public String getMetaData() {
+        if(getTarget() instanceof PlayerEntity) {
+            return getTarget().getName().getString() + " | " + getBreakMs();
+        }
+        return "" + getBreakMs();
+    }
+
+    private Hand getCrystalHand() {
+        final ItemStack offhand = mc.player.getOffHandStack();
+        final ItemStack mainhand = mc.player.getMainHandStack();
+        if (offhand.getItem() instanceof EndCrystalItem) {
+            return Hand.OFF_HAND;
+        } else if (mainhand.getItem() instanceof EndCrystalItem) {
+            return Hand.MAIN_HAND;
+        }
+        return null;
+    }
+
     private static class DamageData<T> {
 
         private final List<String> tags = new ArrayList<>();
@@ -1092,34 +1128,6 @@ public class CrystalAura extends RotationModule implements TargetProvider {
         public BlockPos getBlockPos() {
             return blockPos;
         }
-    }
-
-    /**
-     *
-     * @return
-     */
-    public int getBreakMs() {
-        float avg = 0.0f;
-        // fix ConcurrentModificationException
-        ArrayList<Long> latencyCopy = Lists.newArrayList(attackLatency);
-        if (!latencyCopy.isEmpty()) {
-            for (float t : latencyCopy) {
-                avg += t;
-            }
-            avg /= latencyCopy.size();
-        }
-        return (int) avg;
-    }
-
-    private Hand getCrystalHand() {
-        final ItemStack offhand = mc.player.getOffHandStack();
-        final ItemStack mainhand = mc.player.getMainHandStack();
-        if (offhand.getItem() instanceof EndCrystalItem) {
-            return Hand.OFF_HAND;
-        } else if (mainhand.getItem() instanceof EndCrystalItem) {
-            return Hand.MAIN_HAND;
-        }
-        return null;
     }
 
     private class AttackCrystalTask implements Callable<DamageData<EndCrystalEntity>> {

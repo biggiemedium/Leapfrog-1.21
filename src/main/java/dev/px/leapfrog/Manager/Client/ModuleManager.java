@@ -58,6 +58,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new NoSlow());
         register(new Scaffold());
         register(new Speed());
+        register(new Step());
         register(new Sprint());
 
         // Utility

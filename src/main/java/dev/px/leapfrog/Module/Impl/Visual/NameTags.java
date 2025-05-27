@@ -47,8 +47,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @author Shoreline Client
  * @author ThunderHack Recode
  * @author LeapFrog Client
+ *
+ * @see LightmapTextureManager
+ * @see net.minecraft.client.render.item.ItemRenderer
+ * @see DiffuseLighting
  */
-@Beta
 @Module.ModuleInterface(name = "NameTags", type = Type.Visual, description = "Renders Player information")
 public class NameTags extends Module {
 
@@ -63,7 +66,6 @@ public class NameTags extends Module {
     private BooleanSetting ping = new BooleanSetting("Show Ping", this, true);
     private BooleanSetting health = new BooleanSetting("Show health", this, true);
     private BooleanSetting gameMode = new BooleanSetting("Show GameMode", this, false);
-    private BooleanSetting poppedTotems = new BooleanSetting("Popped Totems", this, false);
     private BooleanSetting items = new BooleanSetting("Show Items", this, true);
 
     private BooleanSetting showArmor = new BooleanSetting("Show Armor", this, true);
@@ -72,19 +74,14 @@ public class NameTags extends Module {
     private BooleanSetting showEnchants = new BooleanSetting("Show Enchantments", this, true,
             () -> !showArmor.getValue());
 
-    @Override
-    public void onDisable() {
-        super.onDisable();
-        DiffuseLighting.enableGuiDepthLighting();
-    }
-
     @Subscribe
     public void onRender3D(Render3DEvent event) {
         if(isNullCheck()) return;
 
         for(Entity entity : mc.world.getEntities()) {
             if(!(entity instanceof PlayerEntity player)) continue;
-            if(!player.isAlive() || player == mc.player || mc.player.distanceTo(player) > distance.getValue().floatValue()) {
+            if(entity == mc.player) continue;
+            if(!player.isAlive() || mc.player.distanceTo(player) > distance.getValue().floatValue()) {
                 continue;
             }
 
@@ -113,7 +110,7 @@ public class NameTags extends Module {
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
 
-            float scaleFactor = Math.max(scale.getValue().floatValue() * 0.025f, 0.025f);
+            float scaleFactor = scale.getValue().floatValue() * 0.025f;
             scaleFactor *= Math.max(1.0f, playerDistance / 20.0f);
             matrices.scale(-scaleFactor, -scaleFactor, scaleFactor);
 
@@ -123,7 +120,7 @@ public class NameTags extends Module {
 
             if (showArmor.getValue()) {
                 float textHeight = FontUtil.regular16.getFontHeight(nametagInfo);
-                float yOffset = textHeight - 9;
+                float yOffset = textHeight - 2;
                 matrices.translate(0, yOffset, 0);
                 renderItems(matrices, player);
             }
@@ -174,10 +171,6 @@ public class NameTags extends Module {
         if (health.getValue()) {
             float playerHealth = player.getHealth() + player.getAbsorptionAmount();
             info.append(" ").append(String.format("%.1f", playerHealth));
-        }
-
-        if (poppedTotems.getValue()) {
-
         }
 
         return info.toString();
@@ -255,16 +248,6 @@ public class NameTags extends Module {
             renderItemAndInfo(matrixStack, stack, currentX, m2);
             currentX += 12;
         }
-
-        if (items.getValue() && !player.getMainHandStack().isEmpty()) {
-            String itemName = player.getMainHandStack().getName().getString();
-            float nameWidth = FontUtil.regular16.getStringWidth(itemName) / 2.0f;
-
-            matrixStack.scale(0.5f, 0.5f, 0.5f);
-            FontUtil.regular12.drawString(matrixStack, itemName, -nameWidth,
-                    (m2 + 12 + (showDurability.getValue() ? 3 : 0)) * 2, -1);
-            matrixStack.scale(2.0f, 2.0f, 2.0f);
-        }
     }
 
     private void renderItemAndInfo(MatrixStack matrixStack, ItemStack stack, float x, float y) {
@@ -281,24 +264,59 @@ public class NameTags extends Module {
 
         VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
 
-        renderItem(stack, ModelTransformationMode.GUI, LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                OverlayTexture.DEFAULT_UV, matrixStack, immediate, mc.world, 0);
+        /**
+         * Use bright lighting for nametag items without affecting global lighting state
+         * Pack sky light (15) and block light (15) for maximum brightness
+         */
+        int lightCoords = LightmapTextureManager.pack(15, 15);
+
+        renderItem(stack, ModelTransformationMode.FIXED, false, matrixStack, immediate, lightCoords,
+                OverlayTexture.DEFAULT_UV, mc.world, 0);
 
         immediate.draw();
 
         RenderSystem.disableDepthTest();
+        RenderSystem.disableBlend();
+
         matrixStack.pop();
 
         renderItemOverlay(matrixStack, stack, (int) x, (int) y);
 
-        matrixStack.scale(0.5f, 0.5f, 0.5f);
-        if (showDurability.getValue()) {
-            renderDurability(matrixStack, stack, x * 2 + 3.0f, y * 2 - 7.0f);
-        }
+        int enchantCount = getEnchantmentCount(stack);
+        float enchantOffset = calculateEnchantmentOffset(enchantCount);
+
+        matrixStack.scale(0.4f, 0.4f, 0.4f);
         if (showEnchants.getValue()) {
-            renderEnchants(matrixStack, stack, x * 2 + 3.0f, y * 2);
+            renderEnchants(matrixStack, stack, x * 2.5f + 7.5f, y * 2.5f + enchantOffset);
         }
-        matrixStack.scale(2.0f, 2.0f, 2.0f);
+        if (showDurability.getValue()) {
+            renderDurability(matrixStack, stack, x * 2.5f + 7.5f, y * 2.5f + 22.5f);
+        }
+        matrixStack.scale(2.5f, 2.5f, 2.5f);
+    }
+
+    /**
+     * Gets the number of enchantments on an item
+     */
+    private int getEnchantmentCount(ItemStack stack) {
+        if (stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+            return 1;
+        }
+        return stack.hasEnchantments() ? stack.getEnchantments().getSize() : 0;
+    }
+
+    /**
+     * Calculates the Y offset for enchantment text based on the number of enchantments
+     */
+    private float calculateEnchantmentOffset(int enchantCount) {
+        if (enchantCount == 0) {
+            return 0f;
+        }
+
+        float baseOffset = -12.5f;
+        float additionalOffset = (enchantCount - 1) * 3.5f;
+
+        return baseOffset - additionalOffset;
     }
 
     private void renderDurability(MatrixStack matrixStack, ItemStack itemStack, float x, float y) {
@@ -353,7 +371,7 @@ public class NameTags extends Module {
             }
 
             FontUtil.regular12.drawString(matrixStack, enchantString.toString(), x, y + yOffset, -1);
-            yOffset += 9.0f;
+            yOffset += 7.0f;
         }
     }
 
@@ -375,49 +393,19 @@ public class NameTags extends Module {
     }
 
     /**
-     * Renders an item in 3D space with proper lighting
+     * Renders an item in 3D space using Minecraft's ItemRenderer
      */
-    private void renderItem(ItemStack stack, ModelTransformationMode renderMode, int light, int overlay, MatrixStack matrices,
-                            VertexConsumerProvider vertexConsumers, World world, int seed) {
+    private void renderItem(ItemStack stack, ModelTransformationMode renderMode, boolean leftHanded, MatrixStack matrices,
+                            VertexConsumerProvider vertexConsumers, int light, int overlay, World world, int seed) {
         if (stack.isEmpty()) {
             return;
         }
 
-        BakedModel bakedModel = mc.getItemRenderer().getModel(stack, world, null, seed);
-        boolean bl = renderMode == ModelTransformationMode.GUI || renderMode == ModelTransformationMode.GROUND || renderMode == ModelTransformationMode.FIXED;
-
-        if (bl) {
-            if (stack.isOf(Items.TRIDENT)) {
-                bakedModel = mc.getItemRenderer().getModels().getModelManager().getModel(ModelIdentifier.ofVanilla("trident", "inventory"));
-            } else if (stack.isOf(Items.SPYGLASS)) {
-                bakedModel = mc.getItemRenderer().getModels().getModelManager().getModel(ModelIdentifier.ofVanilla("spyglass", "inventory"));
-            }
-        }
-
-        matrices.push();
-        bakedModel.getTransformation().getTransformation(renderMode).apply(false, matrices);
-        matrices.translate(-0.5f, -0.5f, -0.5f);
-
-        if (bakedModel.isBuiltin() || stack.isOf(Items.TRIDENT) && !bl) {
-            ((IMixinItemRenderer) mc.getItemRenderer()).getBuiltinModelItemRenderer().render(stack, renderMode,
-                    matrices, vertexConsumers, light, overlay);
-        } else {
-            ((IMixinItemRenderer) mc.getItemRenderer()).onRenderBakedItemModel(bakedModel, stack, light,
-                    overlay, matrices, this.getItemGlintConsumer(vertexConsumers, RenderLayers.getItemLayer(stack, false), false, stack.hasGlint()));
-        }
-
-        matrices.pop();
-    }
-
-    /**
-     * Creates a consumer for rendering item glint effects
-     */
-    public VertexConsumer getItemGlintConsumer(VertexConsumerProvider vertexConsumers,
-                                               RenderLayer layer, boolean solid, boolean glint) {
-        if (glint) {
-            return VertexConsumers.union(vertexConsumers.getBuffer(solid ? RenderLayer.getGlint() : RenderLayer.getEntityGlint()), vertexConsumers.getBuffer(layer));
-        }
-        return vertexConsumers.getBuffer(layer);
+        /**
+         * Use Minecraft's built-in item renderer directly to avoid lighting issues
+         */
+        mc.getItemRenderer().renderItem(stack, renderMode, leftHanded, matrices, vertexConsumers, light, overlay,
+                mc.getItemRenderer().getModel(stack, world, null, seed));
     }
 
     /**
