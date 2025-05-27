@@ -3,8 +3,10 @@ package dev.px.leapfrog.mixin;
 import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
+import dev.px.leapfrog.UI.Game.SplashScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.RunArgs;
+import net.minecraft.client.gui.screen.Overlay;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.resource.ResourceReloadLogger;
 import net.minecraft.client.util.Window;
@@ -12,6 +14,7 @@ import org.lwjgl.opengl.GL;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -19,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixinMinecraftClient {
 
     @Shadow @Final private Window window;
-
+    @Shadow private Overlay overlay;
     @Shadow protected abstract void checkGameData();
 
     @Shadow @Final private ResourceReloadLogger resourceReloadLogger;
@@ -76,6 +79,7 @@ public abstract class MixinMinecraftClient {
         }
     }
 
+
     @Inject(method = "getWindowTitle", at = @At("RETURN"), cancellable = true)
     public void setDisplay(CallbackInfoReturnable<String> cir) { // openGL 1.1 naming convention
         StringBuilder builder = new StringBuilder(Leapfrog.NAME);
@@ -92,4 +96,17 @@ public abstract class MixinMinecraftClient {
     }
 
 
+    /* Broken for now
+
+    @Redirect(method = "<init>", at = @At(value = "NEW",
+            target = "(Lnet/minecraft/client/MinecraftClient;Lnet/minecraft/resource/ResourceReload;Ljava/util/function/Consumer;Z)Lnet/minecraft/client/gui/screen/SplashOverlay;"))
+    private SplashOverlay createCustomSplashScreen(
+            MinecraftClient client,
+            ResourceReload resourceReload,
+            Consumer<Optional<Throwable>> exceptionHandler,
+            boolean reloading) {
+        Leapfrog.LOGGER.info("Installing custom splash screen");
+        return new SplashScreen(client, resourceReload, exceptionHandler, reloading);
+    }
+     */
 }

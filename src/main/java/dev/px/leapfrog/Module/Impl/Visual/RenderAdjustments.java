@@ -23,7 +23,7 @@ public class RenderAdjustments extends Module {
     private final BooleanSetting explosions = new BooleanSetting("No render Explosions", this, true);
     private final BooleanSetting fireworks = new BooleanSetting("No render Fireworks", this, false);
     private final BooleanSetting dayLightCycle = new BooleanSetting("Daylight cycle", this, true);
-    private final ModeSetting dayLightCycleMode = new ModeSetting("Daylight cycle mode", this, () -> dayLightCycle.getValue())
+    private final ModeSetting dayLightCycleMode = new ModeSetting("Daylight cycle mode", this, () -> !dayLightCycle.getValue())
             .add(new SubMode("Day"))
             .add(new SubMode("Night"))
             .add(new SubMode("Evening"))

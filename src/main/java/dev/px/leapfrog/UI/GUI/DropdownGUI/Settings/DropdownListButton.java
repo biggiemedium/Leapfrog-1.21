@@ -1,11 +1,13 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI.Settings;
 
 import dev.px.leapfrog.Setting.Impl.ListSetting;
+import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
+import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
@@ -24,13 +26,21 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
     private Animation hoverAnimation;
     private Animation expandAnimation;
 
-    private static final float LIST_BOX_HEIGHT = 14f;
-    private static final float LIST_ITEM_HEIGHT = 14f;
+    private static final float LIST_BOX_HEIGHT = 15f;
+    private static final float LIST_ITEM_HEIGHT = 15f;
     private static final float CORNER_RADIUS = 3.0f;
     private static final float LIST_LEFT_PADDING = 6f;
+    private static final float ACCENT_WIDTH = 2.0f;
     private static final float MAX_LIST_HEIGHT = 120f;
 
     private int hoveredItemIndex = -1;
+    private float scrollOffset = 0f;
+    private float maxScrollOffset = 0f;
+
+    private float dropdownX;
+    private float dropdownY;
+    private float dropdownWidth;
+    private float dropdownHeight;
 
     /**
      * Creates a new list dropdown button
@@ -78,9 +88,29 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
         if (expanded) {
             float expandProgress = (float) expandAnimation.getAnimationFactor();
             if (expandProgress > 0.01f) {
-                renderExpandedList(vg, boxX, boxY + LIST_BOX_HEIGHT, boxWidth, options, expandProgress, mouseX, mouseY);
+                updateMaxScrollOffset(options);
+
+                // Store dropdown dimensions for hit testing
+                dropdownX = boxX;
+                dropdownY = boxY + LIST_BOX_HEIGHT;
+                dropdownWidth = boxWidth;
+                dropdownHeight = Math.min(options.size() * LIST_ITEM_HEIGHT, MAX_LIST_HEIGHT) * expandProgress;
+
+                renderExpandedList(vg, dropdownX, dropdownY, dropdownWidth, options, expandProgress, mouseX, mouseY);
             }
+        } else {
+            scrollOffset = 0;
         }
+    }
+
+    /**
+     * Updates the maximum scroll offset based on content height
+     */
+    private void updateMaxScrollOffset(List<T> options) {
+        float totalContentHeight = options.size() * LIST_ITEM_HEIGHT;
+        float visibleHeight = Math.min(totalContentHeight, MAX_LIST_HEIGHT);
+        maxScrollOffset = Math.max(0, totalContentHeight - visibleHeight);
+        scrollOffset = MathUtil.clamp(scrollOffset, 0, maxScrollOffset);
     }
 
     /**
@@ -110,6 +140,17 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
 
         NanoVGRenderer.fill(vg);
 
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRectVarying(vg, x, y, ACCENT_WIDTH, height,
+                CORNER_RADIUS, 0, 0, CORNER_RADIUS);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor accentColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
+            NanoVG.nvgFillColor(vg, accentColor);
+        }
+
+        NanoVGRenderer.fill(vg);
+
         renderArrow(vg, x + width - 10, y + height / 2, expanded);
     }
 
@@ -121,7 +162,7 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
         NanoVGRenderer.fontSize(vg, TEXT_SIZE);
         NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
 
-        float maxWidth = width - 20; // Allow space for the arrow
+        float maxWidth = width - 20;
         text = truncateText(vg, text, maxWidth);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -134,25 +175,25 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
             NanoVG.nvgFillColor(vg, textColor);
         }
 
-        NanoVG.nvgText(vg, x + LIST_LEFT_PADDING, y + height / 2, text);
+        NanoVG.nvgText(vg, x + LIST_LEFT_PADDING + ACCENT_WIDTH, y + height / 2, text);
     }
 
     /**
      * Renders the expanded dropdown list
      */
-    private void renderExpandedList(long vg, float x, float y, float width, List<T> options, float expandProgress,
-                                    int mouseX, int mouseY) {
+    private void renderExpandedList(long vg, float x, float y, float width, List<T> options,
+                                    float expandProgress, int mouseX, int mouseY) {
         if (options == null || options.isEmpty()) {
             return;
         }
 
         float itemHeight = LIST_ITEM_HEIGHT;
-        int visibleItemCount = Math.min(options.size(), 8); // Limit visible items
-        float listHeight = visibleItemCount * itemHeight * expandProgress;
+        float totalContentHeight = options.size() * itemHeight;
+        float visibleHeight = Math.min(totalContentHeight, MAX_LIST_HEIGHT);
+        float listHeight = visibleHeight * expandProgress;
 
-        if (listHeight < 2) return; // Too small to render
+        if (listHeight < 2) return;
 
-        // Background
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, listHeight, CORNER_RADIUS);
 
@@ -170,27 +211,27 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
 
         // Calculate hovered item
         hoveredItemIndex = -1;
-        if (mouseX >= x && mouseX <= x + width) {
-            for (int i = 0; i < options.size(); i++) {
-                float itemY = y + i * itemHeight;
-                if (mouseY >= itemY && mouseY <= itemY + itemHeight) {
-                    hoveredItemIndex = i;
-                    break;
-                }
+        if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + listHeight) {
+            float relativeY = mouseY - y + scrollOffset;
+            int index = (int)(relativeY / itemHeight);
+            if (index >= 0 && index < options.size()) {
+                hoveredItemIndex = index;
             }
         }
 
-        // Save state before scissoring
         NanoVG.nvgSave(vg);
         NanoVG.nvgIntersectScissor(vg, x, y, width, listHeight);
 
-        // Draw each item
         for (int i = 0; i < options.size(); i++) {
-            float itemY = y + i * itemHeight;
+            float itemY = y + (i * itemHeight) - scrollOffset;
+
+            if (itemY + itemHeight < y || itemY > y + listHeight) {
+                continue;
+            }
+
             boolean isSelected = options.get(i).equals(setting.getValue());
             boolean isHovered = i == hoveredItemIndex;
 
-            // Item background if hovered or selected
             if (isHovered || isSelected) {
                 NanoVGRenderer.beginPath(vg);
                 NanoVGRenderer.rect(vg, x, itemY, width, itemHeight);
@@ -213,9 +254,30 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
                 NanoVGRenderer.fill(vg);
             }
 
-            // Item text
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.rect(vg, x, itemY, ACCENT_WIDTH, itemHeight);
+
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                NVGColor accentColor;
+                if (isSelected) {
+                    accentColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
+                } else if (isHovered) {
+                    accentColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(180, 200), stack);
+                } else {
+                    accentColor = NVGColor.calloc(stack);
+                    accentColor.r(0.3f);
+                    accentColor.g(0.3f);
+                    accentColor.b(0.3f);
+                    accentColor.a(0.8f);
+                }
+
+                NanoVG.nvgFillColor(vg, accentColor);
+            }
+
+            NanoVGRenderer.fill(vg);
+
             String itemText = String.valueOf(options.get(i));
-            itemText = truncateText(vg, itemText, width - LIST_LEFT_PADDING * 2);
+            itemText = truncateText(vg, itemText, width - LIST_LEFT_PADDING * 2 - ACCENT_WIDTH);
 
             NanoVGRenderer.fontFace(vg, "default");
             NanoVGRenderer.fontSize(vg, TEXT_SIZE);
@@ -239,13 +301,15 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
                 NanoVG.nvgFillColor(vg, textColor);
             }
 
-            NanoVG.nvgText(vg, x + LIST_LEFT_PADDING, itemY + itemHeight / 2, itemText);
+            NanoVG.nvgText(vg, x + LIST_LEFT_PADDING + ACCENT_WIDTH, itemY + itemHeight / 2, itemText);
         }
 
-        // Restore scissor
         NanoVG.nvgRestore(vg);
 
-        // Draw a subtle border
+        if (maxScrollOffset > 0) {
+            renderScrollIndicator(vg, x, y, width, listHeight);
+        }
+
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, listHeight, CORNER_RADIUS);
 
@@ -261,6 +325,33 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
         }
 
         NanoVGRenderer.stroke(vg);
+    }
+
+    /**
+     * Renders a scroll indicator when content is scrollable
+     */
+    private void renderScrollIndicator(long vg, float x, float y, float width, float height) {
+        float totalContentHeight = ((ListSetting<T>) setting).getModes().size() * LIST_ITEM_HEIGHT;
+        float scrollRatio = scrollOffset / maxScrollOffset;
+        float scrollBarHeight = (height / totalContentHeight) * height;
+        scrollBarHeight = Math.max(15, scrollBarHeight);
+
+        float scrollBarY = y + (scrollRatio * (height - scrollBarHeight));
+
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRect(vg, x + width - 3, scrollBarY, 2, scrollBarHeight, 1);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor scrollColor = NVGColor.calloc(stack);
+            scrollColor.r(0.7f);
+            scrollColor.g(0.7f);
+            scrollColor.b(0.7f);
+            scrollColor.a(0.6f);
+
+            NanoVG.nvgFillColor(vg, scrollColor);
+        }
+
+        NanoVGRenderer.fill(vg);
     }
 
     /**
@@ -326,7 +417,7 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && hovered) {
+        if (button == 0) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y;
             float width = (float) getSize().x;
@@ -335,24 +426,49 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
             float boxX = x + width - boxWidth - NAME_PADDING;
             float boxY = y + (SETTING_HEIGHT - LIST_BOX_HEIGHT) / 2;
 
-            if (mouseX >= boxX && mouseX <= boxX + boxWidth &&
-                    mouseY >= boxY && mouseY <= boxY + LIST_BOX_HEIGHT) {
+            // Click on the main dropdown selector
+            if (RenderUtil.isMouseOver(boxX, boxY, boxWidth, LIST_BOX_HEIGHT, mouseX, mouseY)) {
                 expanded = !expanded;
                 expandAnimation.setState(expanded);
                 return;
             }
-        }
 
-        // Handle clicking on list items when expanded
-        if (button == 0 && expanded && expandAnimation.getAnimationFactor() > 0.5f) {
-            ListSetting<T> listSetting = (ListSetting<T>) setting;
-            List<T> options = listSetting.getModes();
+            // Click on an item in the expanded dropdown
+            if (expanded && isClickInDropdown(mouseX, mouseY)) {
+                ListSetting<T> listSetting = (ListSetting<T>) setting;
+                List<T> options = listSetting.getModes();
 
-            if (hoveredItemIndex >= 0 && hoveredItemIndex < options.size()) {
-                listSetting.setValue(options.get(hoveredItemIndex));
-                expanded = false;
-                expandAnimation.setState(false);
+                // Calculate the clicked index based on mouse position and scroll offset
+                float relativeY = (float)(mouseY - dropdownY + scrollOffset);
+                int clickedIndex = (int)(relativeY / LIST_ITEM_HEIGHT);
+
+                if (clickedIndex >= 0 && clickedIndex < options.size()) {
+                    listSetting.setValue(options.get(clickedIndex));
+                    expanded = false;
+                    expandAnimation.setState(false);
+                }
             }
+        }
+    }
+
+    /**
+     * Checks if the mouse is within the dropdown area
+     */
+    private boolean isClickInDropdown(double mouseX, double mouseY) {
+        return expanded &&
+                mouseX >= dropdownX &&
+                mouseX <= dropdownX + dropdownWidth &&
+                mouseY >= dropdownY &&
+                mouseY <= dropdownY + dropdownHeight;
+    }
+
+    @Override
+    public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        // If expanded and mouse is over the dropdown area
+        if (expanded && isClickInDropdown(mouseX, mouseY)) {
+            float scrollSpeed = 10.0f;
+            scrollOffset += verticalAmount * scrollSpeed;
+            scrollOffset = MathUtil.clamp(scrollOffset, 0, maxScrollOffset);
         }
     }
 
@@ -361,9 +477,7 @@ public class DropdownListButton<T> extends DropdownSettingButton<T> {
         if (expanded) {
             ListSetting<T> listSetting = (ListSetting<T>) setting;
             List<T> options = listSetting.getModes();
-
-            int visibleItemCount = Math.min(options.size(), 8);
-            float listHeight = visibleItemCount * LIST_ITEM_HEIGHT;
+            float listHeight = Math.min(options.size() * LIST_ITEM_HEIGHT, MAX_LIST_HEIGHT);
 
             return listHeight * (float)expandAnimation.getAnimationFactor();
         }

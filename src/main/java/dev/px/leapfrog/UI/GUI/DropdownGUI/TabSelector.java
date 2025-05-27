@@ -35,6 +35,7 @@ public class TabSelector {
     private Animation slideAnimation;
     private float indicatorPosition;
     private float targetIndicatorPosition;
+    private boolean needsInitialization = true;
 
     private static final float TAB_PADDING_X = 12f;
     private static final float TAB_SPACING = 8f;
@@ -72,18 +73,34 @@ public class TabSelector {
 
         this.slideAnimation = new Animation(250, false, Easing.CUBIC_OUT);
 
-        recalculateTabPositions();
+        /**
+         * Initialize with a default indicator position to prevent it from starting off-screen
+         * This will be corrected on first render
+         */
+        MinecraftClient mc = MinecraftClient.getInstance();
+        this.indicatorPosition = mc.getWindow().getScaledWidth() / 2;
+        this.targetIndicatorPosition = this.indicatorPosition;
+    }
+
+    /**
+     * Forces immediate recalculation of tab positions
+     * Call this when the GUI is first displayed
+     */
+    public void forceInitialization(long vg) {
+        if (needsInitialization) {
+            recalculateTabPositions(vg);
+            indicatorPosition = getTabCenterX(activeTabIndex);
+            targetIndicatorPosition = indicatorPosition;
+            needsInitialization = false;
+        }
     }
 
     /**
      * Recalculates tab positions for proper centering
      */
-    private void recalculateTabPositions() {
+    private void recalculateTabPositions(long vg) {
         MinecraftClient mc = MinecraftClient.getInstance();
         float screenWidth = mc.getWindow().getScaledWidth();
-
-        long vg = NanoVGRenderer.getContext();
-        if (vg == 0) return;
 
         NanoVGRenderer.fontFace(vg, "default");
         NanoVGRenderer.fontSize(vg, FONT_SIZE);
@@ -110,7 +127,7 @@ public class TabSelector {
 
             if (i == activeTabIndex) {
                 targetIndicatorPosition = (float) tabPositions.get(i).x + tabWidths.get(i) / 2;
-                if (indicatorPosition == 0) {
+                if (needsInitialization) {
                     indicatorPosition = targetIndicatorPosition;
                 }
             }
@@ -132,10 +149,23 @@ public class TabSelector {
      * Renders the tab selector
      */
     public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg) {
-        recalculateTabPositions();
+        if (vg == 0) {
+            return;
+        }
+
+        /**
+         * Force initialization on first render
+         */
+        if (needsInitialization) {
+            forceInitialization(vg);
+        }
+
+        recalculateTabPositions(vg);
         updateHoveredState(mouseX, mouseY);
 
-        // Animate indicator position
+        /**
+         * Animate indicator position
+         */
         if (slideAnimation.getState()) {
             indicatorPosition = (float) slideAnimation.getCurrent(
                     getTabCenterX(previousTabIndex),
@@ -144,13 +174,18 @@ public class TabSelector {
 
             if (slideAnimation.getAnimationFactor() >= 0.99) {
                 slideAnimation.setState(false);
+                indicatorPosition = targetIndicatorPosition;
             }
         }
 
-        // Draw subtle background
+        /**
+         * Draw subtle background
+         */
         drawBackground(vg);
 
-        // Draw all tabs
+        /**
+         * Draw all tabs
+         */
         for (int i = 0; i < tabs.size(); i++) {
             boolean isActive = i == activeTabIndex;
             boolean isHovered = i == hoveredTabIndex;
@@ -163,7 +198,9 @@ public class TabSelector {
                     isHovered);
         }
 
-        // Draw sliding indicator
+        /**
+         * Draw sliding indicator - always visible
+         */
         drawSlideIndicator(vg);
     }
 
@@ -323,10 +360,7 @@ public class TabSelector {
      * Sets the position of the tab selector
      */
     public void setPosition(Vec2d position) {
-        if (this.position.y != position.y) {
-            this.position = position;
-            recalculateTabPositions();
-        }
+        this.position = position;
     }
 
     /**

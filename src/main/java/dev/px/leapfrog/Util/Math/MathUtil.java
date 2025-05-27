@@ -2,9 +2,13 @@ package dev.px.leapfrog.Util.Math;
 
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MathUtil implements Global {
 
@@ -83,5 +87,30 @@ public class MathUtil implements Global {
      */
     public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /**
+     * Returns a {@link List} of all the {@link BlockPos} positions in the
+     * given {@link Box} that match the player position level
+     *
+     * @param box
+     * @param pos The player position
+     * @return
+     */
+    public static List<BlockPos> getAllInBox(Box box, BlockPos pos) {
+        final List<BlockPos> intersections = new ArrayList<>();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {
+            for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                intersections.add(new BlockPos(x, pos.getY(), z));
+            }
+        }
+        return intersections;
+    }
+
+    public static BlockPos getClientRoundedPosition(final double x, final double y, final double z) {
+        final int flooredX = MathHelper.floor(x);
+        final int flooredY = (int) Math.round(y);
+        final int flooredZ = MathHelper.floor(z);
+        return new BlockPos(flooredX, flooredY, flooredZ);
     }
 }

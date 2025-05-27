@@ -16,6 +16,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.Util.Game.Entity.EntityUtil;
 import dev.px.leapfrog.Util.Game.Entity.PlayerUtil;
 import dev.px.leapfrog.Util.Interfaces.TargetProvider;
 import dev.px.leapfrog.Util.Math.Rotations.RotationUtil;
@@ -357,6 +358,12 @@ public class KillAura extends RotationModule implements TargetProvider {
 
                 if (livingEntity.distanceTo(mc.player) > Math.max(range.getValue().floatValue() * 1.5f, 10f)) {
                     continue;
+                }
+
+                if(currentTarget instanceof PlayerEntity p) { // can't attack a dev lmao
+                    if (EntityUtil.isDev(p)) {
+                        continue;
+                    }
                 }
 
                 potentialTargets.add(livingEntity);

@@ -1,6 +1,6 @@
 package dev.px.leapfrog.mixin.Entity;
 
-import dev.px.leapfrog.Event.World.RemoveFireworkEvent;
+import dev.px.leapfrog.Event.World.WorldRemoveFireworkEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.particle.ParticleTypes;
@@ -26,7 +26,7 @@ public class MixinFireworkEntity {
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/projectile/FireworkRocketEntity;updateRotation()V", shift = At.Shift.AFTER), cancellable = true)
     private void hookTickPre(CallbackInfo ci) {
         FireworkRocketEntity rocketEntity = ((FireworkRocketEntity) (Object) this);
-        RemoveFireworkEvent removeFireworkEvent = new RemoveFireworkEvent(rocketEntity);
+        WorldRemoveFireworkEvent removeFireworkEvent = new WorldRemoveFireworkEvent(rocketEntity);
         Leapfrog.EVENT_BUS.post(removeFireworkEvent);
         if (removeFireworkEvent.isCancelled()) {
             ci.cancel();

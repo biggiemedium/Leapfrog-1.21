@@ -22,7 +22,7 @@ import java.awt.*;
  * BlockOverlay module that renders a highlight over the block the player is looking at
  * Uses Minecraft's built-in debug rendering capabilities
  */
-@Module.ModuleInterface(name = "BlockOverlay", type = Type.Visual)
+@Module.ModuleInterface(name = "Block Overlay", type = Type.Visual)
 public class BlockOverlay extends Module {
 
     private final ModeSetting renderMode = new ModeSetting("Mode", this)

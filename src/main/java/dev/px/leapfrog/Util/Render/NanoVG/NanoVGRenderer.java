@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Util.Render.NanoVG;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
@@ -10,6 +11,10 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryStack;
 
 import java.awt.*;
+import java.util.Random;
+
+import static org.lwjgl.nanovg.NanoVG.nvgBeginPath;
+import static org.lwjgl.nanovg.NanoVG.nvgCircle;
 
 /**
  * Low-level NanoVG rendering utility class
@@ -19,6 +24,7 @@ public class NanoVGRenderer {
 
     private static long nvgContext;
     private static float ratio;
+    private static final Random NOISE_RANDOM = new Random();
 
     /**
      * Initializes the NanoVG context
@@ -97,7 +103,7 @@ public class NanoVGRenderer {
      * @param vg NanoVG context
      */
     public static void beginPath(long vg) {
-        NanoVG.nvgBeginPath(vg);
+        nvgBeginPath(vg);
     }
 
     /**
@@ -200,6 +206,194 @@ public class NanoVGRenderer {
     }
 
     /**
+     * Creates a gradient rounded rectangle with four corner colors
+     * Implements functionality similar to the GLSL gradient shader
+     *
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the rectangle
+     * @param height Height of the rectangle
+     * @param radius Corner radius
+     * @param alpha Overall opacity
+     * @param color1 Top-left color
+     * @param color2 Top-right color
+     * @param color3 Bottom-left color
+     * @param color4 Bottom-right color
+     */
+    public static void gradientRoundedRect(long vg, float x, float y, float width, float height, float radius,
+                                           float alpha, Color color1, Color color2, Color color3, Color color4) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NanoVG.nvgSave(vg);
+
+            /* Create a scissor rectangle for clipping */
+            NanoVG.nvgScissor(vg, x, y, width, height);
+
+            /* Create the rounded rectangle path */
+            nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+            NanoVG.nvgPathWinding(vg, NanoVG.NVG_SOLID);
+
+            /* Adjust alpha for all colors */
+            color1 = new Color(color1.getRed(), color1.getGreen(), color1.getBlue(),
+                    Math.max(0, Math.min(255, (int)(color1.getAlpha() * alpha))));
+            color2 = new Color(color2.getRed(), color2.getGreen(), color2.getBlue(),
+                    Math.max(0, Math.min(255, (int)(color2.getAlpha() * alpha))));
+            color3 = new Color(color3.getRed(), color3.getGreen(), color3.getBlue(),
+                    Math.max(0, Math.min(255, (int)(color3.getAlpha() * alpha))));
+            color4 = new Color(color4.getRed(), color4.getGreen(), color4.getBlue(),
+                    Math.max(0, Math.min(255, (int)(color4.getAlpha() * alpha))));
+
+            /* Draw first diagonal gradient (top-left to bottom-right) */
+            nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+
+            NVGPaint diagonalPaint = NVGPaint.calloc(stack);
+            NVGColor c1 = ColorUtil.getNVGColor(color1, stack);
+            NVGColor c4 = ColorUtil.getNVGColor(color4, stack);
+
+            NanoVG.nvgLinearGradient(vg, x, y, x + width, y + height, c1, c4, diagonalPaint);
+            NanoVG.nvgFillPaint(vg, diagonalPaint);
+            NanoVG.nvgFill(vg);
+
+            /* Draw second diagonal gradient (top-right to bottom-left) */
+            nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+
+            NVGPaint crossDiagonalPaint = NVGPaint.calloc(stack);
+            NVGColor c2 = ColorUtil.getNVGColor(color2, stack);
+            NVGColor c3 = ColorUtil.getNVGColor(color3, stack);
+
+            NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_LIGHTER);
+            NanoVG.nvgGlobalAlpha(vg, 0.5f);
+
+            NanoVG.nvgLinearGradient(vg, x + width, y, x, y + height, c2, c3, crossDiagonalPaint);
+            NanoVG.nvgFillPaint(vg, crossDiagonalPaint);
+            NanoVG.nvgFill(vg);
+
+            /* Reset composite operations */
+            NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_SOURCE_OVER);
+            NanoVG.nvgGlobalAlpha(vg, 1.0f);
+
+            /* Apply noise dithering effect */
+            applyNoiseDithering(vg, x, y, width, height, 0.002f);
+
+            /* Draw border for anti-aliased edges */
+            nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
+
+            NVGColor borderColor = NVGColor.calloc(stack);
+            borderColor.r(0.0f);
+            borderColor.g(0.0f);
+            borderColor.b(0.0f);
+            borderColor.a(0.1f * alpha);
+
+            NanoVG.nvgStrokeWidth(vg, 0.5f);
+            NanoVG.nvgStrokeColor(vg, borderColor);
+            NanoVG.nvgStroke(vg);
+
+            /* Restore previous state */
+            NanoVG.nvgRestore(vg);
+        }
+    }
+
+    /**
+     * Creates a gradient rounded rectangle using the client's color scheme
+     *
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the rectangle
+     * @param height Height of the rectangle
+     * @param radius Corner radius
+     * @param alpha Overall opacity
+     */
+    public static void gradientRoundedRectClientColor(long vg, float x, float y, float width, float height,
+                                                      float radius, float alpha) {
+        Color c1 = ColorUtil.getClientColor(0, 255);
+        Color c2 = ColorUtil.getClientColor(90, 255);
+        Color c3 = ColorUtil.getClientColor(180, 255);
+        Color c4 = ColorUtil.getClientColor(270, 255);
+
+        gradientRoundedRect(vg, x, y, width, height, radius, alpha, c1, c2, c3, c4);
+    }
+
+    /**
+     * Creates a gradient rounded rectangle with a solid color
+     *
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width of the rectangle
+     * @param height Height of the rectangle
+     * @param radius Corner radius
+     * @param alpha Overall opacity
+     * @param color Color for all corners
+     */
+    public static void gradientRoundedRectSolidColor(long vg, float x, float y, float width, float height,
+                                                     float radius, float alpha, Color color) {
+        gradientRoundedRect(vg, x, y, width, height, radius, alpha, color, color, color, color);
+    }
+
+    /**
+     * Applies noise dithering effect to mimic the GLSL shader's noise
+     *
+     * @param vg NanoVG context
+     * @param x X position
+     * @param y Y position
+     * @param width Width of area
+     * @param height Height of area
+     * @param intensity Noise intensity
+     */
+    private static void applyNoiseDithering(long vg, float x, float y, float width, float height, float intensity) {
+        NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_LIGHTER);
+
+        int gridSize = 8;
+        float cellWidth = width / gridSize;
+        float cellHeight = height / gridSize;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            for (int i = 0; i < gridSize; i++) {
+                for (int j = 0; j < gridSize; j++) {
+                    float cellX = x + i * cellWidth;
+                    float cellY = y + j * cellHeight;
+
+                    /* Generate pseudo-random value using coords as seed */
+                    float noiseValue = (float) Math.sin(cellX * 12.9898f + cellY * 78.233f) * 43758.5453f;
+                    noiseValue = noiseValue - (float)Math.floor(noiseValue);
+
+                    /* Map to -intensity to +intensity range */
+                    noiseValue = (noiseValue * 2 - 1) * intensity;
+
+                    /* Skip very small noise values for performance */
+                    if (Math.abs(noiseValue) < 0.0005f) continue;
+
+                    nvgBeginPath(vg);
+                    NanoVG.nvgRect(vg, cellX, cellY, cellWidth, cellHeight);
+
+                    NVGColor noiseColor = NVGColor.calloc(stack);
+                    if (noiseValue > 0) {
+                        noiseColor.r(noiseValue);
+                        noiseColor.g(noiseValue);
+                        noiseColor.b(noiseValue);
+                    } else {
+                        noiseColor.r(0);
+                        noiseColor.g(0);
+                        noiseColor.b(0);
+                    }
+                    noiseColor.a(Math.abs(noiseValue));
+
+                    NanoVG.nvgFillColor(vg, noiseColor);
+                    NanoVG.nvgFill(vg);
+                }
+            }
+        }
+
+        /* Restore default blend mode */
+        NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_SOURCE_OVER);
+    }
+
+    /**
      * Create circle path
      * @param vg NanoVG context
      * @param x Center X
@@ -207,7 +401,7 @@ public class NanoVGRenderer {
      * @param radius Radius
      */
     public static void circle(long vg, float x, float y, float radius) {
-        NanoVG.nvgCircle(vg, x, y, radius);
+        nvgCircle(vg, x, y, radius);
     }
 
     /**
@@ -628,7 +822,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgRect(nvgContext, x, y, width, height);
             NanoVG.nvgFillColor(nvgContext, nvgColor);
             NanoVG.nvgFill(nvgContext);
@@ -654,7 +848,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgRect(nvgContext, x, y, width, height);
             NanoVG.nvgStrokeColor(nvgContext, nvgColor);
             NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
@@ -681,7 +875,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
             NanoVG.nvgFillColor(nvgContext, nvgColor);
             NanoVG.nvgFill(nvgContext);
@@ -708,7 +902,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
             NanoVG.nvgStrokeColor(nvgContext, nvgColor);
             NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
@@ -733,8 +927,8 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
-            NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
+            nvgBeginPath(nvgContext);
+            nvgCircle(nvgContext, centerX, centerY, radius);
             NanoVG.nvgFillColor(nvgContext, nvgColor);
             NanoVG.nvgFill(nvgContext);
         }
@@ -758,8 +952,8 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
-            NanoVG.nvgCircle(nvgContext, centerX, centerY, radius);
+            nvgBeginPath(nvgContext);
+            nvgCircle(nvgContext, centerX, centerY, radius);
             NanoVG.nvgStrokeColor(nvgContext, nvgColor);
             NanoVG.nvgStrokeWidth(nvgContext, strokeWidth);
             NanoVG.nvgStroke(nvgContext);
@@ -839,7 +1033,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgMoveTo(nvgContext, x1, y1);
             NanoVG.nvgLineTo(nvgContext, x2, y2);
             NanoVG.nvgStrokeColor(nvgContext, nvgColor);
@@ -868,7 +1062,7 @@ public class NanoVGRenderer {
             nvgColor.b(color.getBlue() / 255f);
             nvgColor.a(color.getAlpha() / 255f);
 
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             if (radius > 0) {
                 NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
             } else {
@@ -899,7 +1093,7 @@ public class NanoVGRenderer {
         if (nvgContext == 0) return;
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            NanoVG.nvgBeginPath(nvgContext);
+            nvgBeginPath(nvgContext);
             NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
 
             NVGColor bgColor = NVGColor.mallocStack(stack);
@@ -914,7 +1108,7 @@ public class NanoVGRenderer {
             blur(nvgContext, x, y, width, height, blurAmount);
 
             if (borderWidth > 0) {
-                NanoVG.nvgBeginPath(nvgContext);
+                nvgBeginPath(nvgContext);
                 NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
 
                 NVGColor bdColor = NVGColor.mallocStack(stack);

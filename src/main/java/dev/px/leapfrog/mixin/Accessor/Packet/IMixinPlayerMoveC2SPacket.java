@@ -14,6 +14,7 @@ public interface IMixinPlayerMoveC2SPacket {
     @Accessor("x")
     double getX();
 
+    @Mutable
     @Accessor("x")
     void setX(double x);
 
@@ -27,6 +28,7 @@ public interface IMixinPlayerMoveC2SPacket {
     @Accessor("z")
     double getZ();
 
+    @Mutable
     @Accessor("z")
     void setZ(double z);
 
@@ -40,6 +42,7 @@ public interface IMixinPlayerMoveC2SPacket {
     @Accessor("pitch")
     float getPitch();
 
+    @Mutable
     @Accessor("pitch")
     void setPitch(float pitch);
 
@@ -49,13 +52,14 @@ public interface IMixinPlayerMoveC2SPacket {
     @Accessor("changePosition")
     boolean getChangePosition();
 
+    @Mutable
     @Accessor("changePosition")
     void setChangePosition(boolean changePosition);
 
     @Accessor("changeLook")
     boolean getChangeLook();
 
+    @Mutable
     @Accessor("changeLook")
     void setChangeLook(boolean changeLook);
-
 }

@@ -447,6 +447,14 @@ public class ThemeSelector implements IScroll {
 
     /**
      * Renders an individual theme item with spinning gradient
+     *
+     * @param vg NanoVG context
+     * @param theme Color theme to render
+     * @param x X position
+     * @param y Y position
+     * @param hovered Whether theme is being hovered
+     * @param selected Whether theme is selected
+     * @param rotationAngle Current rotation angle for animation
      */
     private void renderThemeItem(long vg, AccentColor theme, float x, float y,
                                  boolean hovered, boolean selected, float rotationAngle) {
@@ -487,74 +495,75 @@ public class ThemeSelector implements IScroll {
             NanoVGRenderer.fill(vg);
         }
 
-        NanoVGRenderer.beginPath(vg);
-        NanoVGRenderer.roundedRect(vg,
-                x,
-                y,
-                THEME_ITEM_SIZE,
-                THEME_ITEM_SIZE,
-                CORNER_RADIUS);
-
+        /**
+         * Instead of using the rounded rectangle gradient, draw our own spinning gradient
+         * to have better control over color and rotation
+         */
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
+
+            /**
+             * Create a radial gradient that appears to spin
+             */
+            NVGPaint paint = NVGPaint.calloc(stack);
+            float centerX = x + THEME_ITEM_SIZE/2;
+            float centerY = y + THEME_ITEM_SIZE/2;
+
+            /**
+             * Use a transformation matrix to rotate the gradient
+             * This creates a true spinning effect rather than just color changes
+             */
+            float angle = (float)Math.toRadians(rotationAngle);
+            float radius = THEME_ITEM_SIZE * 0.7f;
+
             Color mainColor = theme.getMainColor();
             Color altColor = theme.getAlternativeColor();
 
-            Color amplifiedMain = enhanceColor(mainColor);
-            Color amplifiedAlt = enhanceColor(altColor);
+            /**
+             * Enhance color saturation to prevent washed-out appearance
+             */
+            float[] mainHSB = Color.RGBtoHSB(mainColor.getRed(), mainColor.getGreen(), mainColor.getBlue(), null);
+            float[] altHSB = Color.RGBtoHSB(altColor.getRed(), altColor.getGreen(), altColor.getBlue(), null);
 
-            Color color0 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 0, amplifiedMain, amplifiedAlt, false);
-            Color color90 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 90, amplifiedMain, amplifiedAlt, false);
-            Color color180 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 180, amplifiedMain, amplifiedAlt, false);
-            Color color270 = ColorUtil.interpolateColorsBackAndForth(15, (int)rotationAngle + 270, amplifiedMain, amplifiedAlt, false);
+            mainHSB[1] = Math.min(1.0f, mainHSB[1] * 1.2f); // Increase saturation by 20%
+            altHSB[1] = Math.min(1.0f, altHSB[1] * 1.2f);
 
-            NVGColor nvgColor0 = NVGColor.calloc(stack);
-            nvgColor0.r(color0.getRed() / 255f);
-            nvgColor0.g(color0.getGreen() / 255f);
-            nvgColor0.b(color0.getBlue() / 255f);
-            nvgColor0.a(1.0f);
+            mainColor = new Color(Color.HSBtoRGB(mainHSB[0], mainHSB[1], mainHSB[2]));
+            altColor = new Color(Color.HSBtoRGB(altHSB[0], altHSB[1], altHSB[2]));
 
-            NVGColor nvgColor90 = NVGColor.calloc(stack);
-            nvgColor90.r(color90.getRed() / 255f);
-            nvgColor90.g(color90.getGreen() / 255f);
-            nvgColor90.b(color90.getBlue() / 255f);
-            nvgColor90.a(1.0f);
+            float cos = (float)Math.cos(angle);
+            float sin = (float)Math.sin(angle);
 
-            NVGColor nvgColor180 = NVGColor.calloc(stack);
-            nvgColor180.r(color180.getRed() / 255f);
-            nvgColor180.g(color180.getGreen() / 255f);
-            nvgColor180.b(color180.getBlue() / 255f);
-            nvgColor180.a(1.0f);
+            /**
+             * Create a linear gradient aligned with the rotation angle
+             */
+            NVGColor startColor = ColorUtil.getNVGColor(mainColor, stack);
+            NVGColor endColor = ColorUtil.getNVGColor(altColor, stack);
 
-            NVGColor nvgColor270 = NVGColor.calloc(stack);
-            nvgColor270.r(color270.getRed() / 255f);
-            nvgColor270.g(color270.getGreen() / 255f);
-            nvgColor270.b(color270.getBlue() / 255f);
-            nvgColor270.a(1.0f);
+            NanoVG.nvgLinearGradient(vg,
+                    centerX - radius * cos, centerY - radius * sin,
+                    centerX + radius * cos, centerY + radius * sin,
+                    startColor, endColor, paint);
 
-            NVGPaint paint = NVGPaint.calloc(stack);
+            NanoVG.nvgFillPaint(vg, paint);
+            NanoVG.nvgFill(vg);
 
-            float centerX = x + THEME_ITEM_SIZE / 2;
-            float centerY = y + THEME_ITEM_SIZE / 2;
-            float radius = THEME_ITEM_SIZE * 0.7f;
-
+            /**
+             * Add a second perpendicular gradient for the spinning effect
+             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
-            NanoVG.nvgLinearGradient(vg,
-                    centerX - radius, centerY - radius,
-                    centerX + radius, centerY + radius,
-                    nvgColor0, nvgColor180, paint);
-            NanoVG.nvgFillPaint(vg, paint);
-            NanoVGRenderer.fill(vg);
 
-            NanoVGRenderer.beginPath(vg);
-            NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
+            NVGPaint crossPaint = NVGPaint.calloc(stack);
             NanoVG.nvgLinearGradient(vg,
-                    centerX + radius, centerY - radius,
-                    centerX - radius, centerY + radius,
-                    nvgColor90, nvgColor270, paint);
-            NanoVG.nvgGlobalAlpha(vg, 0.95f);
-            NanoVG.nvgFillPaint(vg, paint);
-            NanoVGRenderer.fill(vg);
+                    centerX + radius * sin, centerY - radius * cos,
+                    centerX - radius * sin, centerY + radius * cos,
+                    endColor, startColor, crossPaint);
+
+            NanoVG.nvgGlobalAlpha(vg, 0.7f);
+            NanoVG.nvgFillPaint(vg, crossPaint);
+            NanoVG.nvgFill(vg);
             NanoVG.nvgGlobalAlpha(vg, 1.0f);
         }
 
@@ -562,11 +571,15 @@ public class ThemeSelector implements IScroll {
 
         NanoVGRenderer.beginPath(vg);
 
+        /**
+         * Expanded text background rectangle by 1 pixel in each direction
+         * to avoid cutting off at corners
+         */
         NanoVGRenderer.roundedRectVarying(vg,
-                x,
-                y + THEME_ITEM_SIZE - nameHeight,
-                THEME_ITEM_SIZE,
-                nameHeight,
+                x - 1,
+                y + THEME_ITEM_SIZE - nameHeight - 1,
+                THEME_ITEM_SIZE + 2,
+                nameHeight + 2,
                 0, 0, CORNER_RADIUS, CORNER_RADIUS);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {

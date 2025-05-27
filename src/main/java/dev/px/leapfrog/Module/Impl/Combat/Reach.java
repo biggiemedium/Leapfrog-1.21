@@ -22,7 +22,7 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
  *
  * Reach checks are only ran entity interaction packet receive
  */
-@Beta
+//@Beta // unmarking this as beta because it "works" but doesn't bypass grim -> also this is patched above
 @Module.ModuleInterface(name = "Reach", type = Type.Combat, description = "Changes vanilla reach range")
 public class Reach extends Module {
 

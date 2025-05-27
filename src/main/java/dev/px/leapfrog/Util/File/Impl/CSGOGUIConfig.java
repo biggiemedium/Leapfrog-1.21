@@ -4,9 +4,9 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.File.File;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 
-public class GUIConfig extends File {
+public class CSGOGUIConfig extends File {
 
-    public GUIConfig() {
+    public CSGOGUIConfig() {
         super("GUI", "UI");
     }
 

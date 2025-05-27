@@ -28,7 +28,7 @@ public class Anchor extends Module {
     /**
      * Whether to pull player to center of hole or just stop movement
      */
-    private final BooleanSetting pull = new BooleanSetting("Pull", this, true);
+    private final BooleanSetting pull = new BooleanSetting("Pull", this, false);
 
     /**
      * Maximum distance to check for holes below player

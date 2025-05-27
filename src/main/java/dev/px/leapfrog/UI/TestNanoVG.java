@@ -170,6 +170,8 @@ public class TestNanoVG extends Screen implements Global {
             // Draw a star shape that scales
             drawStar(vg, centerX, centerY, 30, 15, 5, new Color(100, 200, 255, 220));
 
+            NanoVGRenderer.gradientRoundedRectClientColor(vg, 2, 2, 50, 50, 4, 255);
+
             NanoVGRenderer.restore(vg);
 
             // Display current scale value

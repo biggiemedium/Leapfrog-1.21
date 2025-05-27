@@ -9,6 +9,7 @@ import dev.px.leapfrog.Event.Player.NoSlow.PlayerUsingItemEvent;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Movement.NoSlow;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Mode;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
@@ -33,6 +34,7 @@ public class GrimNoSlow extends Mode<NoSlow> {
         super(name, parent);
     }
 
+    private BooleanSetting strict = new BooleanSetting("Strict", this, true);
 
     /**
      * GrimNoSlow bypass for Grim anticheat.
@@ -55,7 +57,9 @@ public class GrimNoSlow extends Mode<NoSlow> {
             ItemStack offHandStack = mc.player.getOffHandStack();
             if (mc.player.getActiveHand() == Hand.OFF_HAND) {
                 Leapfrog.INVENTORY.setSlotForced(mc.player.getInventory().selectedSlot % 8 + 1); // spoof so that slot + 1 sets slowedByUsingItem to false
-                Leapfrog.INVENTORY.setSlotForced(mc.player.getInventory().selectedSlot % 7 + 2); // I have no clue why this works - from thunderhack client
+                if(strict.getValue()) {
+                    Leapfrog.INVENTORY.setSlotForced(mc.player.getInventory().selectedSlot % 7 + 2); // I have no clue why this works - from thunderhack client
+                }
                 Leapfrog.INVENTORY.syncToClient(); // uh oh, because we sent that packet (slot + 1) we are desynced. resync
             } else if (!mc.player.getOffHandStack().getComponents().contains(DataComponentTypes.FOOD) && offHandStack.getItem() != Items.BOW && offHandStack.getItem() != Items.CROSSBOW && offHandStack.getItem() != Items.SHIELD) {
                 getParent().sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.OFF_HAND, id, Leapfrog.ROTATION.getServerYaw(), Leapfrog.ROTATION.getServerPitch()));

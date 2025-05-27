@@ -2,20 +2,29 @@ package dev.px.leapfrog.mixin.Input;
 
 import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Game.Entity.EntityUtil;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import org.checkerframework.checker.units.qual.A;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerInteractionManager.class)
-public class MixinClientPlayerInteractionManager {
+public abstract class MixinClientPlayerInteractionManager {
+
+    @Shadow public abstract ActionResult interactBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult);
 
     @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true)
     public void onBlockBreak(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
@@ -24,6 +33,15 @@ public class MixinClientPlayerInteractionManager {
         if(event.isCancelled()) {
             cir.setReturnValue(false);
             cir.cancel();
+        }
+    }
+
+    @Inject(method = "attackEntity", at = @At("HEAD"), cancellable = true)
+    public void keepDevsSafe(PlayerEntity player, Entity target, CallbackInfo ci) {
+        if(target instanceof PlayerEntity p) {
+            if(EntityUtil.isDev(p)) { // shit on -> can't attack a dev
+                ci.cancel();
+            }
         }
     }
 

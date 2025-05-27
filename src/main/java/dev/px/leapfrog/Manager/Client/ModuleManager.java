@@ -31,8 +31,10 @@ public class ModuleManager extends ArrayList<Module> {
         register(new TestModule());
         register(new AutoXP());
         register(new Criticals());
+        register(new CrystalAura());
         register(new KillAura());
         register(new Reach());
+        register(new Surround());
         register(new Velocity());
 
         // Exploit
@@ -48,11 +50,13 @@ public class ModuleManager extends ArrayList<Module> {
         register(new Anchor());
         register(new AntiAim());
         register(new AntiFall());
+        register(new ElytraFly());
         register(new ElytraRecast());
         register(new GuiMove());
         register(new Jesus());
         register(new NoSlow());
         register(new Scaffold());
+        register(new Speed());
         register(new Sprint());
 
         // Utility
@@ -78,6 +82,16 @@ public class ModuleManager extends ArrayList<Module> {
         register(new RenderAdjustments());
         register(new Shaders());
         register(new ViewModel());
+
+        // alphabetical unless development module
+        this.sort((m1, m2) -> {
+            boolean m1Dev = m1.getClass().isAnnotationPresent(Development.class);
+            boolean m2Dev = m2.getClass().isAnnotationPresent(Development.class);
+
+            if (m1Dev && !m2Dev) return -1;
+            if (!m1Dev && m2Dev) return 1;
+            return m1.getName().compareTo(m2.getName());
+        });
     }
 
     /**

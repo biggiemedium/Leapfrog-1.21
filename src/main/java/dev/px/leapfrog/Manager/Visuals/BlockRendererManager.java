@@ -23,8 +23,8 @@ public class BlockRendererManager implements Global {
     private final Map<BlockPos, Long> animationStartTimes = new ConcurrentHashMap<>();
     private final Set<BlockPos> permanentPlacements = Collections.synchronizedSet(new HashSet<>());
 
-    private final int DEFAULT_BOX_ALPHA = 150;
-    private final int DEFAULT_LINE_ALPHA = 255;
+    private final int DEFAULT_BOX_ALPHA = 100;
+    private final int DEFAULT_LINE_ALPHA = 250;
     private final int DEFAULT_FADE_TIME = 500;
     private final int DISPLAY_TIME = 250;
 
@@ -193,7 +193,7 @@ public class BlockRendererManager implements Global {
                 return true;
             }
 
-            Color color = ColorUtil.getClientColor(90, (int)factor);
+            Color color = ColorUtil.getClientColor(90, (int) factor);
             WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(pos), color, 1.5f);
             return false;
         });

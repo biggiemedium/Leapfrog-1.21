@@ -55,7 +55,6 @@ public class Leapfrog implements ClientModInitializer {
 	 */
 	public static NanoVGManager NANOVG;
 
-	public static NotificationManager NOTIFICATION;
 	public static ConfigManager CONFIG;
 	public static SpotifyManager SPOTIFY;
 	public static InventoryManager INVENTORY;
@@ -67,9 +66,10 @@ public class Leapfrog implements ClientModInitializer {
 	public static BlockRendererManager RENDERER;
 	public static ShaderManager SHADER;
 	public static SessionManager SESSION;
+	public static KeybindingManager KEYBINDING;
 
 	/**
-	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient#start(RunArgs, CallbackInfo) 
+	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient#start(RunArgs, CallbackInfo)  
 	 */
 	public void initClient() {
 		LOGGER.info(MOD_ID + " initialized!");
@@ -116,9 +116,6 @@ public class Leapfrog implements ClientModInitializer {
 
 		POSITION = new PositionManager();
 		LOGGER.info("PositionManager initialized successfully.");
-
-		NOTIFICATION = new NotificationManager();
-		LOGGER.info("NotificationManager initialized successfully.");
 
 		CONFIG = new ConfigManager();
 		LOGGER.info("ConfigManager initialized successfully.");
@@ -169,6 +166,8 @@ public class Leapfrog implements ClientModInitializer {
 
 	// Should've used MCP...
 	@Override
-	public void onInitializeClient() {}
+	public void onInitializeClient() {
+		KEYBINDING = new KeybindingManager();
+	}
 
 }

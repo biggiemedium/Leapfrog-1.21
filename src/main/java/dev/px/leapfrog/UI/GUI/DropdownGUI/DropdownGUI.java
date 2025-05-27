@@ -1,6 +1,7 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.File.Impl.DropdownGUIConfig;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
@@ -11,7 +12,7 @@ import net.minecraft.text.Text;
 
 public class DropdownGUI extends Screen implements Global {
 
-    private DropdownMasterContainer masterContainer;
+    public DropdownMasterContainer masterContainer;
     private Animation openAnimation;
     private boolean closing;
 
@@ -26,6 +27,8 @@ public class DropdownGUI extends Screen implements Global {
         this.openAnimation.setState(true);
         this.closing = false;
         this.masterContainer.init();
+
+        Leapfrog.CONFIG.getConfig(() -> DropdownGUIConfig.class).applyConfig();
     }
 
     @Override
@@ -86,6 +89,9 @@ public class DropdownGUI extends Screen implements Global {
 
     @Override
     public void close() {
+        Leapfrog.CONFIG.getConfig(() -> DropdownGUIConfig.class).save();
+        Leapfrog.CONFIG.saveAll();
+
         if (!closing) {
             this.closing = true;
             this.openAnimation.setState(false);

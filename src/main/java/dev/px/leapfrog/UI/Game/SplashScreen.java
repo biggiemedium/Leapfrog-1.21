@@ -1,5 +1,8 @@
 package dev.px.leapfrog.UI.Game;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
@@ -8,200 +11,152 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Overlay;
+import net.minecraft.client.gui.screen.SplashOverlay;
+import net.minecraft.client.texture.ResourceTexture;
+import net.minecraft.resource.ResourceReload;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
+import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.MathHelper;
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Custom splash screen overlay that displays during client startup
  * Based on the LeapFrog 1.8.9 splash screen
  * @see net.minecraft.client.gui.screen.SplashOverlay
+ *
+ * Init
+ * @see dev.px.leapfrog.mixin.MixinMinecraftClient
  */
 @Environment(EnvType.CLIENT)
 @Beta
-public class SplashScreen extends Overlay {
+public class SplashScreen extends SplashOverlay implements Global {
 
     private static final Identifier SPLASH_IMAGE = Identifier.of("leapfrog", "splash.png");
-    private static final int LOGO_WIDTH = 1920;
-    private static final int LOGO_HEIGHT = 1080;
-
-    private final MinecraftClient mc = MinecraftClient.getInstance();
-    private final Animation progressAnimation = new Animation(1000f, false, Easing.SINE_OUT);
-    private final PopProgress progress = new PopProgress("Starting Client...");
-
-    private boolean initialized = false;
-    private long startTime;
+    private static String currentStatus = "Loading...";
 
     /**
-     * Initializes the splash screen
+     * Constructor that matches SplashOverlay for compatibility
      */
-    public void init() {
-        if (!initialized) {
-            startTime = System.currentTimeMillis();
-            progressAnimation.setState(true);
-            initialized = true;
-        }
+    public SplashScreen(MinecraftClient client, ResourceReload resourceReload,
+                        Consumer<Optional<Throwable>> exceptionHandler, boolean reloading) {
+        super(client, resourceReload, exceptionHandler, reloading);
+    }
+
+    /**
+     * Updates the current loading status text
+     */
+    public static void setStatus(String status) {
+        currentStatus = status;
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (!initialized) {
-            init();
+        int width = context.getScaledWindowWidth();
+        int height = context.getScaledWindowHeight();
+
+        // Fill background with black
+        context.fill(0, 0, width, height, 0xFF000000);
+
+        // Calculate image dimensions with proper aspect ratio
+        float aspectRatio = 16.0f / 9.0f;
+        int scaledWidth = width;
+        int scaledHeight = (int) (width / aspectRatio);
+
+        if (scaledHeight > height) {
+            scaledHeight = height;
+            scaledWidth = (int) (height * aspectRatio);
         }
 
-        int screenWidth = mc.getWindow().getScaledWidth();
-        int screenHeight = mc.getWindow().getScaledHeight();
+        int imageX = (width - scaledWidth) / 2;
+        int imageY = (height - scaledHeight) / 2;
 
-        // Draw splash background
-        context.drawTexture(
-                SPLASH_IMAGE,
-                0,
-                0,
-                0,
-                0,
-                screenWidth,
-                screenHeight,
-                LOGO_WIDTH,
-                LOGO_HEIGHT
-        );
+        // Draw splash image
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        context.drawTexture(SPLASH_IMAGE, imageX, imageY, 0, 0, scaledWidth, scaledHeight, scaledWidth, scaledHeight);
+        RenderSystem.disableBlend();
 
-        // Draw progress bar
-        drawProgressBar(context, screenWidth, screenHeight);
+        // Get progress from parent class through reflection
+        float progress = getReloadProgress();
 
-        // Ensure rendering is complete
-        mc.getFramebuffer().beginWrite(true);
-    }
+        // Draw loading bar
+        int barWidth = Math.min(width / 2, 400);
+        int barHeight = 8;
+        int barX = (width - barWidth) / 2;
+        int barY = height - 40;
+        int cornerRadius = 4; // Rounded corner size
 
-    /**
-     * Draws the progress bar and status text
-     */
-    private void drawProgressBar(DrawContext context, int screenWidth, int screenHeight) {
-        float progressPercent = progress.getProgress() / 100.0f;
-
-        // Calculate progress bar dimensions
-        float rectWidth = screenWidth * 0.6f;
-        float rectHeight = 10;
-        float roundX = (screenWidth / 2f - rectWidth / 2f);
-        float roundY = screenHeight - 100;
-
-        // Calculate animation progress
-        double animFactor = progressAnimation.getAnimationFactor();
-        float progressWidth = (float) (rectWidth * animFactor * progressPercent);
-
-        // Draw background bar
-        drawRoundedRect(context, roundX, roundY, rectWidth, rectHeight, rectHeight / 2f, new Color(60, 60, 60, 120));
+        // Draw progress bar background
+        drawRoundedRect(context, barX, barY, barWidth, barHeight, cornerRadius, 0xFF333333);
 
         // Draw progress fill
-        drawRoundedRect(context, roundX, roundY, progressWidth, rectHeight, rectHeight / 2f, new Color(172, 249, 201, 130));
+        int progressWidth = (int) (barWidth * progress);
+        if (progressWidth > 0) {
+            drawRoundedRect(context, barX, barY, progressWidth, barHeight, cornerRadius, 0xFF00FF00);
+        }
 
-        // Draw progress text
-        String progressText = Math.min((int) (progressPercent * 100), 100) == 100
-                ? "Authenticating..."
-                : "Loading... " + Math.min((int) (progressPercent * 100), 100) + "%";
+        // Draw status text
+        context.drawCenteredTextWithShadow(mc.textRenderer, currentStatus, width / 2, barY - 15, 0xFFFFFFFF);
 
-        int textWidth = mc.textRenderer.getWidth(progressText);
-        int textX = (screenWidth / 2) - (textWidth / 2);
-        int textY = (int) roundY - 15;
-
-        context.drawText(
-                mc.textRenderer,
-                progressText,
-                textX,
-                textY,
-                new Color(60, 60, 60, 120).getRGB(),
-                true
-        );
+        // Draw version
+        String version = Leapfrog.NAME + " " + Leapfrog.VERSION;
+        int versionWidth = mc.textRenderer.getWidth(version);
+        context.drawTextWithShadow(mc.textRenderer, version, width - versionWidth - 10, height - 15, 0xFFFFFFFF);
     }
 
     /**
-     * Draws a rounded rectangle on the screen
+     * Helper method to get progress from parent class
      */
-    private void drawRoundedRect(DrawContext context, float x, float y, float width, float height, float radius, Color color) {
-        // Simple implementation - in a real scenario you would use shaders for rounded corners
-        context.fill(
-                (int) x,
-                (int) y,
-                (int) (x + width),
-                (int) (y + height),
-                color.getRGB()
-        );
+    private float getReloadProgress() {
+        try {
+            java.lang.reflect.Field progressField = SplashOverlay.class.getDeclaredField("progress");
+            progressField.setAccessible(true);
+            return MathHelper.clamp((float) progressField.get(this), 0.0f, 1.0f);
+        } catch (Exception e) {
+            return 0.0f;
+        }
     }
 
     /**
-     * Updates the progress display
-     * @param message The message to display
-     * @param progressValue The new progress value (0-100)
+     * Draw a rectangle with rounded corners
      */
-    public void updateProgress(String message, int progressValue) {
-        progress.setDisplayText(message);
-        progress.setProgress(MathHelper.clamp(progressValue, 0, 100));
-        progressAnimation.setState(true); // Trigger animation
+    private void drawRoundedRect(DrawContext context, int x, int y, int width, int height, int radius, int color) {
+        // Main rectangle
+        context.fill(x + radius, y, x + width - radius, y + height, color);
+
+        // Left and right rectangles
+        context.fill(x, y + radius, x + radius, y + height - radius, color);
+        context.fill(x + width - radius, y + radius, x + width, y + height - radius, color);
+
+        // Four corner circles
+        fillCircle(context, x + radius, y + radius, radius, color);
+        fillCircle(context, x + width - radius, y + radius, radius, color);
+        fillCircle(context, x + width - radius, y + height - radius, radius, color);
+        fillCircle(context, x + radius, y + height - radius, radius, color);
     }
 
     /**
-     * Increments the progress with a new message
-     * @param message The message to display
+     * Draw a filled circle
      */
-    public void incrementProgress(String message) {
-        progress.increment(message);
-        progressAnimation.setState(true); // Trigger animation
-    }
+    private void fillCircle(DrawContext context, int centerX, int centerY, int radius, int color) {
+        int diameter = radius * 2;
+        int x = centerX - radius;
+        int y = centerY - radius;
 
-    /**
-     * Tracks and manages progress state and display text
-     */
-    private class PopProgress {
-        private int progress;
-        private String displayText;
-
-        /**
-         * Creates a new progress tracker with initial display text
-         * @param displayText The text to display
-         */
-        public PopProgress(String displayText) {
-            this.progress = 0;
-            this.displayText = displayText;
-        }
-
-        /**
-         * Increments the progress counter and updates the display text
-         * @param message The new message to display
-         */
-        public void increment(String message) {
-            this.progress = Math.min(100, this.progress + 5);
-            this.displayText = message;
-        }
-
-        /**
-         * Gets the current progress value
-         * @return Progress value (0-100)
-         */
-        public int getProgress() {
-            return progress;
-        }
-
-        /**
-         * Sets the progress value directly
-         * @param progress The new progress value (0-100)
-         */
-        public void setProgress(int progress) {
-            this.progress = MathHelper.clamp(progress, 0, 100);
-        }
-
-        /**
-         * Gets the current display text
-         * @return The display text
-         */
-        public String getDisplayText() {
-            return displayText;
-        }
-
-        /**
-         * Sets the display text
-         * @param displayText The new text to display
-         */
-        public void setDisplayText(String displayText) {
-            this.displayText = displayText;
+        for (int offsetY = 0; offsetY < diameter; offsetY++) {
+            for (int offsetX = 0; offsetX < diameter; offsetX++) {
+                int dx = offsetX - radius;
+                int dy = offsetY - radius;
+                if (dx * dx + dy * dy <= radius * radius) {
+                    context.fill(x + offsetX, y + offsetY, x + offsetX + 1, y + offsetY + 1, color);
+                }
+            }
         }
     }
 }

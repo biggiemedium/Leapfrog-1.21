@@ -16,7 +16,7 @@ public class NoSlow extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
         .add(new SimpleNoSlow("Simple", this))
-            .add(new GrimNoSlow("Grim", this))
+            .add(new GrimNoSlow("Grim Slot", this))
             .add(new NCPNoSlow("NCP", this))
             .setDefault("Simple");
 

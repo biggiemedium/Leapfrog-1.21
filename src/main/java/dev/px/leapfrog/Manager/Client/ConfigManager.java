@@ -13,7 +13,8 @@ public class ConfigManager {
     private final List<File> configs = new ArrayList<>();
 
     public ConfigManager() {
-        register(new GUIConfig());
+        register(new CSGOGUIConfig());
+        register(new DropdownGUIConfig());
         register(new AccentColorConfig());
         register(new ModuleConfig());
         register(new ElementConfig());

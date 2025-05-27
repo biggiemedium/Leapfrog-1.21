@@ -156,13 +156,18 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         float totalRenderHeight = headerHeight + expandedHeight;
 
         hoveredButtonIndex = -1;
-        if (hovered && expandedHeight > 0.01f) {
+
+        /**
+         * Update hovered state based on mouse position
+         * This affects the visual representation but not the click detection
+         */
+        if (expandedHeight > 0.01f) {
             for (int i = 0; i < elementButtons.size(); i++) {
                 ElementButton button = elementButtons.get(i);
                 float buttonTop = (float) button.getPosition().y;
-                float buttonHeight = button.getTotalHeight();
+                float buttonHeight = ElementButton.getHeight(); // Use just the button height, not total height
 
-                if (buttonTop + buttonHeight >= y + headerHeight &&
+                if (buttonTop >= y + headerHeight &&
                         buttonTop < y + totalRenderHeight &&
                         mouseY >= buttonTop && mouseY < buttonTop + buttonHeight &&
                         mouseX >= x && mouseX <= x + width) {
@@ -171,6 +176,11 @@ public class ElementCategory extends Container implements IComponent, IScroll {
                 }
             }
         }
+
+        /**
+         * Set hovered state for visual feedback
+         */
+        this.hovered = isMouseOver(mouseX, mouseY);
 
         if (expandedHeight > 0.01f) {
             renderExpandedBackground(vg, x, y, width, totalRenderHeight);
@@ -366,6 +376,9 @@ public class ElementCategory extends Container implements IComponent, IScroll {
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
+        /**
+         * Handle header dragging
+         */
         if (RenderUtil.isMouseOver(getPosition().x, getPosition().y, getSize().x, headerHeight, mouseX, mouseY)) {
             if (button == 0) {
                 this.drag.dragging = true;
@@ -375,6 +388,9 @@ public class ElementCategory extends Container implements IComponent, IScroll {
             return;
         }
 
+        /**
+         * Handle scrollbar interaction
+         */
         if (expanded && needsScrollbar) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y + headerHeight;
@@ -411,8 +427,39 @@ public class ElementCategory extends Container implements IComponent, IScroll {
             }
         }
 
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
-            elementButtons.get(hoveredButtonIndex).mouseClicked(mouseX, mouseY, button);
+        /**
+         * Direct hit testing for each element button
+         */
+        if (expanded) {
+            float x = (float) getPosition().x;
+            float width = (float) getSize().x;
+
+            for (ElementButton b : elementButtons) {
+                float buttonY = (float) b.getPosition().y;
+
+                /**
+                 * Check if mouse is over this button's main clickable area (the top part)
+                 */
+                if (mouseX >= x && mouseX <= x + width &&
+                        mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
+                    /**
+                     * Delegate click to button using exact same coordinates
+                     */
+                    b.mouseClicked(mouseX, mouseY, button);
+                    return;
+                }
+
+                /**
+                 * Check if mouse is over expanded settings area
+                 */
+                if (b.isExpanded() &&
+                        mouseX >= x && mouseX <= x + width &&
+                        mouseY > buttonY + ElementButton.getHeight() &&
+                        mouseY <= buttonY + b.getTotalHeight()) {
+                    b.mouseClicked(mouseX, mouseY, button);
+                    return;
+                }
+            }
         }
     }
 
@@ -421,8 +468,36 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         this.drag.dragging = false;
         this.draggingScrollbar = false;
 
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
-            elementButtons.get(hoveredButtonIndex).mouseReleased(mouseX, mouseY, button);
+        /**
+         * Direct hit testing for each element button on mouse release
+         */
+        if (expanded) {
+            float x = (float) getPosition().x;
+            float width = (float) getSize().x;
+
+            for (ElementButton elementButton : elementButtons) {
+                float buttonY = (float) elementButton.getPosition().y;
+
+                /**
+                 * Check if mouse is over this button's main clickable area
+                 */
+                if (mouseX >= x && mouseX <= x + width &&
+                        mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
+                    elementButton.mouseReleased(mouseX, mouseY, button);
+                    return;
+                }
+
+                /**
+                 * Check if mouse is over expanded settings area
+                 */
+                if (elementButton.isExpanded() &&
+                        mouseX >= x && mouseX <= x + width &&
+                        mouseY > buttonY + ElementButton.getHeight() &&
+                        mouseY <= buttonY + elementButton.getTotalHeight()) {
+                    elementButton.mouseReleased(mouseX, mouseY, button);
+                    return;
+                }
+            }
         }
     }
 
@@ -440,7 +515,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
      */
     public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
-         //   elementButtons.get(hoveredButtonIndex).onKeyPressed(keyCode, scanCode, modifiers);
+            elementButtons.get(hoveredButtonIndex).onPress(keyCode, scanCode, modifiers);
         }
     }
 

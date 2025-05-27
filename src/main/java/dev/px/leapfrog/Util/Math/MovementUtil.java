@@ -2,6 +2,7 @@ package dev.px.leapfrog.Util.Math;
 
 import dev.px.leapfrog.Event.Input.InputMoveEvent;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -62,7 +63,7 @@ public class MovementUtil implements Global {
     }
 
     /**
-     * Fixes the players movement
+     * Fixes the players movement for grim
      */
     public static void fixMovement(final InputMoveEvent event, final float yaw) {
         final float forward = event.getForward();
@@ -94,4 +95,36 @@ public class MovementUtil implements Global {
         event.setForward(closestForward);
         event.setStrafe(closestStrafe);
     }
+
+
+    /**
+     * @param speed
+     * @return
+     */
+    public static Vec2d handleStrafeMotion(final float speed) {
+        float forward = mc.player.input.movementForward;
+        float strafe = mc.player.input.movementSideways;
+        float yaw = mc.player.prevYaw + (mc.player.getYaw() - mc.player.prevYaw) * mc.getRenderTickCounter().getTickDelta(false);
+        if (forward == 0.0f && strafe == 0.0f) {
+            return Vec2d.of(0, 0);
+        } else if (forward != 0.0f) {
+            if (strafe >= 1.0f) {
+                yaw += forward > 0.0f ? -45 : 45;
+                strafe = 0.0f;
+            } else if (strafe <= -1.0f) {
+                yaw += forward > 0.0f ? 45 : -45;
+                strafe = 0.0f;
+            }
+            if (forward > 0.0f) {
+                forward = 1.0f;
+            } else if (forward < 0.0f) {
+                forward = -1.0f;
+            }
+        }
+        float rx = (float) Math.cos(Math.toRadians(yaw));
+        float rz = (float) -Math.sin(Math.toRadians(yaw));
+        return new Vec2d((forward * speed * rz) + (strafe * speed * rx),
+                (forward * speed * rx) - (strafe * speed * rz));
+    }
+
 }

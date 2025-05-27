@@ -7,33 +7,45 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.File.Impl.SessionConfig;
 import dev.px.leapfrog.Util.Global;
 
-import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.TimeZone;
-import java.util.concurrent.TimeUnit;
 
 /**
+ * Manages user session data and playtime tracking
  * @author PX
  * @since 2025-05-07
  */
 public class SessionManager implements Global {
 
-    private SessionConfig config;
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final SessionConfig config;
     private Instant sessionStart;
     private String currentServer;
 
+    /**
+     * Creates and initializes the session manager
+     */
     public SessionManager() {
         Leapfrog.EVENT_BUS.register(this);
 
-        // Register config with the ConfigManager
         config = new SessionConfig();
         Leapfrog.CONFIG.register(config);
 
-        Leapfrog.LOGGER.info("PlaytimeManager initialized successfully.");
+        Leapfrog.LOGGER.info("SessionManager initialized successfully.");
+    }
+
+    /**
+     * Gets the session configuration object
+     * @return The SessionConfig instance
+     */
+    public SessionConfig getConfig() {
+        return config;
     }
 
     /**
@@ -48,12 +60,17 @@ public class SessionManager implements Global {
             config.setFirstLogin(false);
             config.setFirstLoginDate(new Date());
             config.save();
+
+            String timestamp = LocalDateTime.now(ZoneOffset.UTC).format(DATE_FORMAT);
+            String username = mc.getSession().getUsername();
+            Leapfrog.LOGGER.info("First login recorded for {} at {}", username, timestamp);
         }
 
-        // Record first join date for this server if not already recorded
         if (!config.getFirstServerJoinDates().containsKey(currentServer)) {
             config.getFirstServerJoinDates().put(currentServer, new Date());
             config.save();
+
+            Leapfrog.LOGGER.info("First join to server {} recorded", currentServer);
         }
     }
 
@@ -76,15 +93,16 @@ public class SessionManager implements Global {
     private void updatePlaytimes() {
         long sessionDuration = Duration.between(sessionStart, Instant.now()).toMillis();
 
-        // Update total playtime
         config.setTotalPlaytime(config.getTotalPlaytime() + sessionDuration);
 
-        // Update server-specific playtime
         Map<String, Long> serverPlaytimes = config.getServerPlaytimes();
         serverPlaytimes.put(currentServer,
                 serverPlaytimes.getOrDefault(currentServer, 0L) + sessionDuration);
 
         config.save();
+
+        Leapfrog.LOGGER.debug("Updated playtime for server {}: +{}ms",
+                currentServer, sessionDuration);
     }
 
     /**
@@ -97,23 +115,6 @@ public class SessionManager implements Global {
             return totalPlaytime + Duration.between(sessionStart, Instant.now()).toMillis();
         }
         return totalPlaytime;
-    }
-
-    /**
-     * Gets the playtime for a specific server including the current session
-     * @param server Server address
-     * @return Server playtime in milliseconds
-     */
-    public long getServerPlaytime(String server) {
-        Map<String, Long> serverPlaytimes = config.getServerPlaytimes();
-        long time = serverPlaytimes.getOrDefault(server, 0L);
-
-        // Add current session if on this server
-        if (sessionStart != null && server.equals(currentServer)) {
-            time += Duration.between(sessionStart, Instant.now()).toMillis();
-        }
-
-        return time;
     }
 
     /**
@@ -130,7 +131,14 @@ public class SessionManager implements Global {
      * @return Formatted playtime string (e.g., "10d 5h 30m")
      */
     public String getFormattedServerPlaytime(String server) {
-        return formatDuration(getServerPlaytime(server));
+        Map<String, Long> serverPlaytimes = config.getServerPlaytimes();
+        long time = serverPlaytimes.getOrDefault(server, 0L);
+
+        if (sessionStart != null && server.equals(currentServer)) {
+            time += Duration.between(sessionStart, Instant.now()).toMillis();
+        }
+
+        return formatDuration(time);
     }
 
     /**
@@ -139,9 +147,11 @@ public class SessionManager implements Global {
      * @return Formatted duration string
      */
     public String formatDuration(long millis) {
-        long days = TimeUnit.MILLISECONDS.toDays(millis);
-        long hours = TimeUnit.MILLISECONDS.toHours(millis) % 24;
-        long minutes = TimeUnit.MILLISECONDS.toMinutes(millis) % 60;
+        long days = millis / (24 * 60 * 60 * 1000);
+        millis %= (24 * 60 * 60 * 1000);
+        long hours = millis / (60 * 60 * 1000);
+        millis %= (60 * 60 * 1000);
+        long minutes = millis / (60 * 1000);
 
         StringBuilder sb = new StringBuilder();
         if (days > 0) sb.append(days).append("d ");
@@ -152,63 +162,19 @@ public class SessionManager implements Global {
     }
 
     /**
-     * @return Whether this is the player's first login
+     * Whether this is the player's first login
+     * @return True if this is the first login
      */
     public boolean isFirstLogin() {
         return config.isFirstLogin();
     }
 
     /**
-     * @return Date of first login, or null if never logged in
+     * Gets the date of first login, or null if never logged in
+     * @return Date of first login
      */
     public Date getFirstLoginDate() {
         return config.getFirstLoginDate();
-    }
-
-    /**
-     * @param server Server address
-     * @return Date of first join to the specified server, or null if never joined
-     */
-    public Date getFirstServerJoinDate(String server) {
-        return config.getFirstServerJoinDates().get(server);
-    }
-
-    /**
-     * @return Formatted date of first login
-     */
-    public String getFirstLoginFormatted() {
-        Date firstLoginDate = config.getFirstLoginDate();
-        if (firstLoginDate == null) return "Never";
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        return sdf.format(firstLoginDate);
-    }
-
-    /**
-     * Gets all server playtimes
-     * @return Map of server addresses to playtimes in milliseconds
-     */
-    public Map<String, Long> getAllServerPlaytimes() {
-        Map<String, Long> result = new HashMap<>(config.getServerPlaytimes());
-
-        // Add current session if connected to a server
-        if (sessionStart != null && currentServer != null) {
-            long currentDuration = Duration.between(sessionStart, Instant.now()).toMillis();
-            result.put(currentServer,
-                    result.getOrDefault(currentServer, 0L) + currentDuration);
-        }
-
-        return result;
-    }
-
-    /**
-     * Gets all server playtimes in a formatted form
-     * @return Map of server addresses to formatted playtime strings
-     */
-    public Map<String, String> getAllServerPlaytimesFormatted() {
-        Map<String, String> result = new HashMap<>();
-        getAllServerPlaytimes().forEach((server, time) ->
-                result.put(server, formatDuration(time)));
-        return result;
     }
 
     /**
@@ -216,34 +182,12 @@ public class SessionManager implements Global {
      * @return Map.Entry with server address and playtime, or null if none
      */
     public Map.Entry<String, Long> getMostPlayedServer() {
-        Map<String, Long> playtimes = getAllServerPlaytimes();
+        Map<String, Long> playtimes = config.getServerPlaytimes();
         if (playtimes.isEmpty()) return null;
 
         return playtimes.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .orElse(null);
-    }
-
-    /**
-     * Gets average playtime per day since first login
-     * @return Average daily playtime in milliseconds
-     */
-    public long getAverageDailyPlaytime() {
-        Date firstLoginDate = config.getFirstLoginDate();
-        if (firstLoginDate == null) return 0;
-
-        long daysSinceFirstLogin = TimeUnit.MILLISECONDS.toDays(
-                System.currentTimeMillis() - firstLoginDate.getTime()) + 1;
-
-        return getTotalPlaytime() / daysSinceFirstLogin;
-    }
-
-    /**
-     * Gets a formatted string of average daily playtime
-     * @return Formatted average daily playtime
-     */
-    public String getFormattedAverageDailyPlaytime() {
-        return formatDuration(getAverageDailyPlaytime());
     }
 
     /**
@@ -254,5 +198,4 @@ public class SessionManager implements Global {
             updatePlaytimes();
         }
     }
-
 }

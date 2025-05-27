@@ -33,6 +33,26 @@ public class InteractionManager implements Global {
     }
 
     public boolean placeBlock(final BlockPos pos,
+                              final int slot,
+                              final boolean strictDirection,
+                              final boolean clientSwing,
+                              final RotationCallback rotationCallback)
+    {
+        Direction direction = getInteractDirection(pos, strictDirection);
+        if (direction == null && !strictDirection)
+        {
+            // TODO: this should be not like this
+            direction = Direction.UP;
+        }
+        if (direction == null)
+        {
+            return false;
+        }
+        final BlockPos neighbor = pos.offset(direction.getOpposite());
+        return placeBlock(neighbor, direction, slot, clientSwing, rotationCallback);
+    }
+
+    public boolean placeBlock(final BlockPos pos,
                               final Direction direction,
                               final int slot,
                               final boolean clientSwing,

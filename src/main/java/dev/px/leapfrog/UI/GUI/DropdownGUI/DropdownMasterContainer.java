@@ -23,9 +23,10 @@ public class DropdownMasterContainer implements IComponent, IScroll {
     private Draggable drag;
 
     private TabSelector tabSelector;
-    private Map<Type, DropdownCategory> moduleCategories;
-    private ElementCategory elementCategory;
+    public Map<Type, DropdownCategory> moduleCategories;
+    public ElementCategory elementCategory;
     private ThemeSelector themeSelector;
+    private HudEditorPanel hudEditorPanel;
 
     private int activeTabIndex = 0;
     private int hoveredCategoryIndex = -1;
@@ -51,7 +52,7 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                 new Vec2d(0, position.y), // X position is handled in TabSelector
                 0, // Width is calculated in TabSelector
                 TAB_BAR_HEIGHT,
-                "Modules", "HUD Elements", "Themes"
+                "Modules", "HUD Elements", "Themes", "HUD Editor"
         );
 
         // Initialize element category
@@ -62,6 +63,11 @@ public class DropdownMasterContainer implements IComponent, IScroll {
 
         // Initialize theme selector
         this.themeSelector = new ThemeSelector(
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING),
+                CONTAINER_WIDTH
+        );
+
+        this.hudEditorPanel = new HudEditorPanel(
                 new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING),
                 CONTAINER_WIDTH
         );
@@ -121,6 +127,10 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                 new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING)
         );
 
+        hudEditorPanel.setPosition(
+                new Vec2d(position.x, position.y + TAB_BAR_HEIGHT + TAB_CONTENT_PADDING)
+        );
+
         List<Type> types = new ArrayList<>(moduleCategories.keySet());
         float totalWidth = types.size() * 115f + (types.size() - 1) * CATEGORY_SPACING;
         float startX = (float) position.x + (CONTAINER_WIDTH - totalWidth) / 2;
@@ -157,6 +167,9 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                 break;
             case 2: // Themes tab
                 themeSelector.render(context, mouseX, mouseY, delta, vg, animProgress);
+                break;
+            case 3: // HUD Editor tab
+                hudEditorPanel.render(context, mouseX, mouseY, delta, vg);
                 break;
         }
     }

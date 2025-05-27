@@ -1,6 +1,5 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.AbstractComponent;
@@ -9,7 +8,6 @@ import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.*;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
-import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
@@ -25,11 +23,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Button in dropdown GUI that represents a module
+ * Button in dropdown GUI that represents an Element
  */
 public class ElementButton extends AbstractComponent implements IComponent, IScroll {
 
-    private Element module;
+    private Element element;
     private boolean hovered;
     private boolean isLastButton;
     private boolean expanded;
@@ -48,9 +46,12 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
     private float totalSettingsHeight = 0;
     private boolean hasSliderSettings = false;
 
-    public ElementButton(Vec2d size, Vec2d position, Element module) {
+    /**
+     * Creates a new element button
+     */
+    public ElementButton(Vec2d size, Vec2d position, Element element) {
         super(position, size);
-        this.module = module;
+        this.element = element;
         this.isLastButton = false;
         this.expanded = false;
         this.expandAnimation = new Animation(200, false, Easing.CUBIC_OUT);
@@ -59,13 +60,13 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
     }
 
     /**
-     * Initialize settings for this module
+     * Initialize settings for this element
      */
     private void initSettings() {
         settingButtons.clear();
         float currentY = BUTTON_HEIGHT + SETTING_SPACING;
 
-        for (Setting<?> s : this.module.getAllSettings()) {
+        for (Setting<?> s : this.element.getAllSettings()) {
             SettingButton<?> button = null;
 
             if (s instanceof BooleanSetting) {
@@ -232,7 +233,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
         updateSettingPositions();
         updateSettingsHeight();
 
-        boolean isToggled = module.isToggled();
+        boolean isToggled = element.isToggled();
         boolean hasSettings = !settingButtons.isEmpty();
         float expandProgress = (float) expandAnimation.getAnimationFactor();
 
@@ -301,7 +302,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
 
         NanoVGRenderer.fill(vg);
 
-        renderText(vg, module.getName(), isToggled, width, hasSettings);
+        renderText(vg, element.getName(), isToggled, width, hasSettings);
 
         if (expandProgress < 0.01 && !isLastButton) {
             NanoVGRenderer.beginPath(vg);
@@ -408,23 +409,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
         NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor textColor;
-
-            /*
-            if (isToggled) {
-                textColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
-            } else if (hovered) {
-                textColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(180, 230), stack);
-            } else {
-                textColor = NVGColor.calloc(stack);
-                textColor.r(0.9f);
-                textColor.g(0.9f);
-                textColor.b(0.9f);
-                textColor.a(1.0f);
-            }
-             */
-
-            textColor = NVGColor.calloc(stack);
+            NVGColor textColor = NVGColor.calloc(stack);
             textColor.r(0.9f);
             textColor.g(0.9f);
             textColor.b(0.9f);
@@ -479,11 +464,11 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (RenderUtil.isMouseOver(getPosition().x, getPosition().y, getSize().x, BUTTON_HEIGHT, mouseX, mouseY)) {
             if (button == 0) {
-                module.toggle();
+                element.toggle();
             } else if (button == 1 && !settingButtons.isEmpty()) {
                 expanded = !expanded;
                 expandAnimation.setState(expanded);
-                updateSettingsHeight(); // Update heights when expanding/collapsing
+                updateSettingsHeight();
             }
             return;
         }
@@ -506,7 +491,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
                         if (mouseY >= colorY && mouseY <= colorY + colorExpandedHeight &&
                                 mouseX >= colorX && mouseX <= colorX + colorWidth) {
                             colorButton.mouseClicked(mouseX, mouseY, button);
-                            updateSettingsHeight(); // Update heights after interaction
+                            updateSettingsHeight();
                             return;
                         }
                     }
@@ -521,7 +506,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
                         if (mouseY >= modeY && mouseY <= modeY + modeExpandedHeight &&
                                 mouseX >= modeX && mouseX <= modeX + modeWidth) {
                             modeButton.mouseClicked(mouseX, mouseY, button);
-                            updateSettingsHeight(); // Update heights after interaction
+                            updateSettingsHeight();
                             return;
                         }
                     }
@@ -538,7 +523,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
                             mouseX, mouseY)) {
 
                         settingButton.mouseClicked(mouseX, mouseY, button);
-                        updateSettingsHeight(); // Update heights after interaction
+                        updateSettingsHeight();
                         return;
                     }
                 }
@@ -572,7 +557,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
             for (SettingButton<?> settingButton : settingButtons) {
                 if (isSettingVisible(settingButton.setting)) {
                     settingButton.mouseReleased(mouseX, mouseY, button);
-                    updateSettingsHeight(); // Update heights after interaction
+                    updateSettingsHeight();
                 }
             }
         }
@@ -613,7 +598,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
                     else if (settingButton instanceof DropdownModeButton) {
                         DropdownModeButton modeButton = (DropdownModeButton) settingButton;
                         if (modeButton.isExpanded()) {
-                            modeButton.onScroll(mouseX, mouseY, 0, 0); // Passthrough to update any state
+                            modeButton.onScroll(mouseX, mouseY, 0, 0);
                             heightUpdated = true;
                         }
                     }
@@ -637,7 +622,7 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
                         DropdownColorButton colorButton = (DropdownColorButton) settingButton;
                         if (colorButton.isDragging()) {
                             colorButton.mouseMoved(mouseX, mouseY);
-                            updateSettingsHeight(); // Update heights during drag
+                            updateSettingsHeight();
                         }
                     }
                 }
@@ -656,6 +641,13 @@ public class ElementButton extends AbstractComponent implements IComponent, IScr
      */
     public static int getHeight() {
         return BUTTON_HEIGHT;
+    }
+
+    /**
+     * Get the element for this button
+     */
+    public Element getElement() {
+        return element;
     }
 
     /**

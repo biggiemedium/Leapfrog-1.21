@@ -18,7 +18,7 @@ public class AntiFall extends Module {
     public final ModeSetting mode = new ModeSetting("Mode", this)
             .add(new RubberbandAntiFall("Rubberband", this))
             .add(new VanillaAntiFall("Vanilla", this))
-            .add(new GrimAntiFall("Grim", this))
+            .add(new GrimAntiFall("Grim Old", this))
             .setDefault("Rubberband");
 
 

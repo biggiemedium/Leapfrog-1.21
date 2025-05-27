@@ -53,8 +53,8 @@ public class BlockPlacementModule extends RotationModule {
         this.rotation = rotation;
     }
 
-    public BooleanSetting strictDirection = new BooleanSetting("Strict Direction", this, false);
-    public BooleanSetting grim = new BooleanSetting("Grim", this, false);
+    //public BooleanSetting strictDirection = new BooleanSetting("Strict Direction", this, false);
+    //public BooleanSetting grim = new BooleanSetting("Grim", this, false);
 
     /**
      * Finds the first hotbar slot containing a resistant block item.

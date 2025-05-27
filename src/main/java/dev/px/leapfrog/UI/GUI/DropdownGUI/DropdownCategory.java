@@ -343,6 +343,22 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
         NanoVGRenderer.stroke(vg);
     }
 
+    /**
+     * Set expanded state and update animation
+     * @param expanded New expanded state
+     */
+    public void setExpandedImmediate(boolean expanded) {
+        this.expanded = expanded;
+        this.expandAnimation.setState(expanded);
+
+        // Call getAnimationFactor multiple times to advance animation
+        if (expanded) {
+            for (int i = 0; i < 20; i++) {
+                this.expandAnimation.getAnimationFactor();
+            }
+        }
+    }
+
     private void renderGlow(long vg, float x, float y, float width, float height) {
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
@@ -559,6 +575,10 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
         return expanded;
     }
 
+    public void setExpanded(boolean expanded) {
+        this.expanded = expanded;
+    }
+
     public int getWidth() {
         return (int) getSize().x;
     }
@@ -569,5 +589,9 @@ public class DropdownCategory extends Container implements IComponent, IScroll {
 
     public float getScaleDelay() {
         return scaleStartDelay;
+    }
+
+    public Animation getExpandAnimation() {
+        return expandAnimation;
     }
 }

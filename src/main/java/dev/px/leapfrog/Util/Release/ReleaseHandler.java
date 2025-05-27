@@ -58,7 +58,7 @@ public class ReleaseHandler {
     /**
      * Returns a log message explaining why a module was skipped
      *
-     * @param className The name of the class/module that was skipped
+     * @param clazz The name of the class/module that was skipped
      * @return A descriptive message about why the module was skipped
      */
     public String getSkipMessage(Class<?> clazz, String moduleName) {

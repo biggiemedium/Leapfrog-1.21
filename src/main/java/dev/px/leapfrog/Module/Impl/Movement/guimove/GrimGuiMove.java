@@ -21,7 +21,7 @@ public class GrimGuiMove extends StandardGuiMove {
     }
 
     /**
-     * Handles packet sending to bypass Grim anticheat
+     * Grim doesn't even have gui move checks 
      */
     @Subscribe
     public void onPacketSend(PacketSendEvent event) {

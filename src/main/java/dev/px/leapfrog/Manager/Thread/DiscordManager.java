@@ -140,7 +140,7 @@ public class DiscordManager implements Global {
                 "Suck at the game? Install Leapfrog!",
                 "Biggest skid of 2025!",
                 "Tadpole in godmode",
-                "~~Bunny~~ Leap Hopping",
+                "Made with ChatGPT",
                 "Bug? Feature.",
         };
     }
@@ -154,11 +154,11 @@ public class DiscordManager implements Global {
             return "Main Menu";
 
         if (mc.isInSingleplayer()) {
-            return mc.player.getName() + " | " + "Singleplayer";
+            return mc.player.getName().getString() + " | " + "Singleplayer";
         }
 
         if (!mc.isInSingleplayer() && mc.getServer() != null && mc.getServer().getServerIp() != null) {
-            return mc.player.getName() + " | " + "Multiplayer";
+            return mc.player.getName().getString() + " | " + "Multiplayer";
         }
 
         return currentDetails.get();

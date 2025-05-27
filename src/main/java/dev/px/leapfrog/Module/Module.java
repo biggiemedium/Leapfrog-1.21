@@ -10,6 +10,7 @@ import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.Interfaces.MetaData;
+import dev.px.leapfrog.Util.Release.Development;
 import net.minecraft.client.network.PendingUpdateManager;
 import net.minecraft.client.network.SequencedPacketCreator;
 import net.minecraft.network.packet.Packet;
@@ -200,7 +201,15 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
 
     @Override
     public int compareTo(Module other) {
-        return this.name.compareTo(other.name);
+        boolean thisIsDeveloper = this.getClass().isAnnotationPresent(Development.class);
+        boolean otherIsDeveloper = other.getClass().isAnnotationPresent(Development.class);
+        if (thisIsDeveloper == otherIsDeveloper) {
+            return this.name.compareTo(other.name);
+        }
+        if (thisIsDeveloper) {
+            return -1;
+        }
+        return 1;
     }
 
     @Override

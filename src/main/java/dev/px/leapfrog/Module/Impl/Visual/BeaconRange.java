@@ -31,7 +31,7 @@ import java.awt.*;
 @Module.ModuleInterface(name = "Beacon Range", type = Type.Visual, description = "Makes a box outline around where beacon effects are")
 public class BeaconRange extends Module {
 
-    private final ColorSetting boxColor = new ColorSetting("Color", this, new Color(253, 253, 253, 199));
+    private final ColorSetting boxColor = new ColorSetting("Color", this, new Color(201, 0, 0, 199));
     private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 1.5f, 0.1f, 5.0f, 1);
     private final BooleanSetting limitVerticalRange = new BooleanSetting("Limit Vertical Range", this, true);
     private final NumberSetting verticalDistance = new NumberSetting("Vertical Distance", this, 10, 0, 50, 0, () -> !limitVerticalRange.getValue());

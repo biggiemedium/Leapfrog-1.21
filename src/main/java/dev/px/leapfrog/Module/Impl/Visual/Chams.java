@@ -22,9 +22,12 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.passive.FishEntity;
 import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.entity.passive.SquidEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerModelPart;
 import net.minecraft.item.CrossbowItem;
@@ -123,7 +126,10 @@ public class Chams extends Module {
         if (entity instanceof HostileEntity && !mobs.getValue()) {
             return;
         }
-        if (entity instanceof PassiveEntity && !passives.getValue()) {
+        if (entity instanceof PassiveEntity || entity instanceof SquidEntity || entity instanceof FishEntity && !passives.getValue()) {
+            return;
+        }
+        if(entity instanceof ArmorStandEntity) {
             return;
         }
 

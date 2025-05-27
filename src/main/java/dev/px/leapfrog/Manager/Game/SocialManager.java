@@ -4,6 +4,7 @@ import dev.px.leapfrog.Util.Game.Entity.Friend;
 import dev.px.leapfrog.Util.Global;
 
 import java.util.ArrayList;
+import java.util.function.Supplier;
 
 public class SocialManager extends ArrayList<Friend> implements Global {
 
@@ -17,6 +18,10 @@ public class SocialManager extends ArrayList<Friend> implements Global {
 
     public void removeFriend(String name) {
         this.removeIf(f -> f.getName().equalsIgnoreCase(name));
+    }
+
+    public boolean isFriend(Supplier<String> name) {
+        return this.stream().anyMatch(f -> f.getName().equalsIgnoreCase(name.get()));
     }
 
     public boolean isFriend(String name) {

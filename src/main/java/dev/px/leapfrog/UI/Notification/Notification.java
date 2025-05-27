@@ -17,6 +17,7 @@ public class Notification {
     private Timer timer;
     private boolean demo;
     private boolean shouldRemove;
+    private Object associatedData;
 
     /**
      * Creates a new notification
@@ -40,7 +41,6 @@ public class Notification {
 
     /**
      * Sets whether this notification should be removed
-     * @param shouldRemove True if should remove
      */
     public void setShouldRemove(boolean shouldRemove) {
         this.shouldRemove = shouldRemove;
@@ -48,7 +48,6 @@ public class Notification {
 
     /**
      * Checks if this notification should be removed
-     * @return True if should be removed
      */
     public boolean shouldRemove() {
         return shouldRemove || (!demo && timer.passed(duration));
@@ -56,7 +55,6 @@ public class Notification {
 
     /**
      * Gets the current position
-     * @return Position vector
      */
     public Vec2d getPosition() {
         return position;
@@ -64,7 +62,6 @@ public class Notification {
 
     /**
      * Sets the current position
-     * @param position New position
      */
     public void setPosition(Vec2d position) {
         this.position = position;
@@ -72,7 +69,6 @@ public class Notification {
 
     /**
      * Gets the target position
-     * @return Target position vector
      */
     public Vec2d getTargetPosition() {
         return targetPosition;
@@ -80,7 +76,6 @@ public class Notification {
 
     /**
      * Sets the target position
-     * @param targetPosition New target position
      */
     public void setTargetPosition(Vec2d targetPosition) {
         this.targetPosition = targetPosition;
@@ -88,7 +83,6 @@ public class Notification {
 
     /**
      * Gets the timer
-     * @return Timer instance
      */
     public Timer getTimer() {
         return timer;
@@ -96,7 +90,6 @@ public class Notification {
 
     /**
      * Gets the notification title
-     * @return Title string
      */
     public String getTitle() {
         return title;
@@ -104,7 +97,6 @@ public class Notification {
 
     /**
      * Sets the notification title
-     * @param title New title
      */
     public void setTitle(String title) {
         this.title = title;
@@ -112,7 +104,6 @@ public class Notification {
 
     /**
      * Gets the notification content
-     * @return Content string
      */
     public String getContent() {
         return content;
@@ -120,7 +111,6 @@ public class Notification {
 
     /**
      * Sets the notification content
-     * @param content New content
      */
     public void setContent(String content) {
         this.content = content;
@@ -128,7 +118,6 @@ public class Notification {
 
     /**
      * Gets the notification type
-     * @return NotificationType enum
      */
     public NotificationType getType() {
         return type;
@@ -136,7 +125,6 @@ public class Notification {
 
     /**
      * Sets the notification type
-     * @param type New notification type
      */
     public void setType(NotificationType type) {
         this.type = type;
@@ -144,7 +132,6 @@ public class Notification {
 
     /**
      * Gets the notification duration
-     * @return Duration in milliseconds
      */
     public long getDuration() {
         return duration;
@@ -152,7 +139,6 @@ public class Notification {
 
     /**
      * Sets the notification duration
-     * @param duration New duration in milliseconds
      */
     public void setDuration(long duration) {
         this.duration = duration;
@@ -160,7 +146,6 @@ public class Notification {
 
     /**
      * Checks if this is a demo notification
-     * @return True if demo
      */
     public boolean isDemo() {
         return demo;
@@ -168,9 +153,30 @@ public class Notification {
 
     /**
      * Sets whether this is a demo notification
-     * @param demo Demo state
      */
     public void setDemo(boolean demo) {
         this.demo = demo;
+    }
+
+    /**
+     * Associate custom data with this notification
+     */
+    public void setAssociatedData(Object data) {
+        this.associatedData = data;
+    }
+
+    /**
+     * Get the associated data
+     */
+    @SuppressWarnings("unchecked")
+    public <T> T getAssociatedData() {
+        return (T) associatedData;
+    }
+
+    /**
+     * Check if this notification has associated data
+     */
+    public boolean hasAssociatedData() {
+        return associatedData != null;
     }
 }

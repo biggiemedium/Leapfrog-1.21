@@ -48,6 +48,10 @@ public class FakePlayer extends Module {
 
     private static final MinecraftClient mc = MinecraftClient.getInstance();
 
+    public OtherClientPlayerEntity getFakePlayer() {
+        return fakePlayer;
+    }
+
     @Override
     public void onEnable() {
         if (mc.player != null && mc.world != null) {
