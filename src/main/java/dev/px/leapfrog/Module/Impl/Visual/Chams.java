@@ -79,6 +79,8 @@ public class Chams extends Module {
     private ColorSetting color = new ColorSetting("Color", this, new Color(178, 140, 248, 60),
             () -> !colorMode.getValue().getName().equalsIgnoreCase("Custom"));
 
+    private NumberSetting distance = new NumberSetting("Distance", this, 30, 0, 75, 0);
+
 
     /**
      * Uses a different blend function that can create a more glowy effect.
@@ -117,6 +119,9 @@ public class Chams extends Module {
     public void onRender(RenderEntityEvent event) {
         LivingEntity entity = event.getEntity();
 
+        if(mc.player.distanceTo(event.getEntity()) > distance.getValue().intValue()) {
+            return;
+        }
         if (entity instanceof PlayerEntity player && !players.getValue()) {
             if (player == mc.player && !self.getValue()) {
                 return;
@@ -401,6 +406,9 @@ public class Chams extends Module {
     @Subscribe
     public void onCrystalrender(RenderCrystalEvent event) {
         if(!crystals.getValue()) {
+            return;
+        }
+        if(mc.player.distanceTo(event.getEndCrystalEntity()) > distance.getValue().intValue()) {
             return;
         }
 

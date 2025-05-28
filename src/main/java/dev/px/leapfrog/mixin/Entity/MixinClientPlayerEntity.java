@@ -5,7 +5,6 @@ import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerPushEvent;
-import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerCancelInventoryPortalEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;

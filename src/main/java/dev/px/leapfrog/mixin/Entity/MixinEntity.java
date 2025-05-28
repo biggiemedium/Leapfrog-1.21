@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.px.leapfrog.Event.Entity.EntityTargetMarginEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMoveEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerMovementSlowDownEvent;
-import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public class MixinEntity {
@@ -61,9 +60,13 @@ public class MixinEntity {
      * @param ci
      */
     @Inject(method = "updateVelocity", at = @At(value = "HEAD"), cancellable = true)
-    private void hookUpdateVelocity(float speed, Vec3d movementInput, CallbackInfo ci) {
+    public void hookUpdateVelocity(float speed, Vec3d movementInput, CallbackInfo ci) {
         if ((Object) this == MinecraftClient.getInstance().player) {
-            PlayerUpdateVelocityEvent event = new PlayerUpdateVelocityEvent(movementInput, speed, MinecraftClient.getInstance().player.getYaw(), movementInputToVelocity(movementInput, speed, MinecraftClient.getInstance().player.getYaw()));
+            PlayerStrafeEvent event = new PlayerStrafeEvent(
+                    movementInput, speed,
+                    MinecraftClient.getInstance().player.getYaw(),
+                    movementInputToVelocity(movementInput, speed, MinecraftClient.getInstance().player.getYaw())
+            );
             Leapfrog.EVENT_BUS.post(event);
             if (event.isCancelled()) {
                 ci.cancel();

@@ -381,14 +381,17 @@ public class NameTags extends Module {
             String string = String.valueOf(stack.getCount());
             FontUtil.regular12.drawString(matrixStack, string, x + 13 - mc.textRenderer.getWidth(string), y + 7.0f, -1);
         }
+        /* Broken
         if (stack.isItemBarVisible()) {
-            int i = stack.getItemBarStep();
-            int j = stack.getItemBarColor();
-            int k = x + 2;
-            int l = y + 10;
-            RenderUtil.drawRect(matrixStack, k, l, 10, 1, Colors.BLACK);
-            RenderUtil.drawRect(matrixStack, k, l, (int) (i * 0.75f), 1, j | Colors.BLACK);
+            int durabilityStep = stack.getItemBarStep();
+            int durabilityColor = stack.getItemBarColor();
+            int barX = x + 2;
+            int barY = y + 10;
+            RenderUtil.drawRect(matrixStack, barX, barY, barX + 13, barY + 2, Colors.BLACK);
+
+            RenderUtil.drawRect(matrixStack, barX, barY, barX + durabilityStep, barY + 1, durabilityColor | Colors.BLACK);
         }
+        */
         matrixStack.pop();
     }
 

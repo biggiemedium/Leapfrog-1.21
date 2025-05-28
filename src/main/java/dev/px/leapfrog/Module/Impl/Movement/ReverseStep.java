@@ -24,6 +24,21 @@ public class ReverseStep extends Module {
             return;
         }
 
+        if (mc.player.isOnGround() && nearBlock(fallDistance.getValue().doubleValue())) {
+            mc.player.setVelocity(mc.player.getVelocity().getX(), -fallDistance.getValue().doubleValue(), mc.player.getVelocity().getZ());
+        }
     }
 
+    private boolean nearBlock(double height) {
+        for (double i = 0; i < height + 0.5; i += 0.01) {
+            if (!mc.world.isSpaceEmpty(mc.player, mc.player.getBoundingBox().offset(0, -i, 0))) return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public String getMetaData() {
+        return String.valueOf(fallDistance.getValue().floatValue());
+    }
 }

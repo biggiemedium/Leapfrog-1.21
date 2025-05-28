@@ -16,6 +16,19 @@ public class MovementUtil implements Global {
         return mc.player.forwardSpeed != 0 || mc.player.sidewaysSpeed != 0;
     }
 
+    public static void stop() {
+        mc.player.setVelocity(new Vec3d(0, mc.player.getVelocity().y, 0));
+    }
+
+    public static void setMotionXYZ(double x, double z) {
+        mc.player.setVelocity(new Vec3d(x, mc.player.getVelocity().getY(), z));
+
+    }
+
+    public static void setMotionXYZ(double x, double y, double z) {
+        mc.player.setVelocity(new Vec3d(x, y, z));
+    }
+
     /**
      * Gets the players' movement yaw
      */

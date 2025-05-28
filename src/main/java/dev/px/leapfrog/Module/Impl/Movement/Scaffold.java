@@ -15,23 +15,10 @@ import dev.px.leapfrog.Util.Release.Beta;
 @Module.ModuleInterface(name = "Scaffold", type = Type.Movement, description = "Automatically places blocks for you")
 public class Scaffold extends BlockPlacementModule {
 
-    private ModeSetting placeMode = new ModeSetting("Mode", this)
-            .add(new SubMode("Blatant"))
-            .add(new SubMode("Ghost"))
-            .setDefault("Blatant");
-
-    // Hide if -> name is not ghost
-    private ModeSetting ghostMode = new ModeSetting("Ghost Mode", this, () -> !placeMode.getValue().getName().equalsIgnoreCase("Ghost"))
-            .add(new GodBridge("God Bridge", this))
-            .add(new SpeedBridge("Speed Bridge", this))
-            .setDefault("Speed Bridge");
 
     public Scaffold() {
         super(600);
     }
 
-    @Override
-    public String getMetaData() {
-        return this.placeMode.getValue().getName();
-    }
+
 }

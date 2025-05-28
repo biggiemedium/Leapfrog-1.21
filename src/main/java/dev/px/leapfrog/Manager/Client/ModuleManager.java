@@ -28,17 +28,21 @@ public class ModuleManager extends ArrayList<Module> {
         // Combat
         register(new AutoArmor());
         register(new AutoTotem());
+        register(new AutoTrap());
         register(new TestModule());
         register(new AutoXP());
         register(new Criticals());
         register(new CrystalAura());
         register(new KillAura());
         register(new Reach());
+        register(new SelfTrap());
         register(new Surround());
         register(new Velocity());
 
         // Exploit
         register(new AntiBindingCurse());
+        register(new AntiHunger());
+        register(new Disabler());
         register(new ExtendedFirework());
         register(new FastMine());
         register(new Hitboxes());
@@ -56,10 +60,13 @@ public class ModuleManager extends ArrayList<Module> {
         register(new GuiMove());
         register(new Jesus());
         register(new NoSlow());
+        register(new ReverseStep());
         register(new Scaffold());
         register(new Speed());
         register(new Step());
         register(new Sprint());
+        register(new Strafe());
+        register(new TickShift());
 
         // Utility
         register(new AntiAFK());

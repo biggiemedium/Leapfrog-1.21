@@ -2,6 +2,7 @@ package dev.px.leapfrog.Module.Impl.Movement.step;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerStepEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Movement.Step;
 import dev.px.leapfrog.Setting.Mode;
@@ -19,11 +20,11 @@ public class NormalStep extends Mode<Step> {
     }
 
     @Subscribe
-    public void onMotion(PlayerMotionEvent event) {
-     //   if (mc.player.isOnGround() && !PlayerUtil.inLiquid()) {
-     //       mc.player.stepHeight = this.height.getValue().floatValue();
-     //   } else {
-     //       mc.thePlayer.stepHeight = 0.6F;
-     //   }
+    public void onPlayerStep(PlayerStepEvent event) {
+        if (mc.player != null && mc.player.isOnGround() && mc.player.horizontalCollision) {
+            event.setStep(1.0F);
+            event.cancel();
+        }
     }
+
 }

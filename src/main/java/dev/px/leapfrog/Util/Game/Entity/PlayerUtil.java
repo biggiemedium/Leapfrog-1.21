@@ -90,4 +90,11 @@ public class PlayerUtil implements Global {
         }
         return false;
     }
+
+    public static BlockPos getRoundedBlockPos(final double x, final double y, final double z) {
+        final int flooredX = MathHelper.floor(x);
+        final int flooredY = (int) Math.round(y);
+        final int flooredZ = MathHelper.floor(z);
+        return new BlockPos(flooredX, flooredY, flooredZ);
+    }
 }

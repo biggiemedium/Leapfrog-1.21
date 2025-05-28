@@ -6,7 +6,7 @@ import dev.px.leapfrog.Event.Input.InputMoveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerJumpEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
-import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderPlayerEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -143,7 +143,7 @@ public class RotationManager implements Global {
     }
 
     @Subscribe
-    public void onUpdateVelocity(PlayerUpdateVelocityEvent event) {
+    public void onUpdateVelocity(PlayerStrafeEvent event) {
         if(!Leapfrog.MODULE.isModuleToggled(RotationAdjustments.class)) {
             return;
         }

@@ -10,6 +10,13 @@ base {
 	archivesName = project.archives_base_name
 }
 
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
 repositories {
 
 	maven {
@@ -27,7 +34,6 @@ repositories {
 		}
 	}
 	mavenCentral()
-	jcenter()
 }
 
 dependencies {
@@ -43,19 +49,13 @@ dependencies {
 	implementation "org.lwjgl:lwjgl-nanovg"
 
 	// Native bindings - include all platforms with runtimeOnly
-	runtimeOnly "org.lwjgl:lwjgl::natives-windows"
-	runtimeOnly "org.lwjgl:lwjgl::natives-linux"
-	runtimeOnly "org.lwjgl:lwjgl::natives-macos"
+	['windows', 'linux', 'macos'].each { platform ->
+		runtimeOnly "org.lwjgl:lwjgl::natives-${platform}"
+		runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-${platform}"
+	}
 
-	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-windows"
-	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-linux"
-	runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-macos"
-
+	// Utility
 	implementation 'com.google.guava:guava:31.1-jre'
-	//implementation 'club.minnced:java-discord-rpc:2.0.2'
-
-	// spotify
-	//implementation fileTree(dir: 'lib', include: ['*.jar'])
 	implementation group: 'net.java.dev.jna', name: 'jna', version: '4.5.0'
 	implementation group: 'net.java.dev.jna', name: 'jna-platform', version: '4.5.0'
 }
@@ -72,13 +72,6 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
 }
 
-java {
-	withSourcesJar()
-
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
-}
-
 loom {
 	accessWidenerPath = file("src/main/resources/leapfrog.accesswidener")
 }
@@ -87,6 +80,16 @@ runClient {
 	jvmArgs("-Ddevauth.enabled=true")
 	jvmArgs("-Ddevauth.configDir=C:\\Users\\James\\Devauth")
 	jvmArgs("-Ddevauth.account=main")
+
+	// Set root logger to higher level
+	jvmArgs("-Dorg.slf4j.simpleLogger.defaultLogLevel=warn")
+
+	// Silence lease logging
+	jvmArgs("-Dorg.slf4j.simpleLogger.log.org.gradle.internal.resources=error")
+
+	// Disable Gradle's console output
+	systemProperty("org.gradle.logging.stacktrace", "none")
+	systemProperty("org.gradle.internal.logging.console.outputCapture", "false")
 }
 
 sourceSets {

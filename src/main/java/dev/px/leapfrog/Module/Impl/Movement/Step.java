@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
+import dev.px.leapfrog.Module.Impl.Movement.step.NCPStep;
 import dev.px.leapfrog.Module.Impl.Movement.step.NormalStep;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
@@ -14,6 +15,7 @@ public class Step extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new NormalStep("Normal", this))
+            .add(new NCPStep("Old NCP", this))
             .setDefault("Normal");
 
 }
