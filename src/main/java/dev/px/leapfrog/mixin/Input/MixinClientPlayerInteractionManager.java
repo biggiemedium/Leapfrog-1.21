@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin.Input;
 
+import dev.px.leapfrog.Event.World.WorldAttackBlockEvent;
 import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Game.Entity.EntityUtil;
@@ -12,6 +13,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import org.checkerframework.checker.units.qual.A;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -69,4 +71,12 @@ public abstract class MixinClientPlayerInteractionManager {
     }
 
 
+    @Inject(method = "attackBlock", at = @At("HEAD"), cancellable = true)
+    public void onBlockAttack(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
+        WorldAttackBlockEvent event = new WorldAttackBlockEvent(pos, direction);
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            cir.cancel();
+        }
+    }
 }

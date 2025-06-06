@@ -70,10 +70,16 @@ public class ModuleManager extends ArrayList<Module> {
 
         // Utility
         register(new AntiAFK());
+        register(new AutoFish());
         //register(new AutoGG());
+        register(new AutoRespawn());
+        register(new AutoTool());
         register(new ChestSwap());
         register(new FarmAdjustments());
+        register(new FastDrop());
+        register(new JoinMessages());
         register(new MiddleClick());
+        register(new NoSoundLag());
         register(new XCarry());
 
         // Visual

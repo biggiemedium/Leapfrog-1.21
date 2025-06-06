@@ -6,6 +6,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec3d;
+import dev.px.leapfrog.mixin.Entity.MixinClientPlayerEntity;
 
 public class PositionManager implements Global {
 
@@ -14,6 +15,17 @@ public class PositionManager implements Global {
     private boolean onGround;
     private int onGroundTicks;
     private int offGroundTicks;
+
+    /**
+     * TODO: Implement
+     *
+     * Alter mixins to allow sprinting in all directions if this is true
+     * @see MixinClientPlayerEntity#onLivingUpdateModified()
+     *
+     * our current only implementation using this is
+     * @see dev.px.leapfrog.Module.Impl.Movement.speed.MatrixSpeed
+     */
+    private boolean omniSprinting;
 
     public PositionManager() {
         Leapfrog.EVENT_BUS.register(this);
@@ -101,6 +113,34 @@ public class PositionManager implements Global {
      */
     public boolean isOnGround(int ticks) {
         return onGroundTicks >= ticks;
+    }
+
+    public void setPosition(Vec3d position) {
+        this.position = position;
+    }
+
+    public void setRotations(Vec2d rotations) {
+        this.rotations = rotations;
+    }
+
+    public void setOnGround(boolean onGround) {
+        this.onGround = onGround;
+    }
+
+    public void setOnGroundTicks(int onGroundTicks) {
+        this.onGroundTicks = onGroundTicks;
+    }
+
+    public void setOffGroundTicks(int offGroundTicks) {
+        this.offGroundTicks = offGroundTicks;
+    }
+
+    public boolean isOmniSprinting() {
+        return omniSprinting;
+    }
+
+    public void setOmniSprinting(boolean omniSprinting) {
+        this.omniSprinting = omniSprinting;
     }
 
     /**

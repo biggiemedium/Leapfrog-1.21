@@ -109,6 +109,49 @@ public class MovementUtil implements Global {
         event.setStrafe(closestStrafe);
     }
 
+    /**
+     * Makes the player strafe
+     */
+    public static void strafe() {
+        strafe(speed());
+    }
+
+    /**
+     * Makes the player strafe at the specified speed
+     */
+    public static void strafe(final double speed) {
+        if (!isMoving()) {
+            return;
+        }
+
+        final double yaw = direction();
+        mc.player.setVelocity(new Vec3d(
+                -MathHelper.sin((float) yaw) * speed,
+                mc.player.getVelocity().y,
+                MathHelper.cos((float) yaw) * speed
+        ));
+    }
+
+    public static void strafe(final double speed, float yaw) {
+        if (!isMoving()) {
+            return;
+        }
+
+        yaw = (float) Math.toRadians(yaw);
+        mc.player.setVelocity(new Vec3d(
+                -MathHelper.sin((float) yaw) * speed,
+                mc.player.getVelocity().y,
+                MathHelper.cos((float) yaw) * speed
+        ));
+    }
+
+    /**
+     * Used to get the players speed
+     */
+    public static double speed() {
+        return Math.hypot(mc.player.getVelocity().x, mc.player.getVelocity().z);
+    }
+
 
     /**
      * @param speed

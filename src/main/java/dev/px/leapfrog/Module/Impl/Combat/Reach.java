@@ -26,7 +26,7 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 @Module.ModuleInterface(name = "Reach", type = Type.Combat, description = "Changes vanilla reach range")
 public class Reach extends Module {
 
-    private NumberSetting distance = new NumberSetting("Distnace", this, 3.5, 2.5, 6, 1);
+    private NumberSetting distance = new NumberSetting("Reach Distance", this, 3.5, 2.5, 6, 1);
 
     @Subscribe
     public void onReach(PlayerReachEvent event) {

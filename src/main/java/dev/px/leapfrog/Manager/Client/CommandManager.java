@@ -147,7 +147,6 @@ public class CommandManager {
     public void onChat(ChatSendEvent event) {
         String message = event.getMessage().getString();
 
-        // Only handle regular chat messages with our prefix
         if (message.startsWith(COMMAND_PREFIX) && event.getType() == ChatSendEvent.SendType.CHAT) {
             event.cancel();
             executeCommand(message);

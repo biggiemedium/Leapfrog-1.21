@@ -2,6 +2,9 @@ package dev.px.leapfrog.Manager.Client;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
+import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
+import dev.px.leapfrog.Event.Network.PlayerConnectEvent;
+import dev.px.leapfrog.Event.Network.PlayerDisconnectEvent;
 import dev.px.leapfrog.Event.Player.PlayerDeathEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -14,12 +17,13 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+
+import static net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.Action.ADD_PLAYER;
 
 
 /**
@@ -38,6 +42,21 @@ public class EventManager implements Global {
         this.CSGOGUI = new CSGOGUI();
         this.DROPDOWNGUI = new DropdownGUI();
         Leapfrog.EVENT_BUS.register(this);
+    }
+
+    @Subscribe
+    public void onPacketReceive(PacketReceiveEvent event) {
+        if(event.getPacket() instanceof PlayerListS2CPacket packet) {
+            if (packet.getActions().contains(PlayerListS2CPacket.Action.ADD_PLAYER)) {
+                for(PlayerListS2CPacket.Entry entry : packet.getPlayerAdditionEntries()) {
+                    Leapfrog.EVENT_BUS.post(new PlayerConnectEvent(entry.profile().getId()));
+                }
+            }
+        } else if(event.getPacket() instanceof PlayerRemoveS2CPacket packet) {
+            for(UUID id : packet.profileIds()) {
+                Leapfrog.EVENT_BUS.post(new PlayerDisconnectEvent(id));
+            }
+        }
     }
 
     /**
