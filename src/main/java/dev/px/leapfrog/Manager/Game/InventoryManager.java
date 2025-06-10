@@ -10,6 +10,7 @@ import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Network.PacketUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * @author Shoreline Client
@@ -177,5 +179,18 @@ public class InventoryManager implements Global {
             return mc.player.getInventory().getStack(getServerSlot());
         }
         return null;
+    }
+
+    /**
+     * Searches the player's hotbar (slots 0–8) for the first occurrence of a given item type.
+     *
+     * @param item The item to look for in the hotbar.
+     * @return The slot index (0–8) if found; otherwise, -1.
+     */
+    public int getItemInHotbar(Item item) {
+        return IntStream.range(0, 9)
+                .filter(i -> mc.player.getInventory().getStack(i).getItem() == item)
+                .findFirst()
+                .orElse(-1);
     }
 }

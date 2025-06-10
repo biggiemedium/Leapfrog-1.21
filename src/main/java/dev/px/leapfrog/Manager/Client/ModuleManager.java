@@ -31,6 +31,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AutoTrap());
         register(new TestModule());
         register(new AutoXP());
+        register(new Burrow());
         register(new Criticals());
         register(new CrystalAura());
         register(new KillAura());
@@ -46,6 +47,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ExtendedFirework());
         register(new FastMine());
         register(new Hitboxes());
+        register(new MountBypass());
         register(new Phase());
         register(new PingSpoof());
         register(new PortalAdjustments());
@@ -80,6 +82,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new JoinMessages());
         register(new MiddleClick());
         register(new NoSoundLag());
+        register(new StashFinder());
         register(new XCarry());
 
         // Visual
