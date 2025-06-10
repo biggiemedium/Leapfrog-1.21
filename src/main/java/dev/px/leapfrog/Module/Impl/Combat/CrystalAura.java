@@ -70,7 +70,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * I swear im not a bad dev I don't usually skid :(
  */
-@Beta
 @Module.ModuleInterface(name = "Crystal Aura", type = Type.Combat, description = "Automatically places and breaks end crystals to attack enemies")
 public class CrystalAura extends RotationModule implements TargetProvider {
 

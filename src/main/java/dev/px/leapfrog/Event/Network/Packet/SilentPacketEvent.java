@@ -28,7 +28,7 @@ public class SilentPacketEvent extends Event implements Packet<PacketListener> {
      * @param packet The packet to wrap
      * @return A new SilentPacket instance
      */
-    public static SilentPacketEvent create(Packet<?> packet) {
+    public static SilentPacketEvent create(Packet<?> packet) { // no privacy leaks
         return new SilentPacketEvent(packet);
     }
 

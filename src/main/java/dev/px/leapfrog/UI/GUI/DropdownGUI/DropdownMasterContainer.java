@@ -2,6 +2,8 @@ package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.UI.Containers.Draggable;
+import dev.px.leapfrog.UI.GUI.CSGOGUI.Components.Setting.SettingButton;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.Settings.DropdownSettingButton;
 import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
@@ -153,11 +155,42 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                 renderModules(context, mouseX, mouseY, delta, vg, animProgress);
                 break;
             case 1: // HUD tab
-                elementCategory.render(context, mouseX, mouseY, delta, vg);
+                renderElements(context, mouseX, mouseY, delta, vg, animProgress);
                 break;
             case 2: // Themes tab
                 themeSelector.render(context, mouseX, mouseY, delta, vg, animProgress);
                 break;
+        }
+    }
+
+    /**
+     * Render the element category with scaling animation
+     */
+    private void renderElements(DrawContext context, int mouseX, int mouseY, float delta, long vg, double animProgress) {
+        float delay = elementCategory.getScaleDelay();
+        double categoryProgress = calculateStaggeredProgress(animProgress, delay);
+        float scale = (float) categoryProgress;
+
+        boolean isHovered = elementCategory.isMouseOver(mouseX, mouseY);
+        elementCategory.setHovered(isHovered);
+
+        if (scale > 0.01f) {
+            NanoVGRenderer.save(vg);
+
+            Vec2d pos = elementCategory.getPosition();
+            int width = elementCategory.getWidth();
+            int height = elementCategory.getHeight();
+
+            float centerX = (float) pos.x + width/2;
+            float centerY = (float) pos.y + height/2;
+
+            NanoVGRenderer.translate(vg, centerX, centerY);
+            NanoVGRenderer.scale(vg, scale, scale);
+            NanoVGRenderer.translate(vg, -centerX, -centerY);
+
+            elementCategory.render(context, mouseX, mouseY, delta, vg);
+
+            NanoVGRenderer.restore(vg);
         }
     }
 
@@ -256,21 +289,28 @@ public class DropdownMasterContainer implements IComponent, IScroll {
         }
     }
 
+    /**
+     * Updated master container event handling methods
+     */
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         drag.dragging = false;
 
         switch (activeTabIndex) {
-            case 0: // Modules
+            case 0:
                 for (DropdownCategory category : moduleCategories.values()) {
                     category.mouseReleased(mouseX, mouseY, button);
                 }
                 break;
-            case 1: // HUD
+            case 1:
                 elementCategory.mouseReleased(mouseX, mouseY, button);
+                break;
+            case 2:
+                themeSelector.mouseReleased(mouseX, mouseY, button);
                 break;
         }
     }
+
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
@@ -292,9 +332,6 @@ public class DropdownMasterContainer implements IComponent, IScroll {
         }
     }
 
-    /**
-     * Handle mouse drag events
-     */
     public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (drag.dragging) {
             setPosition(new Vec2d(mouseX - drag.dragPositions.x, mouseY - drag.dragPositions.y));
@@ -302,7 +339,7 @@ public class DropdownMasterContainer implements IComponent, IScroll {
         }
 
         switch (activeTabIndex) {
-            case 0: // Modules
+            case 0:
                 for (DropdownCategory category : moduleCategories.values()) {
                     if (category.isMouseOver(mouseX, mouseY) && category.isExpanded()) {
                         category.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -310,8 +347,11 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                     }
                 }
                 break;
-            case 1: // HUD
+            case 1:
                 elementCategory.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+                break;
+            case 2:
+                themeSelector.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
                 break;
         }
     }
@@ -340,26 +380,44 @@ public class DropdownMasterContainer implements IComponent, IScroll {
      */
     public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
         switch (activeTabIndex) {
-            case 0: // Modules
+            case 0:
+                /**
+                 * First check all expanded categories for settings that need priority key handling
+                 */
+                for (DropdownCategory category : moduleCategories.values()) {
+                    if (category.isExpanded()) {
+                        for (DropdownButton button : category.getModuleButtons()) {
+                            for (SettingButton<?> settingButton : button.getSettingButtons()) {
+                                if (settingButton instanceof DropdownSettingButton) {
+                                    DropdownSettingButton<?> dropdownSetting = (DropdownSettingButton<?>) settingButton;
+                                    if (dropdownSetting.shouldConsumePriority()) {
+                                        dropdownSetting.onPress(keyCode, scanCode, modifiers);
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /**
+                 * If no priority consumers found, handle normal key events
+                 */
                 for (DropdownCategory category : moduleCategories.values()) {
                     if (category.isExpanded()) {
                         category.onKeyPressed(keyCode, scanCode, modifiers);
-                        return;
                     }
                 }
                 break;
-            case 1: // HUD
+            case 1:
                 elementCategory.onKeyPressed(keyCode, scanCode, modifiers);
                 break;
         }
     }
 
-    /**
-     * Handle mouse movement for various interactions
-     */
     public void mouseMoved(double mouseX, double mouseY) {
         switch (activeTabIndex) {
-            case 0: // Modules
+            case 0:
                 for (DropdownCategory category : moduleCategories.values()) {
                     if (category.isMouseOver(mouseX, mouseY) && category.isExpanded()) {
                         category.mouseMoved(mouseX, mouseY);
@@ -367,8 +425,11 @@ public class DropdownMasterContainer implements IComponent, IScroll {
                     }
                 }
                 break;
-            case 1: // HUD
+            case 1:
                 elementCategory.mouseMoved(mouseX, mouseY);
+                break;
+            case 2:
+                themeSelector.mouseMoved(mouseX, mouseY);
                 break;
         }
     }

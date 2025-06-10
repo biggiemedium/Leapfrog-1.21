@@ -1,6 +1,7 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.UI.Containers.Draggable;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
@@ -30,6 +31,9 @@ public class ThemeSelector implements IScroll {
     private float height;
     private float visibleHeight;
     private float scaleDelay = 0f;
+    private boolean hovered = false;
+
+    private Draggable drag;
 
     /**
      * Layout constants
@@ -37,9 +41,9 @@ public class ThemeSelector implements IScroll {
     private static final int THEMES_PER_ROW = 6;
     private static final float THEME_ITEM_SIZE = 50f;
     private static final float THEME_SPACING = 7f;
-    private static final float HEADER_HEIGHT = 30f;
+    private static final float HEADER_HEIGHT = 15f;
     private static final float CONTENT_PADDING = 10f;
-    private static final float CORNER_RADIUS = 6f;
+    private static final float CORNER_RADIUS = 4f;
     private static final float MAX_VISIBLE_ROWS = 6f;
 
     /**
@@ -84,6 +88,7 @@ public class ThemeSelector implements IScroll {
     public ThemeSelector(Vec2d position, float width) {
         this.position = position;
         this.width = 400f;
+        this.drag = new Draggable();
         this.expandAnimation = new Animation(250, true, Easing.CUBIC_OUT);
 
         initializeAnimations();
@@ -126,7 +131,13 @@ public class ThemeSelector implements IScroll {
     private float calculateHeight() {
         float totalContentHeight = calculateTotalContentHeight();
         visibleHeight = Math.min(totalContentHeight, MAX_VISIBLE_ROWS * (THEME_ITEM_SIZE + THEME_SPACING));
-        return HEADER_HEIGHT + visibleHeight * (float)expandAnimation.getAnimationFactor();
+
+        if (expanded) {
+            float animFactor = (float) expandAnimation.getAnimationFactor();
+            return HEADER_HEIGHT + visibleHeight * animFactor;
+        } else {
+            return HEADER_HEIGHT;
+        }
     }
 
     /**
@@ -160,10 +171,17 @@ public class ThemeSelector implements IScroll {
         scrollOffset = targetScrollOffset;
     }
 
+    public void setHovered(boolean hovered) {
+        this.hovered = hovered;
+    }
+
+    public boolean isMouseOver(double mouseX, double mouseY) {
+        return RenderUtil.isMouseOver(position.x, position.y, width, height, mouseX, mouseY);
+    }
+
     /**
      * Standard render method - delegates to render with animation
      */
-   // @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         render(context, mouseX, mouseY, delta, NanoVGRenderer.getContext(), 1.0);
     }
@@ -179,10 +197,11 @@ public class ThemeSelector implements IScroll {
      * Renders the theme selector with scaling animation
      */
     public void render(DrawContext context, int mouseX, int mouseY, float delta, long vg, double masterProgress) {
+        this.drag.updateDragging(position, mouseX, mouseY);
+
         float x = (float) position.x;
         float y = (float) position.y;
 
-        // Calculate scale based on animation progress with delay
         double scaleProgress = calculateStaggeredProgress(masterProgress, scaleDelay);
         float scale = (float) scaleProgress;
 
@@ -201,24 +220,36 @@ public class ThemeSelector implements IScroll {
         this.height = calculateHeight();
         updateHoveredTheme(mouseX, mouseY);
 
-        // Save the NanoVG state for scaling
         NanoVGRenderer.save(vg);
 
-        // Calculate the center for scaling
         float centerX = x + width / 2;
         float centerY = y + height / 2;
 
-        // Apply scaling transformation
         NanoVGRenderer.translate(vg, centerX, centerY);
         NanoVGRenderer.scale(vg, scale, scale);
         NanoVGRenderer.translate(vg, -centerX, -centerY);
 
-        float animatedHeight = HEADER_HEIGHT + visibleHeight * (float)expandAnimation.getAnimationFactor();
-        renderContainerBackground(vg, x, y, width, animatedHeight);
+        double animFactor = expandAnimation.getAnimationFactor();
+        float expandedHeight = (float) (visibleHeight * animFactor);
+        float totalRenderHeight = HEADER_HEIGHT + expandedHeight;
 
-        if (expandAnimation.getAnimationFactor() > 0.01) {
+        if (expandedHeight > 0.01f) {
+            renderExpandedBackground(vg, x, y, width, totalRenderHeight);
+        } else {
+            renderHeaderBackground(vg, x, y, width, HEADER_HEIGHT);
+        }
+
+        renderOutline(vg, x, y, width, totalRenderHeight);
+
+        if (hovered) {
+            renderGlow(vg, x, y, width, HEADER_HEIGHT);
+        }
+
+        renderHeader(vg, x, y);
+
+        if (expandedHeight > 0.01f) {
             float contentY = y + HEADER_HEIGHT;
-            float contentHeight = animatedHeight - HEADER_HEIGHT;
+            float contentHeight = expandedHeight;
 
             NanoVGRenderer.scissor(vg, x, contentY, width, contentHeight);
             renderThemeGrid(vg, x, contentY - scrollOffset, width);
@@ -229,9 +260,6 @@ public class ThemeSelector implements IScroll {
             }
         }
 
-        renderHeader(vg, x, y);
-
-        // Restore the NanoVG state
         NanoVGRenderer.restore(vg);
     }
 
@@ -246,9 +274,9 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
-     * Renders a clean container background
+     * Renders expanded background like other categories
      */
-    private void renderContainerBackground(long vg, float x, float y, float width, float height) {
+    private void renderExpandedBackground(long vg, float x, float y, float width, float height) {
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
 
@@ -256,7 +284,7 @@ public class ThemeSelector implements IScroll {
             NVGColor bgColor = NVGColor.calloc(stack);
             bgColor.r(0.12f);
             bgColor.g(0.12f);
-            bgColor.b(0.13f);
+            bgColor.b(0.12f);
             bgColor.a(0.95f);
 
             NanoVG.nvgFillColor(vg, bgColor);
@@ -265,33 +293,76 @@ public class ThemeSelector implements IScroll {
         NanoVGRenderer.fill(vg);
 
         NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRectVarying(vg, x, y, width, HEADER_HEIGHT, CORNER_RADIUS, CORNER_RADIUS, 0, 0);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor startColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
+            NVGColor endColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(270, 255), stack);
+
+            NVGPaint paint = NVGPaint.calloc(stack);
+            NanoVG.nvgLinearGradient(vg, x, y, x + width, y, startColor, endColor, paint);
+            NanoVG.nvgFillPaint(vg, paint);
+        }
+
+        NanoVGRenderer.fill(vg);
+    }
+
+    /**
+     * Renders header background when collapsed
+     */
+    private void renderHeaderBackground(long vg, float x, float y, float width, float height) {
+        NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            AccentColor currentColor = Leapfrog.COLOR.getClientColor();
-            Color startColor = currentColor.getMainColor();
-            Color endColor = currentColor.getAlternativeColor();
-
-            NVGColor nvgStartColor = NVGColor.calloc(stack);
-            nvgStartColor.r(startColor.getRed() / 255f);
-            nvgStartColor.g(startColor.getGreen() / 255f);
-            nvgStartColor.b(startColor.getBlue() / 255f);
-            nvgStartColor.a(0.7f);
-
-            NVGColor nvgEndColor = NVGColor.calloc(stack);
-            nvgEndColor.r(endColor.getRed() / 255f);
-            nvgEndColor.g(endColor.getGreen() / 255f);
-            nvgEndColor.b(endColor.getBlue() / 255f);
-            nvgEndColor.a(0.7f);
-
-            NanoVG.nvgStrokeWidth(vg, 1.0f);
+            NVGColor startColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
+            NVGColor endColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(270, 255), stack);
 
             NVGPaint paint = NVGPaint.calloc(stack);
-            NanoVG.nvgLinearGradient(vg, x, y, x + width, y + height, nvgStartColor, nvgEndColor, paint);
-            NanoVG.nvgStrokePaint(vg, paint);
+            NanoVG.nvgLinearGradient(vg, x, y, x + width, y, startColor, endColor, paint);
+            NanoVG.nvgFillPaint(vg, paint);
+        }
+
+        NanoVGRenderer.fill(vg);
+    }
+
+    /**
+     * Renders outline like other categories
+     */
+    private void renderOutline(long vg, float x, float y, float width, float height) {
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor borderColor;
+
+            if (hovered) {
+                borderColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(180, 255), stack);
+            } else {
+                NVGColor color = NVGColor.calloc(stack);
+                color.r(1.0f);
+                color.g(1.0f);
+                color.b(1.0f);
+                color.a(0.35f);
+                borderColor = color;
+            }
+
+            NanoVG.nvgStrokeWidth(vg, 1.0f);
+            NanoVG.nvgStrokeColor(vg, borderColor);
         }
 
         NanoVGRenderer.stroke(vg);
+    }
+
+    /**
+     * Renders glow effect when hovered
+     */
+    private void renderGlow(long vg, float x, float y, float width, float height) {
+        NanoVGRenderer.beginPath(vg);
+        NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
+
+        NanoVGRenderer.glow(vg, x, y, width, height, 8.0f,
+                ColorUtil.applyOpacity(ColorUtil.getClientColorInterpolation()[0], 100));
     }
 
     /**
@@ -351,21 +422,18 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
-     * Renders the header with elegant title
+     * Renders the header with elegant title and expand indicator
      */
     private void renderHeader(long vg, float x, float y) {
         NanoVGRenderer.fontFace(vg, "regular_bold");
-        NanoVGRenderer.fontSize(vg, 14f);
+        NanoVGRenderer.fontSize(vg, 12f);
         NanoVGRenderer.textAlign(vg, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            AccentColor currentTheme = Leapfrog.COLOR.getClientColor();
-            Color accentColor = currentTheme.getMainColor();
-
             NVGColor textColor = NVGColor.calloc(stack);
-            textColor.r(accentColor.getRed() / 255f);
-            textColor.g(accentColor.getGreen() / 255f);
-            textColor.b(accentColor.getBlue() / 255f);
+            textColor.r(1.0f);
+            textColor.g(1.0f);
+            textColor.b(1.0f);
             textColor.a(1.0f);
 
             NanoVG.nvgFillColor(vg, textColor);
@@ -447,14 +515,6 @@ public class ThemeSelector implements IScroll {
 
     /**
      * Renders an individual theme item with spinning gradient
-     *
-     * @param vg NanoVG context
-     * @param theme Color theme to render
-     * @param x X position
-     * @param y Y position
-     * @param hovered Whether theme is being hovered
-     * @param selected Whether theme is selected
-     * @param rotationAngle Current rotation angle for animation
      */
     private void renderThemeItem(long vg, AccentColor theme, float x, float y,
                                  boolean hovered, boolean selected, float rotationAngle) {
@@ -495,38 +555,24 @@ public class ThemeSelector implements IScroll {
             NanoVGRenderer.fill(vg);
         }
 
-        /**
-         * Instead of using the rounded rectangle gradient, draw our own spinning gradient
-         * to have better control over color and rotation
-         */
         try (MemoryStack stack = MemoryStack.stackPush()) {
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
 
-            /**
-             * Create a radial gradient that appears to spin
-             */
             NVGPaint paint = NVGPaint.calloc(stack);
             float centerX = x + THEME_ITEM_SIZE/2;
             float centerY = y + THEME_ITEM_SIZE/2;
 
-            /**
-             * Use a transformation matrix to rotate the gradient
-             * This creates a true spinning effect rather than just color changes
-             */
             float angle = (float)Math.toRadians(rotationAngle);
             float radius = THEME_ITEM_SIZE * 0.7f;
 
             Color mainColor = theme.getMainColor();
             Color altColor = theme.getAlternativeColor();
 
-            /**
-             * Enhance color saturation to prevent washed-out appearance
-             */
             float[] mainHSB = Color.RGBtoHSB(mainColor.getRed(), mainColor.getGreen(), mainColor.getBlue(), null);
             float[] altHSB = Color.RGBtoHSB(altColor.getRed(), altColor.getGreen(), altColor.getBlue(), null);
 
-            mainHSB[1] = Math.min(1.0f, mainHSB[1] * 1.2f); // Increase saturation by 20%
+            mainHSB[1] = Math.min(1.0f, mainHSB[1] * 1.2f);
             altHSB[1] = Math.min(1.0f, altHSB[1] * 1.2f);
 
             mainColor = new Color(Color.HSBtoRGB(mainHSB[0], mainHSB[1], mainHSB[2]));
@@ -535,9 +581,6 @@ public class ThemeSelector implements IScroll {
             float cos = (float)Math.cos(angle);
             float sin = (float)Math.sin(angle);
 
-            /**
-             * Create a linear gradient aligned with the rotation angle
-             */
             NVGColor startColor = ColorUtil.getNVGColor(mainColor, stack);
             NVGColor endColor = ColorUtil.getNVGColor(altColor, stack);
 
@@ -549,9 +592,6 @@ public class ThemeSelector implements IScroll {
             NanoVG.nvgFillPaint(vg, paint);
             NanoVG.nvgFill(vg);
 
-            /**
-             * Add a second perpendicular gradient for the spinning effect
-             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x, y, THEME_ITEM_SIZE, THEME_ITEM_SIZE, CORNER_RADIUS);
 
@@ -570,11 +610,6 @@ public class ThemeSelector implements IScroll {
         float nameHeight = THEME_ITEM_SIZE / 4;
 
         NanoVGRenderer.beginPath(vg);
-
-        /**
-         * Expanded text background rectangle by 1 pixel in each direction
-         * to avoid cutting off at corners
-         */
         NanoVGRenderer.roundedRectVarying(vg,
                 x - 1,
                 y + THEME_ITEM_SIZE - nameHeight - 1,
@@ -632,15 +667,6 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
-     * Enhances a color to increase contrast for animation
-     */
-    private Color enhanceColor(Color color) {
-        float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-        hsb[1] = Math.min(1.0f, hsb[1] * 1.5f);
-        return new Color(Color.HSBtoRGB(hsb[0], hsb[1], hsb[2]));
-    }
-
-    /**
      * Draws a checkmark badge to indicate selection
      */
     private void drawCheckmarkBadge(long vg, float x, float y, float size) {
@@ -693,7 +719,7 @@ public class ThemeSelector implements IScroll {
         float x = (float) position.x;
         float y = (float) position.y + HEADER_HEIGHT;
 
-        if (!RenderUtil.isMouseOver(x, y, width, height - HEADER_HEIGHT, mouseX, mouseY) ||
+        if (!expanded || !RenderUtil.isMouseOver(x, y, width, height - HEADER_HEIGHT, mouseX, mouseY) ||
                 expandAnimation.getAnimationFactor() < 0.5) {
             return;
         }
@@ -731,7 +757,7 @@ public class ThemeSelector implements IScroll {
         float x = (float) position.x;
         float y = (float) position.y;
 
-        if (!RenderUtil.isMouseOver(x, y, width, height, mouseX, mouseY) ||
+        if (!expanded || !RenderUtil.isMouseOver(x, y, width, height, mouseX, mouseY) ||
                 expandAnimation.getAnimationFactor() < 0.5) {
             return;
         }
@@ -743,16 +769,25 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
-     * Handles mouse clicks to select themes and control scrollbar
+     * Handles mouse clicks to select themes, control scrollbar, and toggle expansion
      */
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && RenderUtil.isMouseOver(position.x, position.y, width, HEADER_HEIGHT, mouseX, mouseY)) {
-            expanded = !expanded;
-            expandAnimation.setState(expanded);
+        /**
+         * Handle header clicks for dragging and expansion
+         */
+        if (RenderUtil.isMouseOver(position.x, position.y, width, HEADER_HEIGHT, mouseX, mouseY)) {
+            if (button == 0) {
+                this.drag.dragging = true;
+                this.drag.dragPositions = new Vec2d(mouseX - position.x, mouseY - position.y);
+            } else if (button == 1) {
+                expanded = !expanded;
+                expandAnimation.setState(expanded);
+                return true;
+            }
             return true;
         }
 
-        if (expandAnimation.getAnimationFactor() < 0.5) {
+        if (!expanded || expandAnimation.getAnimationFactor() < 0.5) {
             return false;
         }
 
@@ -760,6 +795,9 @@ public class ThemeSelector implements IScroll {
         float y = (float) position.y + HEADER_HEIGHT;
         float visibleHeight = height - HEADER_HEIGHT;
 
+        /**
+         * Handle scrollbar interaction
+         */
         if (maxScrollOffset > 0 && mouseX >= x + width - SCROLLBAR_WIDTH - SCROLLBAR_PADDING &&
                 mouseX <= x + width - SCROLLBAR_PADDING && mouseY >= y && mouseY <= y + visibleHeight) {
 
@@ -791,6 +829,9 @@ public class ThemeSelector implements IScroll {
             }
         }
 
+        /**
+         * Handle theme selection
+         */
         if (button == 0 && hoveredThemeIndex != -1) {
             List<AccentColor> themes = Leapfrog.COLOR.getColors();
 
@@ -812,6 +853,7 @@ public class ThemeSelector implements IScroll {
      * Handles mouse release events
      */
     public void mouseReleased(double mouseX, double mouseY, int button) {
+        this.drag.dragging = false;
         draggingScrollbar = false;
     }
 
@@ -874,6 +916,10 @@ public class ThemeSelector implements IScroll {
      */
     public void setScaleDelay(float delay) {
         this.scaleDelay = delay;
+    }
+
+    public float getScaleDelay() {
+        return scaleDelay;
     }
 
     /**

@@ -109,7 +109,7 @@ public class GrimVelocity extends Mode<Velocity> {
         if(isNullCheck()) return;
 
         if(event.getStage() == Event.Stage.Pre && cancelVelocity) {
-            // Send packets to fix rotation after velocity
+            // packets to fix rotation after velocity
             float yaw = Leapfrog.ROTATION.getServerYaw();
             float pitch = Leapfrog.ROTATION.getServerPitch();
 
@@ -135,7 +135,7 @@ public class GrimVelocity extends Mode<Velocity> {
     public void onDisable() {
         super.onDisable();
 
-        // Send cleanup packets when disabling
+        // cleanup packets when disabling
         if (cancelVelocity && mc.player != null) {
             float yaw = Leapfrog.ROTATION.getServerYaw();
             float pitch = Leapfrog.ROTATION.getServerPitch();

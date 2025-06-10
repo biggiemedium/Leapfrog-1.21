@@ -8,8 +8,6 @@ import dev.px.leapfrog.Util.Interfaces.IComponent;
 import dev.px.leapfrog.Util.Interfaces.IScroll;
 import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
-import dev.px.leapfrog.Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import dev.px.leapfrog.Util.Render.RenderUtil;
@@ -30,12 +28,10 @@ public class ElementCategory extends Container implements IComponent, IScroll {
     private final String name;
     private int headerHeight = 15;
     private int totalHeight;
-    private boolean expanded = true;
     private boolean hovered = false;
     private float scaleStartDelay = 0f;
     private int hoveredButtonIndex = -1;
 
-    private Animation expandAnimation;
     private Draggable drag;
 
     private List<ElementButton> elementButtons = new ArrayList<>();
@@ -53,17 +49,12 @@ public class ElementCategory extends Container implements IComponent, IScroll {
     private float scrollDragStartY = 0;
     private float scrollDragStartOffset = 0;
 
-    /**
-     * Maximum visible content height before scrolling is needed
-     */
     private float maxVisibleHeight = 300;
 
     public ElementCategory(String name, Vec2d position) {
         super(position, new Vec2d(CATEGORY_WIDTH, 15));
         this.name = name;
         this.drag = new Draggable();
-        this.expandAnimation = new Animation(250, false, Easing.CUBIC_OUT);
-        this.expandAnimation.setState(true);
 
         initializeButtons();
         updateTotalHeight();
@@ -87,20 +78,13 @@ public class ElementCategory extends Container implements IComponent, IScroll {
     }
 
     private void updateTotalHeight() {
-        this.totalHeight = headerHeight;
+        float totalContentHeight = calculateTotalContentHeight();
+        float visibleHeight = Math.min(totalContentHeight, maxVisibleHeight);
 
-        if (expanded) {
-            float totalContentHeight = calculateTotalContentHeight();
-            float visibleHeight = Math.min(totalContentHeight, maxVisibleHeight);
+        this.totalHeight = headerHeight + (int) visibleHeight;
 
-            float animFactor = (float) expandAnimation.getAnimationFactor();
-            float expandedHeight = visibleHeight * animFactor;
-
-            this.totalHeight += expandedHeight;
-
-            maxScrollOffset = Math.max(0, totalContentHeight - visibleHeight);
-            needsScrollbar = totalContentHeight > visibleHeight;
-        }
+        maxScrollOffset = Math.max(0, totalContentHeight - visibleHeight);
+        needsScrollbar = totalContentHeight > visibleHeight;
     }
 
     /**
@@ -148,32 +132,26 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         float y = (float) getPosition().y;
         float width = (float) getSize().x;
 
-        double animFactor = expandAnimation.getAnimationFactor();
-
         float totalContentHeight = calculateTotalContentHeight();
         float visibleHeight = Math.min(totalContentHeight, maxVisibleHeight);
-        float expandedHeight = (float) (visibleHeight * animFactor);
-        float totalRenderHeight = headerHeight + expandedHeight;
+        float totalRenderHeight = headerHeight + visibleHeight;
 
         hoveredButtonIndex = -1;
 
         /**
          * Update hovered state based on mouse position
-         * This affects the visual representation but not the click detection
          */
-        if (expandedHeight > 0.01f) {
-            for (int i = 0; i < elementButtons.size(); i++) {
-                ElementButton button = elementButtons.get(i);
-                float buttonTop = (float) button.getPosition().y;
-                float buttonHeight = ElementButton.getHeight(); // Use just the button height, not total height
+        for (int i = 0; i < elementButtons.size(); i++) {
+            ElementButton button = elementButtons.get(i);
+            float buttonTop = (float) button.getPosition().y;
+            float buttonHeight = ElementButton.getHeight();
 
-                if (buttonTop >= y + headerHeight &&
-                        buttonTop < y + totalRenderHeight &&
-                        mouseY >= buttonTop && mouseY < buttonTop + buttonHeight &&
-                        mouseX >= x && mouseX <= x + width) {
-                    hoveredButtonIndex = i;
-                    break;
-                }
+            if (buttonTop >= y + headerHeight &&
+                    buttonTop < y + totalRenderHeight &&
+                    mouseY >= buttonTop && mouseY < buttonTop + buttonHeight &&
+                    mouseX >= x && mouseX <= x + width) {
+                hoveredButtonIndex = i;
+                break;
             }
         }
 
@@ -182,12 +160,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
          */
         this.hovered = isMouseOver(mouseX, mouseY);
 
-        if (expandedHeight > 0.01f) {
-            renderExpandedBackground(vg, x, y, width, totalRenderHeight);
-        } else {
-            renderHeaderBackground(vg, x, y, width, headerHeight);
-        }
-
+        renderExpandedBackground(vg, x, y, width, totalRenderHeight);
         renderOutline(vg, x, y, width, totalRenderHeight);
 
         if (hovered) {
@@ -196,26 +169,24 @@ public class ElementCategory extends Container implements IComponent, IScroll {
 
         renderHeaderText(vg, name);
 
-        if (expandedHeight > 0.01f) {
-            NanoVGRenderer.save(vg);
-            NanoVGRenderer.scissor(vg, x, y + headerHeight, width, expandedHeight);
+        NanoVGRenderer.save(vg);
+        NanoVGRenderer.scissor(vg, x, y + headerHeight, width, visibleHeight);
 
-            for (ElementButton button : elementButtons) {
-                float buttonY = (float) button.getPosition().y;
-                float buttonHeight = button.getTotalHeight();
+        for (ElementButton button : elementButtons) {
+            float buttonY = (float) button.getPosition().y;
+            float buttonHeight = button.getTotalHeight();
 
-                if (buttonY + buttonHeight >= y + headerHeight && buttonY < y + headerHeight + expandedHeight) {
-                    button.setHovered(elementButtons.indexOf(button) == hoveredButtonIndex);
-                    button.render(context, mouseX, mouseY, delta, vg);
-                }
+            if (buttonY + buttonHeight >= y + headerHeight && buttonY < y + headerHeight + visibleHeight) {
+                button.setHovered(elementButtons.indexOf(button) == hoveredButtonIndex);
+                button.render(context, mouseX, mouseY, delta, vg);
             }
+        }
 
-            NanoVGRenderer.resetScissor(vg);
-            NanoVGRenderer.restore(vg);
+        NanoVGRenderer.resetScissor(vg);
+        NanoVGRenderer.restore(vg);
 
-            if (needsScrollbar) {
-                renderScrollbar(vg, x, y + headerHeight, width, expandedHeight);
-            }
+        if (needsScrollbar) {
+            renderScrollbar(vg, x, y + headerHeight, width, visibleHeight);
         }
 
         updateTotalHeight();
@@ -305,22 +276,6 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         NanoVGRenderer.fill(vg);
     }
 
-    private void renderHeaderBackground(long vg, float x, float y, float width, float height) {
-        NanoVGRenderer.beginPath(vg);
-        NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor startColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 255), stack);
-            NVGColor endColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(270, 255), stack);
-
-            NVGPaint paint = NVGPaint.calloc(stack);
-            NanoVG.nvgLinearGradient(vg, x, y, x + width, y, startColor, endColor, paint);
-            NanoVG.nvgFillPaint(vg, paint);
-        }
-
-        NanoVGRenderer.fill(vg);
-    }
-
     private void renderOutline(long vg, float x, float y, float width, float height) {
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, x, y, width, height, CORNER_RADIUS);
@@ -391,12 +346,11 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         /**
          * Handle scrollbar interaction
          */
-        if (expanded && needsScrollbar) {
+        if (needsScrollbar) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y + headerHeight;
             float width = (float) getSize().x;
-            float visibleHeight = Math.min(calculateTotalContentHeight(), maxVisibleHeight) *
-                    (float)expandAnimation.getAnimationFactor();
+            float visibleHeight = Math.min(calculateTotalContentHeight(), maxVisibleHeight);
 
             float scrollbarHeight = (visibleHeight / calculateTotalContentHeight()) * visibleHeight;
             scrollbarHeight = Math.max(20, scrollbarHeight);
@@ -430,35 +384,33 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         /**
          * Direct hit testing for each element button
          */
-        if (expanded) {
-            float x = (float) getPosition().x;
-            float width = (float) getSize().x;
+        float x = (float) getPosition().x;
+        float width = (float) getSize().x;
 
-            for (ElementButton b : elementButtons) {
-                float buttonY = (float) b.getPosition().y;
+        for (ElementButton b : elementButtons) {
+            float buttonY = (float) b.getPosition().y;
 
+            /**
+             * Check if mouse is over this button's main clickable area (the top part)
+             */
+            if (mouseX >= x && mouseX <= x + width &&
+                    mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
                 /**
-                 * Check if mouse is over this button's main clickable area (the top part)
+                 * Delegate click to button using exact same coordinates
                  */
-                if (mouseX >= x && mouseX <= x + width &&
-                        mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
-                    /**
-                     * Delegate click to button using exact same coordinates
-                     */
-                    b.mouseClicked(mouseX, mouseY, button);
-                    return;
-                }
+                b.mouseClicked(mouseX, mouseY, button);
+                return;
+            }
 
-                /**
-                 * Check if mouse is over expanded settings area
-                 */
-                if (b.isExpanded() &&
-                        mouseX >= x && mouseX <= x + width &&
-                        mouseY > buttonY + ElementButton.getHeight() &&
-                        mouseY <= buttonY + b.getTotalHeight()) {
-                    b.mouseClicked(mouseX, mouseY, button);
-                    return;
-                }
+            /**
+             * Check if mouse is over expanded settings area
+             */
+            if (b.isExpanded() &&
+                    mouseX >= x && mouseX <= x + width &&
+                    mouseY > buttonY + ElementButton.getHeight() &&
+                    mouseY <= buttonY + b.getTotalHeight()) {
+                b.mouseClicked(mouseX, mouseY, button);
+                return;
             }
         }
     }
@@ -471,32 +423,30 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         /**
          * Direct hit testing for each element button on mouse release
          */
-        if (expanded) {
-            float x = (float) getPosition().x;
-            float width = (float) getSize().x;
+        float x = (float) getPosition().x;
+        float width = (float) getSize().x;
 
-            for (ElementButton elementButton : elementButtons) {
-                float buttonY = (float) elementButton.getPosition().y;
+        for (ElementButton elementButton : elementButtons) {
+            float buttonY = (float) elementButton.getPosition().y;
 
-                /**
-                 * Check if mouse is over this button's main clickable area
-                 */
-                if (mouseX >= x && mouseX <= x + width &&
-                        mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
-                    elementButton.mouseReleased(mouseX, mouseY, button);
-                    return;
-                }
+            /**
+             * Check if mouse is over this button's main clickable area
+             */
+            if (mouseX >= x && mouseX <= x + width &&
+                    mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
+                elementButton.mouseReleased(mouseX, mouseY, button);
+                return;
+            }
 
-                /**
-                 * Check if mouse is over expanded settings area
-                 */
-                if (elementButton.isExpanded() &&
-                        mouseX >= x && mouseX <= x + width &&
-                        mouseY > buttonY + ElementButton.getHeight() &&
-                        mouseY <= buttonY + elementButton.getTotalHeight()) {
-                    elementButton.mouseReleased(mouseX, mouseY, button);
-                    return;
-                }
+            /**
+             * Check if mouse is over expanded settings area
+             */
+            if (elementButton.isExpanded() &&
+                    mouseX >= x && mouseX <= x + width &&
+                    mouseY > buttonY + ElementButton.getHeight() &&
+                    mouseY <= buttonY + elementButton.getTotalHeight()) {
+                elementButton.mouseReleased(mouseX, mouseY, button);
+                return;
             }
         }
     }
@@ -505,7 +455,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
      * Handles character typing events
      */
     public void onCharTyped(char chr, int modifiers) {
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
+        if (hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
             elementButtons.get(hoveredButtonIndex).onCharTyped(chr, modifiers);
         }
     }
@@ -514,14 +464,14 @@ public class ElementCategory extends Container implements IComponent, IScroll {
      * Handles key press events
      */
     public void onKeyPressed(int keyCode, int scanCode, int modifiers) {
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
+        if (hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
             elementButtons.get(hoveredButtonIndex).onPress(keyCode, scanCode, modifiers);
         }
     }
 
     @Override
     public void onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (expanded && needsScrollbar) {
+        if (needsScrollbar) {
             float x = (float) getPosition().x;
             float y = (float) getPosition().y;
             float width = (float) getSize().x;
@@ -542,7 +492,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
      * Handles mouse drag events for settings
      */
     public void mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
+        if (hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
             elementButtons.get(hoveredButtonIndex).mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
         }
     }
@@ -559,8 +509,6 @@ public class ElementCategory extends Container implements IComponent, IScroll {
             float dragDelta = (float) mouseY - scrollDragStartY;
 
             float visibleHeight = Math.min(calculateTotalContentHeight(), maxVisibleHeight);
-            visibleHeight *= (float)expandAnimation.getAnimationFactor();
-
             float totalContentHeight = calculateTotalContentHeight();
             float scrollbarHeight = (visibleHeight / totalContentHeight) * visibleHeight;
             scrollbarHeight = Math.max(20, scrollbarHeight);
@@ -572,7 +520,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
             updateButtonPositions();
         }
 
-        if (expanded && hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
+        if (hoveredButtonIndex >= 0 && hoveredButtonIndex < elementButtons.size()) {
             elementButtons.get(hoveredButtonIndex).mouseMoved(mouseX, mouseY);
         }
     }
@@ -584,7 +532,7 @@ public class ElementCategory extends Container implements IComponent, IScroll {
     }
 
     public boolean isExpanded() {
-        return expanded;
+        return true;
     }
 
     public int getWidth() {

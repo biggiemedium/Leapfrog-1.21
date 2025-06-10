@@ -156,10 +156,10 @@ public class Leapfrog implements ClientModInitializer {
 			if (NANOVG != null) {
 				NANOVG.shutdown();
 			}
-			THREAD.shutdown();
-			HOLE.shutdown();
 			DISCORD.shutDown();
+			HOLE.shutdown();
 			SESSION.shutdown();
+			THREAD.shutdown(); // Thread must come after everything that depends on it
 		}));
 	}
 

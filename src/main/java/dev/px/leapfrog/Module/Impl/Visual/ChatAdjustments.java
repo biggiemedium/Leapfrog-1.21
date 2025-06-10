@@ -22,6 +22,8 @@ import net.minecraft.util.Formatting;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 
 @Module.ModuleInterface(name = "Chat Adjustments", type = Type.Visual, description = "Modifies chat")
 public class ChatAdjustments extends Module {
@@ -33,6 +35,8 @@ public class ChatAdjustments extends Module {
      * @author SalHack Client
      */
     private BooleanSetting retardChat = new BooleanSetting("Retard Chat", this, false);
+
+    private final Set<String> processedMessages = new HashSet<>(); // use this to prevent infinite loop
 
     @Subscribe
     public void onRenderChatBackground(RenderChatBackgroundEvent event) {
@@ -50,14 +54,21 @@ public class ChatAdjustments extends Module {
 
     @Subscribe
     public void onChatSend(PacketSendEvent event) {
-
-        // this is literally the only time those stupid drills in school come in handy
         if(event.getPacket() instanceof ChatMessageC2SPacket packet) {
             if(retardChat.getValue()) {
+                String message = packet.chatMessage();
+
                 if (packet.chatMessage.startsWith("/") || packet.chatMessage.startsWith(Leapfrog.COMMAND.getPrefix())) return;
 
+                /**
+                 * Check if this message was already processed to prevent infinite loop
+                 */
+                if (processedMessages.contains(message)) {
+                    processedMessages.remove(message);
+                    return;
+                }
+
                 event.cancel();
-                String message = packet.chatMessage();
                 StringBuilder sb = new StringBuilder();
                 char[] chars = message.toCharArray();
                 for (int i = 0; i < chars.length; i++) {
@@ -68,10 +79,13 @@ public class ChatAdjustments extends Module {
                             sb.append(Character.toLowerCase(chars[i]));
                         }
                     } else {
-                        sb.append(chars[i]);  // Append non-letter characters (spaces, punctuation)
+                        sb.append(chars[i]);
                     }
                 }
-                ChatUtil.sendGlobalChat(sb.toString());
+
+                String modifiedMessage = sb.toString();
+                processedMessages.add(modifiedMessage);
+                ChatUtil.sendGlobalChat(modifiedMessage);
             }
         }
     }
