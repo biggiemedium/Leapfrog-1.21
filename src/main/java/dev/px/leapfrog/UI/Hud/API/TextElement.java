@@ -1,10 +1,6 @@
 package dev.px.leapfrog.UI.Hud.API;
 
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
-import dev.px.leapfrog.Util.Render.Color.ColorUtil;
-import dev.px.leapfrog.Util.Render.Font.FontUtil;
-import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.awt.Color;
@@ -12,7 +8,6 @@ import java.awt.Color;
 public abstract class TextElement extends Element {
 
     private static final float BACKGROUND_PADDING = 1.5f;
-    private static final float CORNER_RADIUS = 2.0f;
     private static final Color TEXT_COLOR = Color.WHITE;
     private static final float TEXT_Y_OFFSET = 2.0f;
 
@@ -41,16 +36,7 @@ public abstract class TextElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-
-        RenderUtil.drawHUDElement(
-                matrices,
-                x,
-                y,
-                width,
-                height,
-                CORNER_RADIUS,
-                backgroundAlpha.isVisible() ? backgroundAlpha.getValue().intValue() : 200
-        );
+        renderBackground(matrices, x, y, width, height);
 
         float textX = x + BACKGROUND_PADDING;
 
@@ -101,8 +87,9 @@ public abstract class TextElement extends Element {
     }
 
     @Override
-    public void mouseClicked(double mouseX, double mouseY, int button) {
+    public void mouseClicked(double mouseX, double mouseY, int button, boolean isInEditMode) {
         if (!isHovered(mouseX, mouseY)) return;
-        super.mouseClicked(mouseX, mouseY, button);
+        super.mouseClicked(mouseX, mouseY, button, isInEditMode);
     }
+
 }

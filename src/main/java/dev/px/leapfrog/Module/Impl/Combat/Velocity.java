@@ -24,6 +24,6 @@ public class Velocity extends Module {
 
     @Override
     public String getMetaData() {
-        return this.mode.getName();
+        return this.mode.getValue().getName();
     }
 }

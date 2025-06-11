@@ -46,7 +46,7 @@ import static dev.px.leapfrog.Util.Math.MathUtil.getAllInBox;
 @Module.ModuleInterface(name = "Self Trap", type = Type.Combat, description = "Traps you in Obsidian")
 public class SelfTrap extends BlockPlacementModule {
 
-    private final NumberSetting blockRange = new NumberSetting("PlaceRange", this, 5.0f, 0.0f, 4.0f, 1);
+    private final NumberSetting blockRange = new NumberSetting("PlaceRange", this, 4.0f, 0.0f, 5.0f, 1);
     private final BooleanSetting enableRotation = new BooleanSetting("Rotate", this, false);
     private final BooleanSetting crystalDestroy = new BooleanSetting("Attack", this, true);
     private final BooleanSetting playerCenter = new BooleanSetting("Center", this, false);

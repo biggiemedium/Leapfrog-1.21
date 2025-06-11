@@ -3,6 +3,7 @@ package dev.px.leapfrog.UI.Hud;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.Hud.API.Element;
+import dev.px.leapfrog.UI.Hud.API.HUDEditor;
 import dev.px.leapfrog.UI.Hud.API.LayoutHandler;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
@@ -20,17 +21,14 @@ public class HUDScreen extends Screen implements Global {
     private static final int BUTTON_HEIGHT = 20;
     private static final float BUTTON_RADIUS = 5.0f;
     private static final float BUTTON_ALPHA = 1.0f;
-    private static final float SNAP_LINE_WIDTH = 1.0f;
-    private static final int SNAP_LINE_COLOR = 0x4FFFFFFF; // Semi-transparent white
+
     private int buttonX;
     private int buttonY;
-    private boolean isDragging = false;
-    private Element draggedElement = null;
-    private final LayoutHandler layoutHandler;
+    private HUDEditor hudEditor;
 
     public HUDScreen() {
         super(Text.literal("HUD Editor"));
-        this.layoutHandler = new LayoutHandler();
+        this.hudEditor = new HUDEditor();
     }
 
     @Override
@@ -38,15 +36,22 @@ public class HUDScreen extends Screen implements Global {
         super.init();
         buttonX = this.width / 2 - BUTTON_WIDTH / 2;
         buttonY = this.height / 2 - BUTTON_HEIGHT / 2;
+        hudEditor.setParent(this);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        /**
+         * Let the HUD editor handle all element rendering and editing functionality
+         */
+        hudEditor.onRender(context, mouseX, mouseY, delta, true);
+
         MatrixStack matrices = context.getMatrices();
         matrices.push();
 
-        drawCenterLines(matrices);
-
+        /**
+         * Draw the GUI navigation button over the HUD elements
+         */
         RenderUtil.drawRoundedRectShaderClientColor(
                 matrices,
                 buttonX,
@@ -64,25 +69,14 @@ public class HUDScreen extends Screen implements Global {
         float textY = buttonY + (BUTTON_HEIGHT - textHeight) / 2;
         FontUtil.regular_bold24.drawString(matrices, text, Math.round(textX), Math.round(textY), -1);
 
-        for (Element element : Leapfrog.ELEMENT) {
-            if (element.isToggled() && element != draggedElement) {
-                element.renderWithScale(matrices, mouseX, mouseY, delta);
-            }
-        }
-
-        if (isDragging && draggedElement != null && !draggedElement.isLocked()) {
-            Vec2d snappedPos = layoutHandler.handleSnapping(draggedElement, Leapfrog.ELEMENT, mouseX, mouseY);
-            draggedElement.setPosition(snappedPos);
-            draggedElement.renderWithScale(matrices, mouseX, mouseY, delta);
-
-            layoutHandler.renderSnapLines(matrices);
-        }
-
         matrices.pop();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        /**
+         * Check if the GUI navigation button was clicked first
+         */
         if (isMouseOverButton(mouseX, mouseY)) {
             if (this.client != null) {
                 this.client.setScreen(new CSGOGUI());
@@ -90,27 +84,11 @@ public class HUDScreen extends Screen implements Global {
             return true;
         }
 
-        for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
-            Element element = Leapfrog.ELEMENT.get(i);
-            if (element.isToggled() && element.isHovered(mouseX, mouseY)) {
-                if (button == 0) {
-                    if (element.isLocked()) {
-                        return true;
-                    }
-
-                    isDragging = true;
-                    draggedElement = element;
-                    element.getDrag().dragging = true;
-                    element.getDrag().setDragPositions(new Vec2d(
-                            mouseX - element.getPosition().x,
-                            mouseY - element.getPosition().y
-                    ));
-                    return true;
-                } else if (button == 1) {
-                    element.toggle();
-                    return true;
-                }
-            }
+        /**
+         * Otherwise delegate to the HUD editor for element interactions
+         */
+        if (hudEditor.onMouseClicked(mouseX, mouseY, button, true)) {
+            return true;
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
@@ -118,47 +96,15 @@ public class HUDScreen extends Screen implements Global {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (isDragging && draggedElement != null && button == 0) {
-            draggedElement.getDrag().dragging = false;
-            isDragging = false;
-            draggedElement = null;
-            layoutHandler.reset();
+        if (hudEditor.onMouseReleased(mouseX, mouseY, button, true)) {
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
-    public void mouseMoved(double mouseX, double mouseY) {
-        super.mouseMoved(mouseX, mouseY);
-    }
-
-    private void drawCenterLines(MatrixStack matrices) {
-        RenderUtil.drawLine(
-                matrices,
-                0,
-                this.height / 2.0f,
-                this.width,
-                this.height / 2.0f,
-                SNAP_LINE_WIDTH,
-                SNAP_LINE_COLOR
-        );
-
-        RenderUtil.drawLine(
-                matrices,
-                this.width / 2.0f,
-                0,
-                this.width / 2.0f,
-                this.height,
-                SNAP_LINE_WIDTH,
-                SNAP_LINE_COLOR
-        );
-    }
-
-    @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (isDragging && draggedElement != null && !draggedElement.isLocked()) {
-            draggedElement.update(mouseX, mouseY);
+        if (hudEditor.onMouseDragged(mouseX, mouseY, button, deltaX, deltaY, true)) {
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -175,21 +121,20 @@ public class HUDScreen extends Screen implements Global {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (hudEditor.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount, true)) {
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    /**
+     * Determines if the mouse cursor is positioned over the GUI navigation button
+     */
     private boolean isMouseOverButton(double mouseX, double mouseY) {
         return mouseX >= buttonX && mouseX <= buttonX + BUTTON_WIDTH &&
                 mouseY >= buttonY && mouseY <= buttonY + BUTTON_HEIGHT;
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
-            Element element = Leapfrog.ELEMENT.get(i);
-            if (element.isToggled() && !element.isLocked() && element.isHovered(mouseX, mouseY)) {
-                element.handleScroll(verticalAmount);
-                return true;
-            }
-        }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -200,5 +145,12 @@ public class HUDScreen extends Screen implements Global {
     @Override
     public boolean shouldCloseOnEsc() {
         return true;
+    }
+
+    /**
+     * Provides access to the embedded HUD editor for external integrations
+     */
+    public HUDEditor getHudEditor() {
+        return hudEditor;
     }
 }

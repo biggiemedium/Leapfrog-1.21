@@ -24,6 +24,7 @@ public class RenderAdjustments extends Module {
     private final BooleanSetting hurtCam = new BooleanSetting("No render Hurt Cam", this, true);
     private final BooleanSetting explosions = new BooleanSetting("No render Explosions", this, true);
     private final BooleanSetting fireworks = new BooleanSetting("No render Fireworks", this, false);
+    private final BooleanSetting potionsToast = new BooleanSetting("Potions Toast", this, false);
 
     // Environment
     private final BooleanSetting dayLightCycle = new BooleanSetting("Daylight cycle", this, true);
@@ -66,6 +67,13 @@ public class RenderAdjustments extends Module {
         if (dayLightCycle.getValue() && event.getPacket() instanceof WorldTimeUpdateS2CPacket packet) {
             oldTime = packet.getTime();
             if (originalTime == null) originalTime = oldTime;
+            event.cancel();
+        }
+    }
+
+    @Subscribe
+    public void onRenderPotionToast(RenderPotionOverlayEvent event) {
+        if(potionsToast.getValue()) {
             event.cancel();
         }
     }

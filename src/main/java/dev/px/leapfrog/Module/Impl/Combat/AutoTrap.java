@@ -51,7 +51,7 @@ public class AutoTrap extends BlockPlacementModule implements TargetProvider {
 
     }
 
-    private final NumberSetting placeRange = new NumberSetting("PlaceRange", this, 5.0f, 0.0f, 4.0f, 1);
+    private final NumberSetting placeRange = new NumberSetting("PlaceRange", this, 4.0f, 0.0f, 5.0f, 1);
     private final BooleanSetting rotate = new BooleanSetting("Rotate", this, false);
     private final BooleanSetting strictDirection = new BooleanSetting("Strict Direction", this, false, () -> !rotate.getValue());
     private final BooleanSetting grim = new BooleanSetting("Grim", this, false, () -> !rotate.getValue());

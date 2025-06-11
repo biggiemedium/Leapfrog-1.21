@@ -74,7 +74,8 @@ public class ElementManager extends ArrayList<Element> implements Global {
                     event.getContext().getMatrices(),
                     mc.mouse.getX(),
                     mc.mouse.getY(),
-                    event.getDelta()
+                    event.getDelta(),
+                    false
             );
         }
     }
