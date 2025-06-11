@@ -22,6 +22,7 @@ public class HUDEditor implements Global {
     private final LayoutHandler layoutHandler;
     private boolean isDragging = false;
     private Element draggedElement = null;
+    private Element scalingElement = null;
     private Screen parentScreen;
 
     private static final float SNAP_LINE_WIDTH = 1.0f;
@@ -44,6 +45,10 @@ public class HUDEditor implements Global {
      * This handles all HUD element rendering, editing overlays, and snapping visuals.
      */
     public void onRender(DrawContext context, int mouseX, int mouseY, float delta, boolean editingEnabled) {
+        if (editingEnabled) {
+            Leapfrog.ELEMENT.getHudEditorSettings().updateGlobalBackgroundSettings();
+        }
+
         MatrixStack matrices = context.getMatrices();
         matrices.push();
 
@@ -79,6 +84,14 @@ public class HUDEditor implements Global {
                 } else if (button == 1) {
                     element.toggle();
                     return true;
+                } else if (button == 2) {
+                    if (element.isLocked()) {
+                        return true;
+                    }
+
+                    startScaling(element);
+                    element.mouseClicked(mouseX, mouseY, button, editingEnabled);
+                    return true;
                 }
             }
         }
@@ -86,16 +99,25 @@ public class HUDEditor implements Global {
     }
 
     /**
-     * Handles mouse release events to stop dragging operations
+     * Handles mouse release events to stop dragging and scaling operations
      */
     public boolean onMouseReleased(double mouseX, double mouseY, int button, boolean editingEnabled) {
         if (!editingEnabled) return false;
 
+        boolean handled = false;
+
         if (isDragging && draggedElement != null && button == 0) {
             stopDragging();
-            return true;
+            handled = true;
         }
-        return false;
+
+        if (scalingElement != null && button == 2) {
+            stopScaling();
+            scalingElement.mouseReleased(mouseX, mouseY, button);
+            handled = true;
+        }
+
+        return handled;
     }
 
     /**
@@ -112,7 +134,7 @@ public class HUDEditor implements Global {
     }
 
     /**
-     * Handles scroll wheel events for element scaling
+     * Enhanced scroll handling that differentiates between normal scaling and precise scaling mode
      */
     public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount, boolean editingEnabled) {
         if (!editingEnabled) return false;
@@ -120,7 +142,11 @@ public class HUDEditor implements Global {
         for (int i = Leapfrog.ELEMENT.size() - 1; i >= 0; i--) {
             Element element = Leapfrog.ELEMENT.get(i);
             if (element.isToggled() && !element.isLocked() && element.isHovered(mouseX, mouseY)) {
-                element.handleScroll(verticalAmount, editingEnabled);
+                if (element.isScaling()) {
+                    element.handleScalingScroll(verticalAmount, editingEnabled);
+                } else {
+                    element.handleScroll(verticalAmount, editingEnabled);
+                }
                 return true;
             }
         }
@@ -163,25 +189,12 @@ public class HUDEditor implements Global {
         float centerY = screenHeight / 2.0f;
 
         if (Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized()) {
-            /**
-             * Use NanoVG for perfectly smooth center lines
-             */
             Leapfrog.NANOVG.saveState();
 
             try {
-                /**
-                 * Draw horizontal center line across the full screen width
-                 */
                 Leapfrog.NANOVG.drawLine(0, centerY, screenWidth, centerY, CENTER_LINE_COLOR, SNAP_LINE_WIDTH);
-
-                /**
-                 * Draw vertical center line across the full screen height
-                 */
                 Leapfrog.NANOVG.drawLine(centerX, 0, centerX, screenHeight, CENTER_LINE_COLOR, SNAP_LINE_WIDTH);
 
-                /**
-                 * Add subtle center point indicator for precise alignment
-                 */
                 Color centerDot = new Color(CENTER_LINE_COLOR.getRed(), CENTER_LINE_COLOR.getGreen(),
                         CENTER_LINE_COLOR.getBlue(), CENTER_LINE_COLOR.getAlpha() + 60);
                 Leapfrog.NANOVG.drawCircle(centerX, centerY, 2.0f, centerDot);
@@ -190,9 +203,6 @@ public class HUDEditor implements Global {
                 Leapfrog.NANOVG.restoreState();
             }
         } else {
-            /**
-             * Fallback to standard rendering when NanoVG is unavailable
-             */
             RenderUtil.drawLine(matrices, 0, centerY, screenWidth, centerY, SNAP_LINE_WIDTH, CENTER_LINE_COLOR.getRGB());
             RenderUtil.drawLine(matrices, centerX, 0, centerX, screenHeight, SNAP_LINE_WIDTH, CENTER_LINE_COLOR.getRGB());
         }
@@ -209,6 +219,25 @@ public class HUDEditor implements Global {
                 mouseX - element.getPosition().x,
                 mouseY - element.getPosition().y
         ));
+
+        element.setScaling(false);
+    }
+
+    /**
+     * Initiates scaling operation for the specified element
+     */
+    private void startScaling(Element element) {
+        scalingElement = element;
+        element.setScaling(true);
+
+        if (element.getDrag().isDragging()) {
+            element.getDrag().dragging = false;
+        }
+
+        if (isDragging && draggedElement == element) {
+            isDragging = false;
+            draggedElement = null;
+        }
     }
 
     /**
@@ -224,10 +253,27 @@ public class HUDEditor implements Global {
     }
 
     /**
+     * Stops the current scaling operation and resets state
+     */
+    private void stopScaling() {
+        if (scalingElement != null) {
+            scalingElement.setScaling(false);
+        }
+        scalingElement = null;
+    }
+
+    /**
      * Checks if the editor is currently in a dragging state
      */
     public boolean isDragging() {
         return isDragging;
+    }
+
+    /**
+     * Checks if the editor is currently in a scaling state
+     */
+    public boolean isScaling() {
+        return scalingElement != null;
     }
 
     /**
@@ -238,11 +284,35 @@ public class HUDEditor implements Global {
     }
 
     /**
+     * Gets the currently scaling element, if any
+     */
+    public Element getScalingElement() {
+        return scalingElement;
+    }
+
+    /**
      * Forces the editor to stop any current dragging operation
      */
     public void forceStopDragging() {
         if (isDragging) {
             stopDragging();
         }
+    }
+
+    /**
+     * Forces the editor to stop any current scaling operation
+     */
+    public void forceStopScaling() {
+        if (isScaling()) {
+            stopScaling();
+        }
+    }
+
+    /**
+     * Forces the editor to stop all current operations
+     */
+    public void forceStopAllOperations() {
+        forceStopDragging();
+        forceStopScaling();
     }
 }

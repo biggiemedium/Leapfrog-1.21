@@ -42,18 +42,12 @@ public abstract class Element extends SettingHolder implements Global {
     private Draggable drag;
     private float scale;
     private boolean locked;
+    private boolean isScaling = false;
     protected FontRenderer HUDFont = FontUtil.regular16;
 
     private static final float SCALE_FACTOR = 0.1f;
     private static final float MIN_SCALE = 0.5f;
     private static final float MAX_SCALE = 2.0f;
-
-    public BooleanSetting backgroundEnabled;
-    public ModeSetting backgroundType;
-    public NumberSetting backgroundAlpha;
-    public NumberSetting backgroundRadius;
-    public NumberSetting blurStrength;
-    public NumberSetting outlineWidth;
 
     public Element() {
         super();
@@ -66,58 +60,9 @@ public abstract class Element extends SettingHolder implements Global {
             this.drag = new Draggable();
             this.scale = 1.0f;
             this.locked = getInterface().locked();
-
-            initializeBackgroundSettings();
         } else {
             throw new RuntimeException("No annotation in " + this.name);
         }
-    }
-
-    /**
-     * Sets up all the background-related settings with proper visibility conditions
-     */
-    private void initializeBackgroundSettings() {
-        boolean hasBackground = getInterface().background();
-
-        this.backgroundEnabled = new BooleanSetting("Background", this, hasBackground);
-
-        this.backgroundType = new ModeSetting("Background Type", this, () -> !backgroundEnabled.getValue())
-                .add(new SubMode("HUD Shader"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
-                .setDefault("HUD Shader");
-
-        this.backgroundAlpha = new NumberSetting("Background Alpha", this, 200, 1, 255, 0,
-                () -> !backgroundEnabled.getValue() || getCurrentBackgroundType() == BackgroundType.NONE);
-
-        this.backgroundRadius = new NumberSetting("Background Radius", this, 2.0f, 0.0f, 10.0f, 0.1f,
-                () -> !backgroundEnabled.getValue() || getCurrentBackgroundType() == BackgroundType.NONE);
-
-        this.blurStrength = new NumberSetting("Blur Strength", this, 8.0f, 2.0f, 20.0f, 1.0f,
-                () -> !backgroundEnabled.getValue() || getCurrentBackgroundType() != BackgroundType.BLURRY);
-
-        this.outlineWidth = new NumberSetting("Outline Width", this, 1.5f, 0.5f, 4.0f, 0.1f,
-                () -> !backgroundEnabled.getValue() || getCurrentBackgroundType() != BackgroundType.OUTLINED);
-    }
-
-    /**
-     * Converts the current SubMode selection to a BackgroundType enum for easier handling
-     */
-    private BackgroundType getCurrentBackgroundType() {
-        if (backgroundType.getValue() instanceof SubMode mode) {
-            String name = mode.getName();
-            switch (name) {
-                case "HUD Shader":
-                    return BackgroundType.HUD_SHADER;
-                case "Blurry":
-                    return BackgroundType.BLURRY;
-                case "Outlined":
-                    return BackgroundType.OUTLINED;
-                case "None":
-                    return BackgroundType.NONE;
-                default:
-                    return BackgroundType.HUD_SHADER;
-            }
-        }
-        return BackgroundType.HUD_SHADER;
     }
 
     public abstract void render(MatrixStack matrices, double mouseX, double mouseY, float delta);
@@ -144,7 +89,7 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     /**
-     * Draws the editing outline when element is in edit mode
+     * Draws the editing outline when element is in edit mode with scaling indicator
      */
     private void drawEditingRect(MatrixStack matrices) {
         float x = (float) position.x;
@@ -152,7 +97,7 @@ public abstract class Element extends SettingHolder implements Global {
         float width = (float) (size.x * scale);
         float height = (float) (size.y * scale);
 
-        int borderColor = isLocked() ? 0xFFFF5050 : 0xFFFFFFFF;
+        int borderColor = isLocked() ? 0xFFFF5050 : (isScaling ? 0xFF00FF00 : 0xFFFFFFFF);
 
         RenderUtil.drawRect(
                 matrices,
@@ -167,18 +112,49 @@ public abstract class Element extends SettingHolder implements Global {
         RenderUtil.drawLine(matrices, x - 2, y + height + 2, x + width + 2, y + height + 2, 1.0f, borderColor);
         RenderUtil.drawLine(matrices, x - 2, y - 2, x - 2, y + height + 2, 1.0f, borderColor);
         RenderUtil.drawLine(matrices, x + width + 2, y - 2, x + width + 2, y + height + 2, 1.0f, borderColor);
+
+        /**
+         * Show scaling indicator when element is in scaling mode
+         */
+        if (isScaling) {
+            String scaleText = String.format("%.1fx", scale);
+            float textWidth = HUDFont.getStringWidth(scaleText);
+            float textHeight = HUDFont.getFontHeight(scaleText);
+
+            float textX = x + width + 5;
+            float textY = y - textHeight - 2;
+
+            /**
+             * Ensure the scale indicator stays within screen bounds
+             */
+            if (textX + textWidth > mc.getWindow().getScaledWidth()) {
+                textX = x - textWidth - 5;
+            }
+            if (textY < 0) {
+                textY = y + height + 2;
+            }
+
+            RenderUtil.drawRect(matrices,
+                    textX - 2, textY - 1,
+                    textX + textWidth + 2, textY + textHeight + 1,
+                    0x80000000);
+
+            HUDFont.drawString(matrices, scaleText, textX, textY, 0xFF00FF00);
+        }
     }
 
     /**
-     * Renders the background based on the current background type and settings.
+     * Renders the background based on the global background settings from HUDEditor.
      * This is the main method elements should call to draw their backgrounds.
      */
     protected void renderBackground(MatrixStack matrices, float x, float y, float width, float height) {
-        if (!backgroundEnabled.getValue()) return;
+        BackgroundSettings backgroundSettings = BackgroundManager.getElementBackgroundSettings();
 
-        BackgroundType type = getCurrentBackgroundType();
-        float alpha = backgroundAlpha.getValue().floatValue() / 255.0f;
-        float radius = backgroundRadius.getValue().floatValue();
+        if (!backgroundSettings.enabled) return;
+
+        BackgroundType type = backgroundSettings.type;
+        float alpha = backgroundSettings.alpha / 255.0f;
+        float radius = backgroundSettings.radius;
 
         switch (type) {
             case NONE:
@@ -187,10 +163,38 @@ public abstract class Element extends SettingHolder implements Global {
                 RenderUtil.drawHUDElement(matrices, x, y, width, height, radius, alpha * 255f);
                 break;
             case BLURRY:
-                renderBlurryGlassPanel(matrices, x, y, width, height, radius, alpha);
+                renderBlurryGlassPanel(matrices, x, y, width, height, radius, alpha, backgroundSettings.blurStrength);
                 break;
             case OUTLINED:
-                renderCleanOutlinedBackground(matrices, x, y, width, height, radius, alpha);
+                renderCleanOutlinedBackground(matrices, x, y, width, height, radius, alpha, backgroundSettings.outlineWidth);
+                break;
+        }
+    }
+
+    /**
+     * Renders the text background based on the global text background settings from HUDEditor.
+     * This should be called by TextElement implementations.
+     */
+    protected void renderTextBackground(MatrixStack matrices, float x, float y, float width, float height) {
+        BackgroundSettings backgroundSettings = BackgroundManager.getTextBackgroundSettings();
+
+        if (!backgroundSettings.enabled) return;
+
+        BackgroundType type = backgroundSettings.type;
+        float alpha = backgroundSettings.alpha / 255.0f;
+        float radius = backgroundSettings.radius;
+
+        switch (type) {
+            case NONE:
+                break;
+            case HUD_SHADER:
+                RenderUtil.drawHUDElement(matrices, x, y, width, height, radius, alpha * 255f);
+                break;
+            case BLURRY:
+                renderBlurryGlassPanel(matrices, x, y, width, height, radius, alpha, backgroundSettings.blurStrength);
+                break;
+            case OUTLINED:
+                renderCleanOutlinedBackground(matrices, x, y, width, height, radius, alpha, backgroundSettings.outlineWidth);
                 break;
         }
     }
@@ -199,9 +203,9 @@ public abstract class Element extends SettingHolder implements Global {
      * Creates a high-quality glass panel effect using NanoVG's advanced rendering capabilities.
      * This implementation creates a proper frosted glass appearance with depth and translucency.
      */
-    private void renderBlurryGlassPanel(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
+    private void renderBlurryGlassPanel(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float blurStrength) {
         if (Leapfrog.NANOVG == null || !Leapfrog.NANOVG.isInitialized()) {
-            renderFallbackBlurry(matrices, x, y, width, height, radius, alpha);
+            renderFallbackBlurry(matrices, x, y, width, height, radius, alpha, blurStrength);
             return;
         }
 
@@ -209,7 +213,6 @@ public abstract class Element extends SettingHolder implements Global {
 
         try {
             long vg = Leapfrog.NANOVG.getContext();
-            float blurStrength = this.blurStrength.getValue().floatValue();
 
             /**
              * Create a subtle background blur shadow first for depth
@@ -288,37 +291,36 @@ public abstract class Element extends SettingHolder implements Global {
      * Creates a clean, modern outlined background using NanoVG for smooth rendering.
      * Features perfectly smooth rounded corners and consistent line thickness.
      */
-    private void renderCleanOutlinedBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
+    private void renderCleanOutlinedBackground(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float outlineWidth) {
         if (Leapfrog.NANOVG == null || !Leapfrog.NANOVG.isInitialized()) {
-            renderFallbackOutlined(matrices, x, y, width, height, radius, alpha);
+            renderFallbackOutlined(matrices, x, y, width, height, radius, alpha, outlineWidth);
             return;
         }
 
         Leapfrog.NANOVG.saveState();
 
         try {
-            float strokeWidth = outlineWidth.getValue().floatValue();
             Color outlineColor = new Color(255, 255, 255, (int)(alpha * 255));
 
             /**
              * Use NanoVG's superior outline rendering for pixel-perfect results
              */
             Leapfrog.NANOVG.drawRoundedRectOutline(
-                    x, y, width, height, radius, outlineColor, strokeWidth
+                    x, y, width, height, radius, outlineColor, outlineWidth
             );
 
             /**
              * Add a subtle inner shadow for depth without background fill
              */
-            if (strokeWidth > 1.0f) {
+            if (outlineWidth > 1.0f) {
                 Color innerShadow = new Color(0, 0, 0, (int)(alpha * 30));
-                float inset = strokeWidth * 0.5f;
+                float inset = outlineWidth * 0.5f;
 
                 Leapfrog.NANOVG.drawRoundedRectOutline(
                         x + inset, y + inset,
                         width - inset * 2, height - inset * 2,
                         Math.max(0, radius - inset),
-                        innerShadow, strokeWidth * 0.3f
+                        innerShadow, outlineWidth * 0.3f
                 );
             }
 
@@ -331,8 +333,8 @@ public abstract class Element extends SettingHolder implements Global {
      * Fallback blur rendering when NanoVG is unavailable.
      * Uses standard Minecraft rendering with layered effects.
      */
-    private void renderFallbackBlurry(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
-        float blurLayers = Math.min(blurStrength.getValue().floatValue(), 8.0f);
+    private void renderFallbackBlurry(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float blurStrength) {
+        float blurLayers = Math.min(blurStrength, 8.0f);
 
         for (int i = 0; i < blurLayers; i++) {
             float layerAlpha = (alpha * 0.6f) / blurLayers;
@@ -359,8 +361,7 @@ public abstract class Element extends SettingHolder implements Global {
      * Fallback outlined rendering when NanoVG is unavailable.
      * Uses line drawing for acceptable quality.
      */
-    private void renderFallbackOutlined(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha) {
-        float strokeWidth = outlineWidth.getValue().floatValue();
+    private void renderFallbackOutlined(MatrixStack matrices, float x, float y, float width, float height, float radius, float alpha, float outlineWidth) {
         Color outlineColor = new Color(255, 255, 255, (int)(alpha * 255));
         int argb = outlineColor.getRGB();
 
@@ -377,10 +378,10 @@ public abstract class Element extends SettingHolder implements Global {
             /**
              * Draw the four sides and corners
              */
-            RenderUtil.drawLine(matrices, x + radius, y, x + width - radius, y, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x + width, y + radius, x + width, y + height - radius, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x + width - radius, y + height, x + radius, y + height, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x, y + height - radius, x, y + radius, strokeWidth, argb);
+            RenderUtil.drawLine(matrices, x + radius, y, x + width - radius, y, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x + width, y + radius, x + width, y + height - radius, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x + width - radius, y + height, x + radius, y + height, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x, y + height - radius, x, y + radius, outlineWidth, argb);
 
             /**
              * Draw corner arcs (simplified)
@@ -398,17 +399,17 @@ public abstract class Element extends SettingHolder implements Global {
                     float x2 = cornerX + (float)Math.cos(angle2) * radius;
                     float y2 = cornerY + (float)Math.sin(angle2) * radius;
 
-                    RenderUtil.drawLine(matrices, x1, y1, x2, y2, strokeWidth, argb);
+                    RenderUtil.drawLine(matrices, x1, y1, x2, y2, outlineWidth, argb);
                 }
             }
         } else {
             /**
              * Simple rectangle outline
              */
-            RenderUtil.drawLine(matrices, x, y, x + width, y, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x + width, y, x + width, y + height, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x + width, y + height, x, y + height, strokeWidth, argb);
-            RenderUtil.drawLine(matrices, x, y + height, x, y, strokeWidth, argb);
+            RenderUtil.drawLine(matrices, x, y, x + width, y, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x + width, y, x + width, y + height, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x + width, y + height, x, y + height, outlineWidth, argb);
+            RenderUtil.drawLine(matrices, x, y + height, x, y, outlineWidth, argb);
         }
     }
 
@@ -429,7 +430,7 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     /**
-     * Updated mouse click handler that accepts editing state as parameter
+     * Updated mouse click handler that accepts editing state as parameter with middle mouse button support
      */
     public void mouseClicked(double mouseX, double mouseY, int button, boolean isInEditMode) {
         if (!isInEditMode) return;
@@ -442,8 +443,15 @@ public abstract class Element extends SettingHolder implements Global {
                         mouseX - getPosition().x,
                         mouseY - getPosition().y
                 ));
+                isScaling = false;
             } else if (button == 1) {
                 this.toggle();
+            } else if (button == 2) {
+                /**
+                 * Middle mouse button activates scaling mode
+                 */
+                isScaling = true;
+                drag.dragging = false;
             }
         }
     }
@@ -534,23 +542,49 @@ public abstract class Element extends SettingHolder implements Global {
     public void mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0 && drag.isDragging()) {
             drag.dragging = false;
+        } else if (button == 2) {
+            /**
+             * Release middle mouse button to exit scaling mode
+             */
+            isScaling = false;
         }
     }
 
     /**
-     * Updated scroll handler that accepts editing state as parameter
+     * Updated scroll handler that accepts editing state and checks for scaling mode
      */
     public void handleScroll(double amount, boolean isInEditMode) {
         if (isInEditMode && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
             if (isLocked()) return;
 
-            float newScale = scale + (float)(amount * SCALE_FACTOR);
+            /**
+             * Only scale when in scaling mode (middle mouse button pressed) or with normal scroll
+             */
+            if (isScaling || !isScaling) {
+                float newScale = scale + (float)(amount * SCALE_FACTOR);
+                scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+            }
+        }
+    }
+
+    /**
+     * Special scaling method for middle mouse button + scroll wheel combination
+     */
+    public void handleScalingScroll(double amount, boolean isInEditMode) {
+        if (isInEditMode && isScaling && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
+            if (isLocked()) return;
+
+            /**
+             * Use a more precise scaling factor when in dedicated scaling mode
+             */
+            float preciseScaleFactor = SCALE_FACTOR * 0.5f;
+            float newScale = scale + (float)(amount * preciseScaleFactor);
             scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
         }
     }
 
     public void update(double mouseX, double mouseY) {
-        if (!getDrag().isDragging() || isLocked()) return;
+        if (!getDrag().isDragging() || isLocked() || isScaling) return;
 
         double newX = mouseX - getDrag().dragPositions.x;
         double newY = mouseY - getDrag().dragPositions.y;
@@ -632,11 +666,64 @@ public abstract class Element extends SettingHolder implements Global {
         this.locked = locked;
     }
 
+    public boolean isScaling() {
+        return isScaling;
+    }
+
+    public void setScaling(boolean scaling) {
+        this.isScaling = scaling;
+    }
+
     /**
      * Background type enumeration for cleaner type checking
      */
-    private enum BackgroundType {
+    public enum BackgroundType {
         NONE, HUD_SHADER, BLURRY, OUTLINED
+    }
+
+    /**
+     * Data structure to hold background settings
+     */
+    public static class BackgroundSettings {
+        public boolean enabled;
+        public BackgroundType type;
+        public float alpha;
+        public float radius;
+        public float blurStrength;
+        public float outlineWidth;
+
+        public BackgroundSettings(boolean enabled, BackgroundType type, float alpha, float radius, float blurStrength, float outlineWidth) {
+            this.enabled = enabled;
+            this.type = type;
+            this.alpha = alpha;
+            this.radius = radius;
+            this.blurStrength = blurStrength;
+            this.outlineWidth = outlineWidth;
+        }
+    }
+
+    /**
+     * Global background manager that provides settings to all elements
+     */
+    public static class BackgroundManager {
+        private static BackgroundSettings elementBackgroundSettings = new BackgroundSettings(true, BackgroundType.HUD_SHADER, 200, 2.0f, 8.0f, 1.5f);
+        private static BackgroundSettings textBackgroundSettings = new BackgroundSettings(false, BackgroundType.NONE, 200, 2.0f, 8.0f, 1.5f);
+
+        public static BackgroundSettings getElementBackgroundSettings() {
+            return elementBackgroundSettings;
+        }
+
+        public static BackgroundSettings getTextBackgroundSettings() {
+            return textBackgroundSettings;
+        }
+
+        public static void setElementBackgroundSettings(BackgroundSettings settings) {
+            elementBackgroundSettings = settings;
+        }
+
+        public static void setTextBackgroundSettings(BackgroundSettings settings) {
+            textBackgroundSettings = settings;
+        }
     }
 
     @Retention(RetentionPolicy.RUNTIME)

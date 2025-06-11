@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
 import dev.px.leapfrog.UI.Hud.API.Element;
+import dev.px.leapfrog.UI.Hud.API.HUDEditorSettings;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.UI.Hud.Impl.*;
 import dev.px.leapfrog.Util.Global;
@@ -16,13 +17,19 @@ import java.util.Collection;
 import java.util.function.Supplier;
 
 /**
+ * Manages all HUD elements and provides centralized access to HUD editor settings.
+ *
  * @author PX
  * @created 2025-02-22
  */
 public class ElementManager extends ArrayList<Element> implements Global {
 
+    private final HUDEditorSettings hudEditorSettings;
+
     public ElementManager() {
         Leapfrog.EVENT_BUS.register(this);
+
+        this.hudEditorSettings = new HUDEditorSettings();
 
         register(new ArmorElement());
         register(new ArrayListElement());
@@ -35,7 +42,6 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new PingElement());
         register(new PotionsElement());
         register(new ServerElement());
-        register(new SpotifyElement());
         register(new SpeedElement());
         register(new TargetHudElement());
         register(new WatermarkElement());
@@ -67,6 +73,8 @@ public class ElementManager extends ArrayList<Element> implements Global {
         if (mc.currentScreen instanceof HUDScreen) return;
         if (mc.currentScreen instanceof DropdownGUI dropdownGUI && dropdownGUI.getMasterContainer().getActiveTabIndex() == 1) return;
 
+        hudEditorSettings.updateGlobalBackgroundSettings();
+
         for (Element element : this) {
             if (!element.isToggled()) continue;
 
@@ -78,6 +86,16 @@ public class ElementManager extends ArrayList<Element> implements Global {
                     false
             );
         }
+    }
+
+    /**
+     * Gets the centralized HUD editor settings instance.
+     * This provides access to all global HUD configuration options.
+     *
+     * @return The HUD editor settings instance
+     */
+    public HUDEditorSettings getHudEditorSettings() {
+        return hudEditorSettings;
     }
 
     /**

@@ -36,7 +36,10 @@ public abstract class TextElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-        renderBackground(matrices, x, y, width, height);
+        /**
+         * Use the dedicated text background rendering method
+         */
+        renderTextBackground(matrices, x, y, width, height);
 
         float textX = x + BACKGROUND_PADDING;
 
