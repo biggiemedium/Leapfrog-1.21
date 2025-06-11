@@ -24,7 +24,6 @@ public class NanoVGRenderer {
 
     private static long nvgContext;
     private static float ratio;
-    private static final Random NOISE_RANDOM = new Random();
 
     /**
      * Initializes the NanoVG context

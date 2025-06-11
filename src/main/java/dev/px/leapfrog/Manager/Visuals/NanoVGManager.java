@@ -690,65 +690,6 @@ public class NanoVGManager implements Global {
     }
 
     /**
-     * Draws an image at the specified position
-     *
-     * @param x X position
-     * @param y Y position
-     * @param width Image width
-     * @param height Image height
-     * @param imageHandle Handle returned by createImage
-     * @param alpha Opacity (0.0-1.0)
-     */
-    public void drawImage(float x, float y, float width, float height, int imageHandle, float alpha) {
-        if (!initialized || imageHandle == 0) return;
-
-        long vg = NanoVGRenderer.getContext();
-
-        NanoVG.nvgBeginPath(vg);
-        NanoVG.nvgRect(vg, x, y, width, height);
-
-        NVGPaint imagePaint = NVGPaint.calloc();
-        NanoVG.nvgImagePattern(vg, x, y, width, height, 0, imageHandle, alpha, imagePaint);
-        NanoVG.nvgFillPaint(vg, imagePaint);
-        NanoVG.nvgFill(vg);
-        imagePaint.free();
-    }
-
-    /**
-     * Draws an image at the specified position with rotation
-     *
-     * @param x X position
-     * @param y Y position
-     * @param width Image width
-     * @param height Image height
-     * @param imageHandle Handle returned by createImage
-     * @param alpha Opacity (0.0-1.0)
-     * @param angle Rotation angle in radians
-     */
-    public void drawImageRotated(float x, float y, float width, float height, int imageHandle, float alpha, float angle) {
-        if (!initialized || imageHandle == 0) return;
-
-        long vg = NanoVGRenderer.getContext();
-
-        saveState();
-
-        translate(x + width/2, y + height/2);
-        rotate(angle);
-        translate(-(x + width/2), -(y + height/2));
-
-        NanoVG.nvgBeginPath(vg);
-        NanoVG.nvgRect(vg, x, y, width, height);
-
-        NVGPaint imagePaint = NVGPaint.calloc();
-        NanoVG.nvgImagePattern(vg, x, y, width, height, 0, imageHandle, alpha, imagePaint);
-        NanoVG.nvgFillPaint(vg, imagePaint);
-        NanoVG.nvgFill(vg);
-        imagePaint.free();
-
-        restoreState();
-    }
-
-    /**
      * Deletes an image when no longer needed
      *
      * @param imageHandle Handle of the image to delete

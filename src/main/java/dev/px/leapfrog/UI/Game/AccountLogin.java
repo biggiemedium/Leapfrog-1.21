@@ -19,6 +19,8 @@ import net.minecraft.util.Util;
 import java.net.URI;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Account management screen with Microsoft OAuth integration
@@ -50,9 +52,11 @@ public class AccountLogin extends Screen {
     private int statusColor = TEXT_COLOR;
     private boolean isLoggingIn = false;
     private CompletableFuture<Void> currentLoginTask;
+    private ExecutorService executor;
 
     public AccountLogin() {
         super(Text.literal("Account Manager"));
+        this.executor = Executors.newSingleThreadExecutor();
     }
 
     @Override
@@ -69,7 +73,6 @@ public class AccountLogin extends Screen {
 
         /**
          * Create the account list with proper positioning
-         * The widget needs to know its full width and position for proper rendering
          */
         this.accountList = new AccountListWidget(
                 this.client,
@@ -79,9 +82,6 @@ public class AccountLogin extends Screen {
                 36
         );
 
-        /**
-         * Position the list widget to match the panel bounds
-         */
         this.accountList.setPosition(panelX, listTop);
         this.addSelectableChild(this.accountList);
 
@@ -90,10 +90,6 @@ public class AccountLogin extends Screen {
                 button -> this.loginWithMicrosoft()
         ).dimensions(centerX - BUTTON_WIDTH / 2, panelY + PANEL_HEIGHT - 85, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
-        /**
-         * Calculate the total width needed for both small buttons with spacing
-         * Then center that total width to ensure perfect alignment
-         */
         int totalSmallButtonsWidth = SMALL_BUTTON_WIDTH * 2 + BUTTON_SPACING;
         int smallButtonsStartX = centerX - totalSmallButtonsWidth / 2;
 
@@ -169,26 +165,26 @@ public class AccountLogin extends Screen {
         return CompletableFuture.supplyAsync(() -> {
                     try {
                         setStatusMessage("Waiting for authorization...", TEXT_COLOR);
-                        String authCode = MicrosoftAuth.acquireMSAuthCode(state, MinecraftClient.getInstance()).get();
+                        String authCode = MicrosoftAuth.acquireMSAuthCode(state, this.executor).get();
 
                         setStatusMessage("Processing tokens...", TEXT_COLOR);
-                        java.util.Map<String, String> tokens = MicrosoftAuth.acquireMSAccessTokens(authCode, MinecraftClient.getInstance()).get();
+                        java.util.Map<String, String> tokens = MicrosoftAuth.acquireMSAccessTokens(authCode, this.executor).get();
 
                         setStatusMessage("Connecting to Xbox Live...", TEXT_COLOR);
                         String accessToken = tokens.get("access_token");
                         String refreshToken = tokens.get("refresh_token");
-                        String xboxToken = MicrosoftAuth.acquireXboxAccessToken(accessToken, MinecraftClient.getInstance()).get();
+                        String xboxToken = MicrosoftAuth.acquireXboxAccessToken(accessToken, this.executor).get();
 
                         setStatusMessage("Getting Xbox authentication...", TEXT_COLOR);
-                        java.util.Map<String, String> xstsData = MicrosoftAuth.acquireXboxXstsToken(xboxToken, MinecraftClient.getInstance()).get();
+                        java.util.Map<String, String> xstsData = MicrosoftAuth.acquireXboxXstsToken(xboxToken, this.executor).get();
 
                         setStatusMessage("Connecting to Minecraft...", TEXT_COLOR);
                         String xstsToken = xstsData.get("Token");
                         String userHash = xstsData.get("uhs");
-                        String mcToken = MicrosoftAuth.acquireMCAccessToken(xstsToken, userHash, MinecraftClient.getInstance()).get();
+                        String mcToken = MicrosoftAuth.acquireMCAccessToken(xstsToken, userHash, this.executor).get();
 
                         setStatusMessage("Getting profile...", TEXT_COLOR);
-                        Session session = MicrosoftAuth.login(mcToken, MinecraftClient.getInstance()).get();
+                        Session session = MicrosoftAuth.login(mcToken, this.executor).get();
 
                         return new LoginResult(session, accessToken, refreshToken, mcToken);
                     } catch (Exception e) {
@@ -247,29 +243,101 @@ public class AccountLogin extends Screen {
         this.statusColor = color;
     }
 
+    /**
+     * Fixed switchToAccount method that properly refreshes tokens and creates valid sessions
+     */
     private void switchToAccount(Account account) {
         if (account == null) return;
 
         try {
-            Session session = new Session(
-                    account.getUsername(),
-                    UUID.randomUUID(),
-                    account.getAccessToken(),
-                    java.util.Optional.empty(),
-                    java.util.Optional.empty(),
-                    Session.AccountType.MSA
-            );
+            setStatusMessage("Switching to " + account.getUsername() + "...", TEXT_COLOR);
 
-            ((IMixinMinecraftClient) this.client).setSession(session);
+            /**
+             * First try to refresh the Microsoft access token using the stored refresh token
+             * This ensures we have a valid token for Minecraft authentication
+             */
+            CompletableFuture.supplyAsync(() -> {
+                try {
+                    /**
+                     * Refresh the Microsoft access token using the stored refresh token
+                     */
+                    java.util.Map<String, String> refreshedTokens = MicrosoftAuth.refreshMSAccessTokens(
+                            account.getRefreshToken(), this.executor).get();
 
-            if (Leapfrog.ACCOUNT != null) {
-                Leapfrog.ACCOUNT.setCurrentAccount(account);
-            }
+                    String newAccessToken = refreshedTokens.get("access_token");
+                    String newRefreshToken = refreshedTokens.get("refresh_token");
 
-            setStatusMessage("Switched to: " + account.getUsername(), SUCCESS_COLOR);
-            updateButtonStates();
-            refreshAccountList();
-            Leapfrog.LOGGER.info("Account switched to: " + account.getUsername());
+                    /**
+                     * Update the account with the new tokens
+                     */
+                    account.setAccessToken(newAccessToken);
+                    account.setRefreshToken(newRefreshToken);
+
+                    /**
+                     * Follow the complete authentication chain to get a valid Minecraft token
+                     */
+                    String xboxToken = MicrosoftAuth.acquireXboxAccessToken(newAccessToken, this.executor).get();
+                    java.util.Map<String, String> xstsData = MicrosoftAuth.acquireXboxXstsToken(xboxToken, this.executor).get();
+                    String xstsToken = xstsData.get("Token");
+                    String userHash = xstsData.get("uhs");
+                    String mcToken = MicrosoftAuth.acquireMCAccessToken(xstsToken, userHash, this.executor).get();
+
+                    /**
+                     * Get the fresh session with proper UUID and token
+                     */
+                    return MicrosoftAuth.login(mcToken, this.executor).get();
+
+                } catch (Exception e) {
+                    throw new RuntimeException("Token refresh failed: " + e.getMessage(), e);
+                }
+            }).thenAccept(session -> {
+                /**
+                 * Execute on the main thread to avoid threading issues
+                 */
+                MinecraftClient.getInstance().execute(() -> {
+                    try {
+                        /**
+                         * Set the properly authenticated session
+                         */
+                        ((IMixinMinecraftClient) this.client).setSession(session);
+
+                        if (Leapfrog.ACCOUNT != null) {
+                            Leapfrog.ACCOUNT.setCurrentAccount(account);
+                        }
+
+                        /**
+                         * Save the updated account with refreshed tokens
+                         */
+                        if (Leapfrog.CONFIG != null) {
+                            AccountConfig accountConfig = Leapfrog.CONFIG.getConfig(AccountConfig.class);
+                            if (accountConfig != null) {
+                                accountConfig.save();
+                            }
+                        }
+
+                        setStatusMessage("Successfully switched to: " + account.getUsername(), SUCCESS_COLOR);
+                        updateButtonStates();
+                        refreshAccountList();
+                        Leapfrog.LOGGER.info("Account switched to: " + account.getUsername());
+
+                    } catch (Exception e) {
+                        setStatusMessage("Failed to set session: " + e.getMessage(), ERROR_COLOR);
+                        Leapfrog.LOGGER.error("Session setting failed", e);
+                    }
+                });
+            }).exceptionally(throwable -> {
+                /**
+                 * Handle token refresh failures on the main thread
+                 */
+                MinecraftClient.getInstance().execute(() -> {
+                    String errorMsg = throwable.getCause() != null ?
+                            throwable.getCause().getMessage() : throwable.getMessage();
+                    setStatusMessage("Account switch failed: " + errorMsg, ERROR_COLOR);
+                    Leapfrog.LOGGER.error("Account switch failed for " + account.getUsername(), throwable);
+                });
+                return null;
+            });
+
         } catch (Exception e) {
             setStatusMessage("Failed to switch accounts: " + e.getMessage(), ERROR_COLOR);
             Leapfrog.LOGGER.error("Account switch failed", e);
@@ -415,6 +483,9 @@ public class AccountLogin extends Screen {
         if (currentLoginTask != null && !currentLoginTask.isDone()) {
             currentLoginTask.cancel(true);
         }
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdown();
+        }
         isLoggingIn = false;
         super.close();
     }
@@ -442,44 +513,26 @@ public class AccountLogin extends Screen {
             this.centerListVertically = false;
         }
 
-        /**
-         * Override the row width to provide proper margins within the panel
-         */
         @Override
         public int getRowWidth() {
             return PANEL_WIDTH - 40;
         }
 
-        /**
-         * Override row left positioning to center the content properly
-         */
         @Override
         public int getRowLeft() {
             return this.getX() + 20;
         }
 
-        /**
-         * Position the scrollbar appropriately
-         */
         @Override
         protected int getScrollbarX() {
             return this.getX() + this.width - 16;
         }
 
-        /**
-         * Custom background rendering for better visual integration
-         */
         @Override
         protected void drawMenuListBackground(DrawContext context) {
-            /**
-             * Draw a subtle background that fits within the panel
-             */
             context.fill(this.getX() + 10, this.getY(), this.getX() + this.width - 10, this.getBottom(), 0x20000000);
         }
 
-        /**
-         * Custom scissor bounds to prevent content from rendering outside the panel
-         */
         @Override
         protected void enableScissor(DrawContext context) {
             context.enableScissor(this.getX() + 10, this.getY(), this.getX() + this.width - 10, this.getBottom());

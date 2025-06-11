@@ -22,4 +22,8 @@ public class Velocity extends Module {
            // .add(new MMCVelocity("Mine Men", this))
             .setDefault("Standard");
 
+    @Override
+    public String getMetaData() {
+        return this.mode.getName();
+    }
 }

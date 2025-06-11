@@ -131,27 +131,6 @@ public abstract class Element extends SettingHolder implements Global {
         RenderUtil.drawHUDElement(matrices, x, y, width, height, width, height, radius, 1.0f, alpha / 255.0f, 0.0f, 0.0f, c1, c2, c3, c4);
     }
 
-    public void handleInput(double mouseX, double mouseY, int button) {
-        boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
-                (mc.currentScreen instanceof DropdownGUI dropdownGUI &&
-                        dropdownGUI.getMasterContainer().getActiveTabIndex() == 1);
-
-        if (!isInEditMode) return;
-        if (isLocked()) return;
-
-        if (isHovered(mouseX, mouseY)) {
-            if (button == 0) {
-                drag.dragging = true;
-                drag.setDragPositions(new Vec2d(
-                        mouseX - position.x,
-                        mouseY - position.y
-                ));
-            } else if (button == 1) {
-                this.toggle();
-            }
-        }
-    }
-
     public void mouseClicked(double mouseX, double mouseY, int button) {
         boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
                 (mc.currentScreen instanceof DropdownGUI dropdownGUI &&

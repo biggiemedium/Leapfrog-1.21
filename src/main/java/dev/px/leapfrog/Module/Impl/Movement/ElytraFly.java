@@ -6,6 +6,7 @@ import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerTravelEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Movement.elyraFly.ElytraBounce;
+import dev.px.leapfrog.Module.Impl.Movement.elyraFly.ElytraControl;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
@@ -33,6 +34,7 @@ public class ElytraFly extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new ElytraBounce("Bounce", this))
+            .add(new ElytraControl("Control", this))
             .setDefault("Bounce");
 
 
