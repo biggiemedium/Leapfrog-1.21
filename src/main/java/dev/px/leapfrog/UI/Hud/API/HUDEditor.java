@@ -46,7 +46,7 @@ public class HUDEditor implements Global {
      */
     public void onRender(DrawContext context, int mouseX, int mouseY, float delta, boolean editingEnabled) {
         if (editingEnabled) {
-            Leapfrog.ELEMENT.getHudEditorSettings().updateGlobalBackgroundSettings();
+            Leapfrog.ELEMENT.getHudEditorSettings().updateGlobalSettings();
         }
 
         MatrixStack matrices = context.getMatrices();

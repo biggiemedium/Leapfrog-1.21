@@ -36,38 +36,21 @@ public abstract class TextElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-        /**
-         * Use the dedicated text background rendering method
-         */
         renderTextBackground(matrices, x, y, width, height);
 
         float textX = x + BACKGROUND_PADDING;
 
-        float textHeight = HUDFont.getFontHeight(displayText);
+        float textHeight = getTextHeight(displayText);
         float elementCenterY = y + (height / 2.0f);
-
         float textY = elementCenterY - (textHeight / 2.0f) + TEXT_Y_OFFSET;
 
-        HUDFont.drawString(
-                matrices,
-                displayText,
-                textX + 0.5f,
-                textY + 0.5f,
-                new Color(0, 0, 0, 180).getRGB()
-        );
-
-        HUDFont.drawString(
-                matrices,
-                displayText,
-                textX,
-                textY,
-                TEXT_COLOR.getRGB()
-        );
+        renderText(matrices, displayText, textX + 0.5f, textY + 0.5f, new Color(0, 0, 0, 180).getRGB());
+        renderText(matrices, displayText, textX, textY, TEXT_COLOR.getRGB());
     }
 
     private void updateSize() {
-        float textWidth = HUDFont.getStringWidth(displayText);
-        float textHeight = HUDFont.getFontHeight(displayText);
+        float textWidth = getTextWidth(displayText);
+        float textHeight = getTextHeight(displayText);
 
         float totalWidth = textWidth + (BACKGROUND_PADDING * 2);
         float totalHeight = textHeight + (BACKGROUND_PADDING);
@@ -94,5 +77,4 @@ public abstract class TextElement extends Element {
         if (!isHovered(mouseX, mouseY)) return;
         super.mouseClicked(mouseX, mouseY, button, isInEditMode);
     }
-
 }

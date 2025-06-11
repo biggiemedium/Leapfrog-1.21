@@ -53,7 +53,7 @@ public class HUDEditorSettings extends SettingHolder {
 
         this.textBackgroundType = new ModeSetting("Text Background", this)
                 .add(new SubMode("HUD Shader"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
-                .setDefault("None");
+                .setDefault("HUD Shader");
 
         this.textBackgroundAlpha = new NumberSetting("Text Alpha", this, 200, 1, 255, 0,
                 () -> getCurrentTextBackgroundType() == Element.BackgroundType.NONE);
@@ -103,10 +103,10 @@ public class HUDEditorSettings extends SettingHolder {
     }
 
     /**
-     * Updates the global background settings that elements will use.
+     * Updates the global settings that elements will use.
      * This method should be called before rendering to ensure settings are synchronized.
      */
-    public void updateGlobalBackgroundSettings() {
+    public void updateGlobalSettings() {
         Element.BackgroundType elementType = getCurrentElementBackgroundType();
         Element.BackgroundSettings elementSettings = new Element.BackgroundSettings(
                 elementType != Element.BackgroundType.NONE,

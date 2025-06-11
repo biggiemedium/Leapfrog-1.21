@@ -19,11 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * TODO:
- * Rework Gui -> Add Client settings
- * Rework Gui -> Change button colors
- * Rework Gui -> Add scaling & Animations
- * Rework Gui -> Add grey to foreground of hud elements
- * Rework Gui-> Add Dropdown gui
+ *
+ * Fix Element class -> rework our elements to work with our new implementation
+ * Text Element Rework -> Add FontUtil and NanoVG Font options. Set default to NanoVG
+ * Fix NanoVG Text scaling -> FontRenderer uses sizePx / 2f while NanoVG directly uses the size -> THIS IS A BIG TASK YOU WILL HAVE TO REWRITE YOUR GUI CODE
  */
 public class Leapfrog implements ClientModInitializer {
 

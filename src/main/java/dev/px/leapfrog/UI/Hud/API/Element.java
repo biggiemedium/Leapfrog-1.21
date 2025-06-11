@@ -16,6 +16,7 @@ import dev.px.leapfrog.Util.Render.Font.FontRenderer;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import dev.px.leapfrog.Util.Render.RenderUtil;
+import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
@@ -68,6 +69,27 @@ public abstract class Element extends SettingHolder implements Global {
     public abstract void render(MatrixStack matrices, double mouseX, double mouseY, float delta);
 
     /**
+     * Renders text using the HUD font renderer
+     */
+    protected void renderText(MatrixStack matrices, String text, float x, float y, int color) {
+        HUDFont.drawString(matrices, text, x, y, color);
+    }
+
+    /**
+     * Gets text width using the HUD font renderer
+     */
+    protected float getTextWidth(String text) {
+        return HUDFont.getStringWidth(text);
+    }
+
+    /**
+     * Gets text height using the HUD font renderer
+     */
+    protected float getTextHeight(String text) {
+        return HUDFont.getFontHeight(text);
+    }
+
+    /**
      * Updated renderWithScale method that accepts editing state as parameter
      */
     public void renderWithScale(MatrixStack matrices, double mouseX, double mouseY, float delta, boolean isInEditMode) {
@@ -113,20 +135,14 @@ public abstract class Element extends SettingHolder implements Global {
         RenderUtil.drawLine(matrices, x - 2, y - 2, x - 2, y + height + 2, 1.0f, borderColor);
         RenderUtil.drawLine(matrices, x + width + 2, y - 2, x + width + 2, y + height + 2, 1.0f, borderColor);
 
-        /**
-         * Show scaling indicator when element is in scaling mode
-         */
         if (isScaling) {
             String scaleText = String.format("%.1fx", scale);
-            float textWidth = HUDFont.getStringWidth(scaleText);
-            float textHeight = HUDFont.getFontHeight(scaleText);
+            float textWidth = getTextWidth(scaleText);
+            float textHeight = getTextHeight(scaleText);
 
             float textX = x + width + 5;
             float textY = y - textHeight - 2;
 
-            /**
-             * Ensure the scale indicator stays within screen bounds
-             */
             if (textX + textWidth > mc.getWindow().getScaledWidth()) {
                 textX = x - textWidth - 5;
             }
@@ -139,7 +155,7 @@ public abstract class Element extends SettingHolder implements Global {
                     textX + textWidth + 2, textY + textHeight + 1,
                     0x80000000);
 
-            HUDFont.drawString(matrices, scaleText, textX, textY, 0xFF00FF00);
+            renderText(matrices, scaleText, textX, textY, 0xFF00FF00);
         }
     }
 
@@ -214,9 +230,6 @@ public abstract class Element extends SettingHolder implements Global {
         try {
             long vg = Leapfrog.NANOVG.getContext();
 
-            /**
-             * Create a subtle background blur shadow first for depth
-             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x - 1, y - 1, width + 2, height + 2, radius + 1);
 
@@ -226,9 +239,6 @@ public abstract class Element extends SettingHolder implements Global {
             NanoVGRenderer.boxGradient(vg, x, y, width, height, radius, 2.0f, shadowColor, shadowTransparent);
             NanoVGRenderer.fill(vg);
 
-            /**
-             * Main glass background - subtle and translucent to allow text readability
-             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x, y, width, height, radius);
 
@@ -236,10 +246,6 @@ public abstract class Element extends SettingHolder implements Global {
             NanoVGRenderer.setFillColor(vg, glassBase);
             NanoVGRenderer.fill(vg);
 
-            /**
-             * Create the frosted glass blur effect using multiple box gradients
-             * This simulates the light scattering that happens in real frosted glass
-             */
             float blurDistance = Math.min(blurStrength * 0.6f, 8.0f);
 
             for (int i = 0; i < 3; i++) {
@@ -258,9 +264,6 @@ public abstract class Element extends SettingHolder implements Global {
                 NanoVGRenderer.fill(vg);
             }
 
-            /**
-             * Add the signature glass highlight at the top for authenticity
-             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRectVarying(vg, x + 0.5f, y + 0.5f, width - 1, height * 0.4f,
                     Math.max(0, radius - 0.5f), Math.max(0, radius - 0.5f), 0, 0);
@@ -271,9 +274,6 @@ public abstract class Element extends SettingHolder implements Global {
             NanoVGRenderer.linearGradient(vg, x, y, x, y + height * 0.4f, topHighlight, bottomHighlight);
             NanoVGRenderer.fill(vg);
 
-            /**
-             * Add a very subtle border to define the glass edge
-             */
             NanoVGRenderer.beginPath(vg);
             NanoVGRenderer.roundedRect(vg, x, y, width, height, radius);
 
@@ -302,16 +302,10 @@ public abstract class Element extends SettingHolder implements Global {
         try {
             Color outlineColor = new Color(255, 255, 255, (int)(alpha * 255));
 
-            /**
-             * Use NanoVG's superior outline rendering for pixel-perfect results
-             */
             Leapfrog.NANOVG.drawRoundedRectOutline(
                     x, y, width, height, radius, outlineColor, outlineWidth
             );
 
-            /**
-             * Add a subtle inner shadow for depth without background fill
-             */
             if (outlineWidth > 1.0f) {
                 Color innerShadow = new Color(0, 0, 0, (int)(alpha * 30));
                 float inset = outlineWidth * 0.5f;
@@ -350,9 +344,6 @@ public abstract class Element extends SettingHolder implements Global {
             );
         }
 
-        /**
-         * Add highlight effect
-         */
         Color highlight = new Color(255, 255, 255, (int)(alpha * 15));
         RenderUtil.drawHUDElement(matrices, x, y, width, height * 0.2f, radius, highlight.getAlpha());
     }
@@ -365,27 +356,15 @@ public abstract class Element extends SettingHolder implements Global {
         Color outlineColor = new Color(255, 255, 255, (int)(alpha * 255));
         int argb = outlineColor.getRGB();
 
-        /**
-         * Draw outline using line segments for rounded rectangle
-         */
         if (radius > 0) {
-            /**
-             * For rounded rectangles, approximate with line segments
-             */
             int segments = Math.max(4, Math.min(12, (int)(radius)));
             float angleStep = (float)(Math.PI / 2) / segments;
 
-            /**
-             * Draw the four sides and corners
-             */
             RenderUtil.drawLine(matrices, x + radius, y, x + width - radius, y, outlineWidth, argb);
             RenderUtil.drawLine(matrices, x + width, y + radius, x + width, y + height - radius, outlineWidth, argb);
             RenderUtil.drawLine(matrices, x + width - radius, y + height, x + radius, y + height, outlineWidth, argb);
             RenderUtil.drawLine(matrices, x, y + height - radius, x, y + radius, outlineWidth, argb);
 
-            /**
-             * Draw corner arcs (simplified)
-             */
             for (int corner = 0; corner < 4; corner++) {
                 float cornerX = (corner % 2 == 0) ? x + radius : x + width - radius;
                 float cornerY = (corner < 2) ? y + radius : y + height - radius;
@@ -403,9 +382,6 @@ public abstract class Element extends SettingHolder implements Global {
                 }
             }
         } else {
-            /**
-             * Simple rectangle outline
-             */
             RenderUtil.drawLine(matrices, x, y, x + width, y, outlineWidth, argb);
             RenderUtil.drawLine(matrices, x + width, y, x + width, y + height, outlineWidth, argb);
             RenderUtil.drawLine(matrices, x + width, y + height, x, y + height, outlineWidth, argb);
@@ -447,9 +423,6 @@ public abstract class Element extends SettingHolder implements Global {
             } else if (button == 1) {
                 this.toggle();
             } else if (button == 2) {
-                /**
-                 * Middle mouse button activates scaling mode
-                 */
                 isScaling = true;
                 drag.dragging = false;
             }
@@ -543,9 +516,6 @@ public abstract class Element extends SettingHolder implements Global {
         if (button == 0 && drag.isDragging()) {
             drag.dragging = false;
         } else if (button == 2) {
-            /**
-             * Release middle mouse button to exit scaling mode
-             */
             isScaling = false;
         }
     }
@@ -557,9 +527,6 @@ public abstract class Element extends SettingHolder implements Global {
         if (isInEditMode && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
             if (isLocked()) return;
 
-            /**
-             * Only scale when in scaling mode (middle mouse button pressed) or with normal scroll
-             */
             if (isScaling || !isScaling) {
                 float newScale = scale + (float)(amount * SCALE_FACTOR);
                 scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
@@ -574,9 +541,6 @@ public abstract class Element extends SettingHolder implements Global {
         if (isInEditMode && isScaling && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
             if (isLocked()) return;
 
-            /**
-             * Use a more precise scaling factor when in dedicated scaling mode
-             */
             float preciseScaleFactor = SCALE_FACTOR * 0.5f;
             float newScale = scale + (float)(amount * preciseScaleFactor);
             scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
@@ -584,7 +548,7 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     public void update(double mouseX, double mouseY) {
-        if (!getDrag().isDragging() || isLocked() || isScaling) return;
+        if (!getDrag().isDragging() || isLocked() || isScaling()) return;
 
         double newX = mouseX - getDrag().dragPositions.x;
         double newY = mouseY - getDrag().dragPositions.y;

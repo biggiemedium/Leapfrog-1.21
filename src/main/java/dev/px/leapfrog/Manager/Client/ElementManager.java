@@ -73,7 +73,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         if (mc.currentScreen instanceof HUDScreen) return;
         if (mc.currentScreen instanceof DropdownGUI dropdownGUI && dropdownGUI.getMasterContainer().getActiveTabIndex() == 1) return;
 
-        hudEditorSettings.updateGlobalBackgroundSettings();
+        hudEditorSettings.updateGlobalSettings(); // Maybe get rid of this? Do we need to check this every frame? sounds taxing...
 
         for (Element element : this) {
             if (!element.isToggled()) continue;
