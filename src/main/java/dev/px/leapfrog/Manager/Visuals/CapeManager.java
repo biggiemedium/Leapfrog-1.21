@@ -25,7 +25,6 @@ public class CapeManager extends ArrayList<CapeUser> implements Global {
         addCapeUser(UUID.fromString("4c60d627-586b-40e2-97d3-6afa8c581bc3"), "PX__", CapeUser.CapeStatus.Developer);
         addCapeUser(UUID.fromString("436b876a-4a67-4343-880c-c22686845599"), "Rhythem", CapeUser.CapeStatus.Developer);
 
-
     }
 
     /**

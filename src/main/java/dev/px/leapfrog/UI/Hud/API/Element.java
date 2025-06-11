@@ -5,6 +5,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.UI.Containers.Draggable;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.Global;
@@ -34,7 +35,7 @@ public abstract class Element extends SettingHolder implements Global {
     private boolean locked, background;
     protected FontRenderer HUDFont = FontUtil.regular16;
 
-    private static final float SCALE_FACTOR = 0.1f; // 10% scale change per scroll
+    private static final float SCALE_FACTOR = 0.1f;
     private static final float MIN_SCALE = 0.5f;
     private static final float MAX_SCALE = 2.0f;
 
@@ -51,7 +52,7 @@ public abstract class Element extends SettingHolder implements Global {
             this.defaultPosition = getInterface().anchor();
             this.drag = new Draggable();
             this.scale = 1.0f;
-            this.locked = getInterface().locked(); // Initialize locked state from annotation
+            this.locked = getInterface().locked();
             this.background = getInterface().background();
             this.backgroundShader = new BooleanSetting("Background", this, true, () -> background);
             this.backgroundAlpha = new NumberSetting("Background Alpha", this, 200, 1, 255, 0, () -> background);
@@ -67,8 +68,11 @@ public abstract class Element extends SettingHolder implements Global {
 
         matrices.push();
 
-        // Draw edit mode rectangle if in HUD screen first (BEFORE scaling)
-        if (mc.currentScreen instanceof HUDScreen) {
+        boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
+                (mc.currentScreen instanceof DropdownGUI dropdownGUI &&
+                        dropdownGUI.getMasterContainer().getActiveTabIndex() == 1);
+
+        if (isInEditMode) {
             drawEditingRect(matrices);
         }
 
@@ -84,10 +88,9 @@ public abstract class Element extends SettingHolder implements Global {
     private void drawEditingRect(MatrixStack matrices) {
         float x = (float) position.x;
         float y = (float) position.y;
-        float width = (float) size.x;
-        float height = (float) size.y;
+        float width = (float) (size.x * scale);
+        float height = (float) (size.y * scale);
 
-        // Draw a red border for locked elements, white for unlocked
         int borderColor = isLocked() ? 0xFFFF5050 : 0xFFFFFFFF;
 
         RenderUtil.drawRect(
@@ -129,7 +132,11 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     public void handleInput(double mouseX, double mouseY, int button) {
-        if (!(mc.currentScreen instanceof HUDScreen)) return;
+        boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
+                (mc.currentScreen instanceof DropdownGUI dropdownGUI &&
+                        dropdownGUI.getMasterContainer().getActiveTabIndex() == 1);
+
+        if (!isInEditMode) return;
         if (isLocked()) return;
 
         if (isHovered(mouseX, mouseY)) {
@@ -146,7 +153,11 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (!(mc.currentScreen instanceof HUDScreen)) return;
+        boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
+                (mc.currentScreen instanceof DropdownGUI dropdownGUI &&
+                        dropdownGUI.getMasterContainer().getActiveTabIndex() == 1);
+
+        if (!isInEditMode) return;
         if (isLocked()) return;
 
         if (isHovered(mouseX, mouseY)) {
@@ -264,12 +275,15 @@ public abstract class Element extends SettingHolder implements Global {
     }
 
     public void handleScroll(double amount) {
-        if (mc.currentScreen instanceof HUDScreen && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
+        boolean isInEditMode = (mc.currentScreen instanceof HUDScreen) ||
+                (mc.currentScreen instanceof DropdownGUI dropdownGUI &&
+                        dropdownGUI.getMasterContainer().getActiveTabIndex() == 1);
+
+        if (isInEditMode && isHovered(mc.mouse.getX(), mc.mouse.getY())) {
             if (isLocked()) return;
 
             float newScale = scale + (float)(amount * SCALE_FACTOR);
             scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
-            updateEffectiveSize();
         }
     }
 
@@ -288,21 +302,9 @@ public abstract class Element extends SettingHolder implements Global {
         setPosition(new Vec2d(newX, newY));
     }
 
-    private void updateEffectiveSize() {
-        Vec2d baseSize = new Vec2d(
-                HUDFont.getStringWidth(description),
-                HUDFont.getFontHeight(description)
-        );
-        this.size = new Vec2d(
-                baseSize.x * scale,
-                baseSize.y * scale
-        );
-    }
-
     public boolean isHovered(double mouseX, double mouseY) {
-        Vec2d size = getSize();
-        double effectiveWidth = Math.max(size.x * scale, 10);
-        double effectiveHeight = Math.max(size.y * scale, 10);
+        double effectiveWidth = size.x * scale;
+        double effectiveHeight = size.y * scale;
 
         return mouseX >= position.x && mouseX <= position.x + effectiveWidth &&
                 mouseY >= position.y && mouseY <= position.y + effectiveHeight;
@@ -358,7 +360,6 @@ public abstract class Element extends SettingHolder implements Global {
 
     public void setScale(float scale) {
         this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
-        updateEffectiveSize();
     }
 
     public boolean isLocked() {

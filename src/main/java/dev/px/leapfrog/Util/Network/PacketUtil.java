@@ -21,6 +21,7 @@ public class PacketUtil implements Global {
     }
 
     public static void sendIgnoredPacket(Packet<?> packet) {
+        if (mc.getNetworkHandler() == null) return;
         mc.getNetworkHandler().getConnection().send(packet, null, true);
     }
 }

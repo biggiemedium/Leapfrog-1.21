@@ -1,8 +1,7 @@
 package dev.px.leapfrog.mixin.GUI;
 
 import dev.px.leapfrog.Leapfrog;
-import net.minecraft.client.gui.CubeMapRenderer;
-import net.minecraft.client.gui.RotatingCubeMapRenderer;
+import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Final;
@@ -17,7 +16,7 @@ import java.io.File;
 import java.util.Random;
 
 @Mixin(Screen.class)
-public class MixinScreen {
+public abstract class MixinScreen {
 
     @Shadow
     @Final
@@ -30,6 +29,8 @@ public class MixinScreen {
     protected static RotatingCubeMapRenderer ROTATING_PANORAMA_RENDERER;
 
     @Shadow public int height;
+
+    @Shadow public int width;
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void modifyCubeMapRenderer(CallbackInfo ci) {

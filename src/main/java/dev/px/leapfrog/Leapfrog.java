@@ -66,6 +66,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static ShaderManager SHADER;
 	public static SessionManager SESSION;
 	public static KeybindingManager KEYBINDING;
+	public static AccountManager ACCOUNT;
 
 	/**
 	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient#start(RunArgs, CallbackInfo)  
@@ -83,6 +84,8 @@ public class Leapfrog implements ClientModInitializer {
 		SPOTIFY = new SpotifyManager();
 
 		FONT = new FontManager();
+
+		ACCOUNT = new AccountManager();
 
 		MODULE = new ModuleManager();
 		LOGGER.info("ModuleManager initialized successfully.");

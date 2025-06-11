@@ -448,4 +448,12 @@ public class DropdownMasterContainer implements IComponent, IScroll {
     public Vec2d getPosition() {
         return position;
     }
+
+    /**
+     * Gets the currently active tab index
+     * @return the active tab index (0=Modules, 1=HUD Elements, 2=Themes)
+     */
+    public int getActiveTabIndex() {
+        return activeTabIndex;
+    }
 }

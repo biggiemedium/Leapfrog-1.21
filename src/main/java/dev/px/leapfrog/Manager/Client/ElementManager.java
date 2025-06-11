@@ -3,6 +3,7 @@ package dev.px.leapfrog.Manager.Client;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.UI.Hud.Impl.*;
@@ -38,7 +39,6 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new SpeedElement());
         register(new TargetHudElement());
         register(new WatermarkElement());
-
     }
 
     public void register(Element element) {
@@ -64,7 +64,8 @@ public class ElementManager extends ArrayList<Element> implements Global {
         if (mc.player == null || mc.world == null) return;
         if (mc.gameRenderer == null) return;
         if (mc.getDebugHud().shouldShowDebugHud()) return;
-        if(mc.currentScreen instanceof HUDScreen) return;
+        if (mc.currentScreen instanceof HUDScreen) return;
+        if (mc.currentScreen instanceof DropdownGUI dropdownGUI && dropdownGUI.getMasterContainer().getActiveTabIndex() == 1) return;
 
         for (Element element : this) {
             if (!element.isToggled()) continue;
@@ -76,7 +77,6 @@ public class ElementManager extends ArrayList<Element> implements Global {
                     event.getDelta()
             );
         }
-
     }
 
     /**
@@ -166,5 +166,4 @@ public class ElementManager extends ArrayList<Element> implements Global {
     public Collection<Element> getAllElements() {
         return this;
     }
-
 }
