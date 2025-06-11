@@ -4,49 +4,50 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Client.AccountManager;
 import dev.px.leapfrog.Util.Account.Account;
 import dev.px.leapfrog.Util.Account.MicrosoftAuth;
+import dev.px.leapfrog.Util.File.Impl.AccountConfig;
 import dev.px.leapfrog.mixin.Accessor.IMixinMinecraftClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Selectable;
+import net.minecraft.client.gui.Drawable;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.TextWidget;
 import net.minecraft.client.session.Session;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Util;
 
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executors;
 
 /**
- * Account login screen that provides Microsoft OAuth authentication functionality
- *
- * @see dev.px.leapfrog.Util.Account.MicrosoftAuth
- * @see dev.px.leapfrog.Manager.Client.AccountManager
+ * Account management screen with Microsoft OAuth integration
  */
 public class AccountLogin extends Screen {
 
+    private static final int PANEL_WIDTH = 400;
+    private static final int PANEL_HEIGHT = 460;
     private static final int BUTTON_WIDTH = 200;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int HEADER_HEIGHT = 60;
-    private static final int FOOTER_HEIGHT = 80;
+    private static final int SMALL_BUTTON_WIDTH = 95;
+    private static final int BUTTON_SPACING = 10;
+
+    private static final int BACKGROUND_COLOR = 0xC0101010;
+    private static final int PANEL_COLOR = 0xFF2D2D30;
+    private static final int BORDER_COLOR = 0xFF404040;
+    private static final int SUCCESS_COLOR = 0xFF107C10;
+    private static final int ERROR_COLOR = 0xFFD13438;
+    private static final int TEXT_COLOR = 0xFFFFFFFF;
+    private static final int SECONDARY_TEXT_COLOR = 0xFFB3B3B3;
 
     private AccountListWidget accountList;
     private ButtonWidget addAccountButton;
     private ButtonWidget logoutButton;
     private ButtonWidget backButton;
+    private ButtonWidget refreshButton;
 
     private String statusMessage = "";
-    private int statusColor = 0xFFFFFF;
+    private int statusColor = TEXT_COLOR;
     private boolean isLoggingIn = false;
     private CompletableFuture<Void> currentLoginTask;
 
@@ -58,54 +59,63 @@ public class AccountLogin extends Screen {
     protected void init() {
         super.init();
 
+        int panelX = (this.width - PANEL_WIDTH) / 2;
+        int panelY = (this.height - PANEL_HEIGHT) / 2;
         int centerX = this.width / 2;
-        int listTop = HEADER_HEIGHT;
-        int listBottom = this.height - FOOTER_HEIGHT;
+
+        int listTop = panelY + 70;
+        int listBottom = panelY + PANEL_HEIGHT - 100;
+        int listHeight = listBottom - listTop;
 
         /**
-         * Updated init method section for AccountListWidget instantiation
+         * Create the account list with proper positioning
+         * The widget needs to know its full width and position for proper rendering
          */
         this.accountList = new AccountListWidget(
                 this.client,
-                this.width,
-                this.height,
+                PANEL_WIDTH,
+                listHeight,
                 listTop,
-                listBottom
+                36
         );
 
+        /**
+         * Position the list widget to match the panel bounds
+         */
+        this.accountList.setPosition(panelX, listTop);
         this.addSelectableChild(this.accountList);
 
-        this.addAccountButton = ButtonWidget.builder(
-                        Text.literal("Add Microsoft Account"),
-                        button -> this.loginWithMicrosoft()
-                )
-                .dimensions(centerX - BUTTON_WIDTH / 2, this.height - 65, BUTTON_WIDTH, BUTTON_HEIGHT)
-                .build();
-        this.addDrawableChild(this.addAccountButton);
+        this.addAccountButton = this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Add Microsoft Account"),
+                button -> this.loginWithMicrosoft()
+        ).dimensions(centerX - BUTTON_WIDTH / 2, panelY + PANEL_HEIGHT - 85, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
-        this.logoutButton = ButtonWidget.builder(
-                        Text.literal("Logout Current Account"),
-                        button -> this.logoutCurrentAccount()
-                )
-                .dimensions(centerX - BUTTON_WIDTH / 2, this.height - 40, BUTTON_WIDTH, BUTTON_HEIGHT)
-                .build();
-        this.addDrawableChild(this.logoutButton);
+        /**
+         * Calculate the total width needed for both small buttons with spacing
+         * Then center that total width to ensure perfect alignment
+         */
+        int totalSmallButtonsWidth = SMALL_BUTTON_WIDTH * 2 + BUTTON_SPACING;
+        int smallButtonsStartX = centerX - totalSmallButtonsWidth / 2;
 
-        this.backButton = ButtonWidget.builder(
-                        Text.literal("Back"),
-                        button -> this.close()
-                )
-                .dimensions(centerX - BUTTON_WIDTH / 2, this.height - 15, BUTTON_WIDTH, BUTTON_HEIGHT)
-                .build();
-        this.addDrawableChild(this.backButton);
+        this.logoutButton = this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Logout"),
+                button -> this.logoutCurrentAccount()
+        ).dimensions(smallButtonsStartX, panelY + PANEL_HEIGHT - 60, SMALL_BUTTON_WIDTH, BUTTON_HEIGHT).build());
+
+        this.refreshButton = this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Refresh"),
+                button -> this.refreshAccountList()
+        ).dimensions(smallButtonsStartX + SMALL_BUTTON_WIDTH + BUTTON_SPACING, panelY + PANEL_HEIGHT - 60, SMALL_BUTTON_WIDTH, BUTTON_HEIGHT).build());
+
+        this.backButton = this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Back"),
+                button -> this.close()
+        ).dimensions(centerX - BUTTON_WIDTH / 2, panelY + PANEL_HEIGHT - 35, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
         refreshAccountList();
         updateButtonStates();
     }
 
-    /**
-     * Refreshes the account list display
-     */
     private void refreshAccountList() {
         this.accountList.clearAllEntries();
 
@@ -116,9 +126,6 @@ public class AccountLogin extends Screen {
         }
     }
 
-    /**
-     * Gets the current username to display in the UI
-     */
     private String getCurrentUsername() {
         if (this.client != null && this.client.getSession() != null) {
             String username = this.client.getSession().getUsername();
@@ -127,9 +134,6 @@ public class AccountLogin extends Screen {
         return "Not logged in";
     }
 
-    /**
-     * Updates button states based on current login status and session state
-     */
     private void updateButtonStates() {
         boolean hasCurrentSession = this.client != null &&
                 this.client.getSession() != null &&
@@ -137,68 +141,60 @@ public class AccountLogin extends Screen {
 
         this.addAccountButton.active = !isLoggingIn;
         this.logoutButton.active = hasCurrentSession && !isLoggingIn;
+        this.refreshButton.active = !isLoggingIn;
     }
 
-    /**
-     * Initiates the Microsoft OAuth login process by opening browser and starting authentication flow
-     */
     private void loginWithMicrosoft() {
         if (isLoggingIn) return;
 
         isLoggingIn = true;
-        setStatusMessage("Starting Microsoft login...", 0xFFFFFF);
+        setStatusMessage("Starting Microsoft login...", TEXT_COLOR);
         updateButtonStates();
 
         String state = UUID.randomUUID().toString();
-
         URI authUrl = MicrosoftAuth.getMSAuthLink(state);
-        if (authUrl != null) {
-            setStatusMessage("Opening browser... Please complete login", 0xFFFFFF);
-            Util.getOperatingSystem().open(authUrl);
 
+        if (authUrl != null) {
+            setStatusMessage("Opening browser, please complete login", TEXT_COLOR);
+            Util.getOperatingSystem().open(authUrl);
             this.currentLoginTask = this.performMicrosoftLogin(state);
         } else {
-            setStatusMessage("Failed to generate login URL", 0xFF5555);
+            setStatusMessage("Failed to generate login URL", ERROR_COLOR);
             isLoggingIn = false;
             updateButtonStates();
         }
     }
 
-    /**
-     * Performs the complete Microsoft authentication flow
-     */
     private CompletableFuture<Void> performMicrosoftLogin(String state) {
         return CompletableFuture.supplyAsync(() -> {
                     try {
-                        setStatusMessage("Waiting for authorization code...", 0xFFFFFF);
+                        setStatusMessage("Waiting for authorization...", TEXT_COLOR);
                         String authCode = MicrosoftAuth.acquireMSAuthCode(state, MinecraftClient.getInstance()).get();
 
-                        setStatusMessage("Exchanging authorization code...", 0xFFFFFF);
-                        Map<String, String> tokens = MicrosoftAuth.acquireMSAccessTokens(authCode, MinecraftClient.getInstance()).get();
+                        setStatusMessage("Processing tokens...", TEXT_COLOR);
+                        java.util.Map<String, String> tokens = MicrosoftAuth.acquireMSAccessTokens(authCode, MinecraftClient.getInstance()).get();
 
-                        setStatusMessage("Authenticating with Xbox Live...", 0xFFFFFF);
+                        setStatusMessage("Connecting to Xbox Live...", TEXT_COLOR);
                         String accessToken = tokens.get("access_token");
                         String refreshToken = tokens.get("refresh_token");
-
                         String xboxToken = MicrosoftAuth.acquireXboxAccessToken(accessToken, MinecraftClient.getInstance()).get();
 
-                        setStatusMessage("Getting Xbox XSTS token...", 0xFFFFFF);
-                        Map<String, String> xstsData = MicrosoftAuth.acquireXboxXstsToken(xboxToken, MinecraftClient.getInstance()).get();
+                        setStatusMessage("Getting Xbox authentication...", TEXT_COLOR);
+                        java.util.Map<String, String> xstsData = MicrosoftAuth.acquireXboxXstsToken(xboxToken, MinecraftClient.getInstance()).get();
 
-                        setStatusMessage("Authenticating with Minecraft...", 0xFFFFFF);
+                        setStatusMessage("Connecting to Minecraft...", TEXT_COLOR);
                         String xstsToken = xstsData.get("Token");
                         String userHash = xstsData.get("uhs");
-
                         String mcToken = MicrosoftAuth.acquireMCAccessToken(xstsToken, userHash, MinecraftClient.getInstance()).get();
 
-                        setStatusMessage("Getting Minecraft profile...", 0xFFFFFF);
+                        setStatusMessage("Getting profile...", TEXT_COLOR);
                         Session session = MicrosoftAuth.login(mcToken, MinecraftClient.getInstance()).get();
 
                         return new LoginResult(session, accessToken, refreshToken, mcToken);
                     } catch (Exception e) {
-                        throw new RuntimeException("Authentication failed", e);
+                        throw new RuntimeException("Authentication failed: " + e.getMessage(), e);
                     }
-                }, MinecraftClient.getInstance())
+                })
                 .thenCompose(result ->
                         CompletableFuture.runAsync(() -> {
                             ((IMixinMinecraftClient) this.client).setSession(result.session);
@@ -212,20 +208,32 @@ public class AccountLogin extends Screen {
                             initializeAccountManagerIfNeeded();
                             registerAccountIfManagerExists(account);
 
-                            setStatusMessage("Successfully added account: " + result.session.getUsername(), 0x55FF55);
-                            Leapfrog.LOGGER.info("Successfully logged in as: " + result.session.getUsername());
+                            /**
+                             * Save the account data encrypted to disk immediately after successful login
+                             */
+                            if (Leapfrog.CONFIG != null) {
+                                AccountConfig accountConfig = Leapfrog.CONFIG.getConfig(AccountConfig.class);
+                                if (accountConfig != null) {
+                                    accountConfig.save();
+                                    Leapfrog.LOGGER.info("Account data saved encrypted for: " + result.session.getUsername());
+                                }
+                            }
+
+                            setStatusMessage("Successfully added: " + result.session.getUsername(), SUCCESS_COLOR);
+                            Leapfrog.LOGGER.info("Account login successful: " + result.session.getUsername());
 
                             isLoggingIn = false;
                             refreshAccountList();
                             updateButtonStates();
-                        }, MinecraftClient.getInstance())
+                        })
                 )
                 .exceptionally(throwable -> {
-                    Leapfrog.LOGGER.error("Microsoft login failed", throwable);
+                    Leapfrog.LOGGER.error("Microsoft authentication failed", throwable);
 
                     MinecraftClient.getInstance().execute(() -> {
-                        setStatusMessage("Login failed: " + (throwable.getCause() != null ?
-                                throwable.getCause().getMessage() : throwable.getMessage()), 0xFF5555);
+                        String errorMsg = throwable.getCause() != null ?
+                                throwable.getCause().getMessage() : throwable.getMessage();
+                        setStatusMessage("Login failed: " + errorMsg, ERROR_COLOR);
                         isLoggingIn = false;
                         updateButtonStates();
                     });
@@ -234,17 +242,11 @@ public class AccountLogin extends Screen {
                 });
     }
 
-    /**
-     * Sets the status message with color
-     */
     private void setStatusMessage(String message, int color) {
         this.statusMessage = message;
         this.statusColor = color;
     }
 
-    /**
-     * Switches to the specified account
-     */
     private void switchToAccount(Account account) {
         if (account == null) return;
 
@@ -264,19 +266,16 @@ public class AccountLogin extends Screen {
                 Leapfrog.ACCOUNT.setCurrentAccount(account);
             }
 
-            setStatusMessage("Switched to account: " + account.getUsername(), 0x55FF55);
+            setStatusMessage("Switched to: " + account.getUsername(), SUCCESS_COLOR);
             updateButtonStates();
             refreshAccountList();
-            Leapfrog.LOGGER.info("Switched to account: " + account.getUsername());
+            Leapfrog.LOGGER.info("Account switched to: " + account.getUsername());
         } catch (Exception e) {
-            setStatusMessage("Failed to switch accounts: " + e.getMessage(), 0xFF5555);
-            Leapfrog.LOGGER.error("Failed to switch accounts", e);
+            setStatusMessage("Failed to switch accounts: " + e.getMessage(), ERROR_COLOR);
+            Leapfrog.LOGGER.error("Account switch failed", e);
         }
     }
 
-    /**
-     * Removes the specified account from the manager
-     */
     private void removeAccount(Account account) {
         if (account == null || Leapfrog.ACCOUNT == null) return;
 
@@ -286,17 +285,14 @@ public class AccountLogin extends Screen {
             if (wasCurrentAccount) {
                 logoutCurrentAccount();
             }
-            setStatusMessage("Removed account: " + account.getUsername(), 0x55FF55);
+            setStatusMessage("Removed: " + account.getUsername(), SUCCESS_COLOR);
             refreshAccountList();
             updateButtonStates();
         } else {
-            setStatusMessage("Failed to remove account: " + account.getUsername(), 0xFF5555);
+            setStatusMessage("Failed to remove: " + account.getUsername(), ERROR_COLOR);
         }
     }
 
-    /**
-     * Checks if the given account is the current account
-     */
     private boolean isCurrentAccount(Account account) {
         if (this.client == null || this.client.getSession() == null || account == null) {
             return false;
@@ -304,9 +300,6 @@ public class AccountLogin extends Screen {
         return this.client.getSession().getUsername().equals(account.getUsername());
     }
 
-    /**
-     * Logs out the current account and creates an offline session
-     */
     private void logoutCurrentAccount() {
         if (this.client != null && this.client.getSession() != null) {
             String username = this.client.getSession().getUsername();
@@ -326,26 +319,20 @@ public class AccountLogin extends Screen {
                 Leapfrog.ACCOUNT.setCurrentAccount(null);
             }
 
-            setStatusMessage("Logged out from: " + username, 0x55FF55);
+            setStatusMessage("Logged out from: " + username, SUCCESS_COLOR);
             updateButtonStates();
             refreshAccountList();
-            Leapfrog.LOGGER.info("Logged out from account: " + username);
+            Leapfrog.LOGGER.info("Logged out from: " + username);
         }
     }
 
-    /**
-     * Initializes the AccountManager if it doesn't exist yet
-     */
     private void initializeAccountManagerIfNeeded() {
         if (Leapfrog.ACCOUNT == null) {
             Leapfrog.ACCOUNT = new AccountManager();
-            Leapfrog.LOGGER.info("AccountManager initialized for login screen");
+            Leapfrog.LOGGER.info("AccountManager initialized");
         }
     }
 
-    /**
-     * Registers the account with the AccountManager if it exists
-     */
     private void registerAccountIfManagerExists(Account account) {
         if (Leapfrog.ACCOUNT != null) {
             try {
@@ -354,7 +341,7 @@ public class AccountLogin extends Screen {
                 }
                 Leapfrog.ACCOUNT.setCurrentAccount(account);
             } catch (Exception e) {
-                Leapfrog.LOGGER.warn("Failed to register account with manager: " + e.getMessage());
+                Leapfrog.LOGGER.warn("Account registration failed: " + e.getMessage());
             }
         }
     }
@@ -363,52 +350,59 @@ public class AccountLogin extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
 
-        this.accountList.render(context, mouseX, mouseY, delta);
+        int panelX = (this.width - PANEL_WIDTH) / 2;
+        int panelY = (this.height - PANEL_HEIGHT) / 2;
 
-        super.render(context, mouseX, mouseY, delta);
+        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, PANEL_COLOR);
+        context.drawBorder(panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, BORDER_COLOR);
 
-        context.getMatrices().push();
-        context.getMatrices().translate(0.0f, 0.0f, 1000.0f);
+        int centerX = panelX + PANEL_WIDTH / 2;
 
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
                 this.title,
-                this.width / 2,
-                20,
-                0xFFFFFF
+                centerX,
+                panelY + 15,
+                TEXT_COLOR
         );
 
-        String currentAccountText = "Current: " + getCurrentUsername();
+        context.fill(panelX + 20, panelY + 30, panelX + PANEL_WIDTH - 20, panelY + 31, BORDER_COLOR);
+
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
-                currentAccountText,
-                this.width / 2,
-                35,
-                isCurrentAccount(null) ? 0x888888 : 0x55FF55
+                Text.literal("Current Account:"),
+                centerX,
+                panelY + 42,
+                SECONDARY_TEXT_COLOR
         );
+
+        String currentUser = getCurrentUsername();
+        boolean isLoggedIn = !currentUser.equals("Not logged in");
+        int currentAccountColor = isLoggedIn ? SUCCESS_COLOR : SECONDARY_TEXT_COLOR;
+
+        context.drawCenteredTextWithShadow(
+                this.textRenderer,
+                Text.literal(currentUser),
+                centerX,
+                panelY + 54,
+                currentAccountColor
+        );
+
+        this.accountList.render(context, mouseX, mouseY, delta);
+
+        for(Drawable drawable : this.drawables) {
+            drawable.render(context, mouseX, mouseY, delta);
+        }
 
         if (!statusMessage.isEmpty()) {
             context.drawCenteredTextWithShadow(
                     this.textRenderer,
-                    statusMessage,
+                    Text.literal(statusMessage),
                     this.width / 2,
-                    this.height - 100,
-                    statusColor
+                    panelY + PANEL_HEIGHT + 15,
+                    this.statusColor
             );
         }
-
-        if (isLoggingIn) {
-            String loadingText = "Adding account" + ".".repeat((int) ((System.currentTimeMillis() / 500) % 4));
-            context.drawCenteredTextWithShadow(
-                    this.textRenderer,
-                    loadingText,
-                    this.width / 2,
-                    this.height - 85,
-                    0xFFFFFF
-            );
-        }
-
-        context.getMatrices().pop();
     }
 
     @Override
@@ -421,7 +415,6 @@ public class AccountLogin extends Screen {
         if (currentLoginTask != null && !currentLoginTask.isDone()) {
             currentLoginTask.cancel(true);
         }
-
         isLoggingIn = false;
         super.close();
     }
@@ -438,69 +431,74 @@ public class AccountLogin extends Screen {
     }
 
     /**
-     * Custom list widget for displaying accounts with built-in scrolling functionality.
-     * Extends AlwaysSelectedEntryListWidget to provide native Minecraft scrolling behavior.
+     * Custom account list widget that properly centers content within the panel
      */
     private class AccountListWidget extends AlwaysSelectedEntryListWidget<AccountEntry> {
 
-        private static final int ROW_WIDTH = 300;
-        private static final int DEFAULT_ITEM_HEIGHT = 25;
+        private static final int ITEM_HEIGHT = 36;
 
-        public AccountListWidget(MinecraftClient client, int width, int height, int top, int bottom) {
-            super(client, width, height, top, DEFAULT_ITEM_HEIGHT);
-        }
-
-        @Override
-        public int getRowWidth() {
-            return ROW_WIDTH;
-        }
-
-        @Override
-        protected void drawMenuListBackground(DrawContext context) {
-            context.fill(
-                    this.getX(),
-                    this.getY(),
-                    this.getX() + this.getWidth(),
-                    this.getY() + this.getHeight(),
-                    0x40000000
-            );
+        public AccountListWidget(MinecraftClient client, int width, int height, int top, int itemHeight) {
+            super(client, width, height, top, itemHeight);
+            this.centerListVertically = false;
         }
 
         /**
-         * Public method to clear all entries from the list.
-         * This is a workaround for the protected clearEntries() method.
+         * Override the row width to provide proper margins within the panel
          */
+        @Override
+        public int getRowWidth() {
+            return PANEL_WIDTH - 40;
+        }
+
+        /**
+         * Override row left positioning to center the content properly
+         */
+        @Override
+        public int getRowLeft() {
+            return this.getX() + 20;
+        }
+
+        /**
+         * Position the scrollbar appropriately
+         */
+        @Override
+        protected int getScrollbarX() {
+            return this.getX() + this.width - 16;
+        }
+
+        /**
+         * Custom background rendering for better visual integration
+         */
+        @Override
+        protected void drawMenuListBackground(DrawContext context) {
+            /**
+             * Draw a subtle background that fits within the panel
+             */
+            context.fill(this.getX() + 10, this.getY(), this.getX() + this.width - 10, this.getBottom(), 0x20000000);
+        }
+
+        /**
+         * Custom scissor bounds to prevent content from rendering outside the panel
+         */
+        @Override
+        protected void enableScissor(DrawContext context) {
+            context.enableScissor(this.getX() + 10, this.getY(), this.getX() + this.width - 10, this.getBottom());
+        }
+
         public void clearAllEntries() {
             this.children().clear();
             this.setSelected(null);
         }
 
-        /**
-         * Public method to add an entry to the list.
-         *
-         * @param entry The account entry to add
-         * @return The index of the added entry
-         */
         public int addAccountEntry(AccountEntry entry) {
             return this.addEntry(entry);
         }
     }
 
     /**
-     * Individual account entry representing a single account in the scrollable list.
-     * Contains interactive buttons for switching and removing accounts.
+     * Individual account entry with proper button positioning and spacing
      */
     private class AccountEntry extends AlwaysSelectedEntryListWidget.Entry<AccountEntry> {
-
-        private static final int BUTTON_WIDTH = 50;
-        private static final int BUTTON_HEIGHT = 18;
-        private static final int TEXT_PADDING = 5;
-        private static final int BUTTON_SPACING = 5;
-        private static final int CURRENT_ACCOUNT_COLOR = 0x8000AA00;
-        private static final int HOVERED_COLOR = 0x40FFFFFF;
-        private static final int DEFAULT_COLOR = 0x20000000;
-        private static final int TEXT_COLOR = 0xFFFFFF;
-        private static final int CURRENT_TEXT_COLOR = 0x888888;
 
         private final Account account;
         private final ButtonWidget switchButton;
@@ -510,129 +508,90 @@ public class AccountLogin extends Screen {
             this.account = account;
 
             this.switchButton = ButtonWidget.builder(
-                            Text.literal("Switch"),
-                            button -> switchToAccount(this.account)
-                    )
-                    .dimensions(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT)
-                    .build();
+                    Text.literal("Switch"),
+                    button -> switchToAccount(this.account)
+            ).dimensions(0, 0, 50, 16).build();
 
             this.removeButton = ButtonWidget.builder(
-                            Text.literal("Remove"),
-                            button -> removeAccount(this.account)
-                    )
-                    .dimensions(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT)
-                    .build();
+                    Text.literal("Remove"),
+                    button -> removeAccount(this.account)
+            ).dimensions(0, 0, 50, 16).build();
         }
 
         @Override
         public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight,
                            int mouseX, int mouseY, boolean hovered, float tickDelta) {
+
             boolean isCurrent = isCurrentAccount(this.account);
 
-            renderEntryBackground(context, x, y, entryWidth, entryHeight, isCurrent, hovered);
-            renderAccountName(context, x, y, entryHeight, isCurrent);
-            renderButtons(context, x, y, entryWidth, entryHeight, mouseX, mouseY, tickDelta, isCurrent);
-        }
-
-        /**
-         * Renders the background of the account entry with appropriate highlighting.
-         */
-        private void renderEntryBackground(DrawContext context, int x, int y, int entryWidth, int entryHeight,
-                                           boolean isCurrent, boolean hovered) {
-            int backgroundColor = isCurrent ? CURRENT_ACCOUNT_COLOR :
-                    (hovered ? HOVERED_COLOR : DEFAULT_COLOR);
-            context.fill(x, y, x + entryWidth, y + entryHeight, backgroundColor);
-        }
-
-        /**
-         * Renders the account username with current account indicator if applicable.
-         */
-        private void renderAccountName(DrawContext context, int x, int y, int entryHeight, boolean isCurrent) {
-            String displayName = this.account.getUsername();
-            Text nameText = Text.literal(displayName);
+            int backgroundColor = isCurrent ? 0x40107C10 : (hovered ? 0x40FFFFFF : 0x20000000);
+            context.fill(x + 2, y + 2, x + entryWidth - 2, y + entryHeight - 2, backgroundColor);
 
             if (isCurrent) {
-                nameText = nameText.copy().formatted(Formatting.GREEN);
+                context.drawBorder(x + 2, y + 2, entryWidth - 4, entryHeight - 4, SUCCESS_COLOR);
             }
-
-            int nameX = x + TEXT_PADDING;
-            int nameY = y + (entryHeight - 8) / 2;
 
             context.drawTextWithShadow(
                     AccountLogin.this.textRenderer,
-                    nameText,
-                    nameX,
-                    nameY,
-                    TEXT_COLOR
+                    Text.literal(this.account.getUsername()),
+                    x + 8,
+                    y + 8,
+                    isCurrent ? SUCCESS_COLOR : TEXT_COLOR
             );
 
-            if (isCurrent) {
-                int currentLabelX = nameX + AccountLogin.this.textRenderer.getWidth(displayName) + TEXT_PADDING;
-                context.drawTextWithShadow(
-                        AccountLogin.this.textRenderer,
-                        Text.literal("(Current)").formatted(Formatting.GRAY),
-                        currentLabelX,
-                        nameY,
-                        CURRENT_TEXT_COLOR
-                );
-            }
-        }
+            String statusText = isCurrent ? "(Current)" : "Microsoft Account";
+            context.drawTextWithShadow(
+                    AccountLogin.this.textRenderer,
+                    Text.literal(statusText),
+                    x + 8,
+                    y + 20,
+                    SECONDARY_TEXT_COLOR
+            );
 
-        /**
-         * Renders the interactive buttons for switching and removing accounts.
-         */
-        private void renderButtons(DrawContext context, int x, int y, int entryWidth, int entryHeight,
-                                   int mouseX, int mouseY, float tickDelta, boolean isCurrent) {
-            int buttonY = y + (entryHeight - BUTTON_HEIGHT) / 2;
+            int buttonY = y + 10;
+            int removeButtonX = x + entryWidth - 55;
+            int switchButtonX = removeButtonX - 55;
+
+            this.removeButton.setX(removeButtonX);
+            this.removeButton.setY(buttonY);
+            this.removeButton.render(context, mouseX, mouseY, tickDelta);
 
             if (!isCurrent) {
-                this.switchButton.setX(x + entryWidth - (BUTTON_WIDTH * 2) - (BUTTON_SPACING * 2));
+                this.switchButton.setX(switchButtonX);
                 this.switchButton.setY(buttonY);
                 this.switchButton.render(context, mouseX, mouseY, tickDelta);
             }
-
-            this.removeButton.setX(x + entryWidth - BUTTON_WIDTH - BUTTON_SPACING);
-            this.removeButton.setY(buttonY);
-            this.removeButton.render(context, mouseX, mouseY, tickDelta);
         }
 
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (!isCurrentAccount(this.account) &&
+                    this.switchButton.isMouseOver(mouseX, mouseY) &&
                     this.switchButton.mouseClicked(mouseX, mouseY, button)) {
                 return true;
             }
-            if (this.removeButton.mouseClicked(mouseX, mouseY, button)) {
+
+            if (this.removeButton.isMouseOver(mouseX, mouseY) &&
+                    this.removeButton.mouseClicked(mouseX, mouseY, button)) {
                 return true;
             }
-            return super.mouseClicked(mouseX, mouseY, button);
+
+            return false;
         }
 
         @Override
         public Text getNarration() {
-            String currentStatus = isCurrentAccount(this.account) ? " (Current Account)" : "";
-            return Text.literal("Account: " + this.account.getUsername() + currentStatus);
+            String status = isCurrentAccount(this.account) ? " (Currently Active)" : "";
+            return Text.literal("Microsoft Account: " + this.account.getUsername() + status);
         }
     }
 
-    /**
-     * Data container for authentication results from Microsoft OAuth flow.
-     * Holds all necessary tokens and session information for account management.
-     */
     private static class LoginResult {
         final Session session;
         final String accessToken;
         final String refreshToken;
         final String minecraftToken;
 
-        /**
-         * Creates a new LoginResult with the provided authentication data.
-         *
-         * @param session The authenticated Minecraft session
-         * @param accessToken The Microsoft access token
-         * @param refreshToken The Microsoft refresh token for token renewal
-         * @param minecraftToken The Minecraft-specific access token
-         */
         LoginResult(Session session, String accessToken, String refreshToken, String minecraftToken) {
             this.session = session;
             this.accessToken = accessToken;
