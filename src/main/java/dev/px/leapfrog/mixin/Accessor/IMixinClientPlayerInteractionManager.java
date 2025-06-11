@@ -13,4 +13,15 @@ public interface IMixinClientPlayerInteractionManager {
     @Accessor("blockBreakingCooldown")
     void setBlockBreakingCooldown(int value);
 
+    /**
+     * @return
+     */
+    @Accessor("currentBreakingProgress")
+    float getCurrentBreakingProgress();
+
+    /**
+     * @param currentBreakingProgress
+     */
+    @Accessor("currentBreakingProgress")
+    void setCurrentBreakingProgress(float currentBreakingProgress);
 }

@@ -1,5 +1,7 @@
 package dev.px.leapfrog.mixin;
 
+import dev.px.leapfrog.Event.Event;
+import dev.px.leapfrog.Event.Game.TickEvent;
 import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
@@ -95,6 +97,15 @@ public abstract class MixinMinecraftClient {
         Leapfrog.CONFIG.saveAll();
     }
 
+    @Inject(method = "tick", at = @At("HEAD"))
+    public void onTickPre(CallbackInfo ci) {
+        Leapfrog.EVENT_BUS.post(new TickEvent(Event.Stage.Pre));
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    public void onTickPost(CallbackInfo ci) {
+        Leapfrog.EVENT_BUS.post(new TickEvent(Event.Stage.Post));
+    }
 
     /* Broken for now
 

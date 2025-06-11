@@ -7,6 +7,7 @@ import dev.px.leapfrog.Module.Impl.Movement.ElytraFly;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.mixin.Accessor.Packet.IMixinPlayerMoveC2SPacket;
+import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.util.math.Vec3d;
 
@@ -32,7 +33,9 @@ public class ElytraControl extends Mode<ElytraFly> {
     @Subscribe
     public void onTravel(PlayerTravelEvent event) {
         if(isNullCheck()) return;
+        if(!mc.player.isFallFlying() || !(mc.player.getInventory().getArmorStack(2).getItem() == Items.ELYTRA)) return;
         event.cancel();
+
 
         float forward = mc.player.input.movementForward;
         float strafe = mc.player.input.movementSideways;

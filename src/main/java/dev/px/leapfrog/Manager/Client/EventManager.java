@@ -1,6 +1,8 @@
 package dev.px.leapfrog.Manager.Client;
 
 import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Entity.EntityDeathEvent;
+import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.PlayerConnectEvent;
@@ -16,6 +18,7 @@ import net.minecraft.client.Keyboard;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
@@ -35,9 +38,6 @@ public class EventManager implements Global {
     public final DropdownGUI DROPDOWNGUI;
 
 
-    /**
-     * Creates and initializes the event manager
-     */
     public EventManager() {
         this.CSGOGUI = new CSGOGUI();
         this.DROPDOWNGUI = new DropdownGUI();
@@ -60,7 +60,6 @@ public class EventManager implements Global {
     }
 
     /**
-     * Handles key press events
      * @param event Key press event
      */
     @Subscribe
@@ -88,25 +87,22 @@ public class EventManager implements Global {
     }
 
     /**
-     * Handles player tick events
      * @param event Player tick event
      */
     @Subscribe
     public void onPlayerTick(PlayerTickEvent event) {
         if (isNullCheck()) return;
 
-        checkDeadPlayers();
-    }
-
-    /**
-     * Checks for dead players and posts death events
-     */
-    private void checkDeadPlayers() {
-        for (PlayerEntity player : mc.world.getPlayers()) {
-            if (player.isDead() || player.getHealth() == 0) {
-                Leapfrog.EVENT_BUS.post(new PlayerDeathEvent(player));
-            }
+        if(event.getStage() == Event.Stage.Post) {
+            mc.world.getEntities().forEach(entity -> {
+                if (entity instanceof LivingEntity e && e.isDead()) {
+                    EntityDeathEvent entityDeathEvent = new EntityDeathEvent(e);
+                    Leapfrog.EVENT_BUS.post(entityDeathEvent);
+                }
+            });
         }
     }
+
+
 
 }

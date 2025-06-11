@@ -34,7 +34,7 @@ public class RotationModule extends Module {
         Leapfrog.ROTATION.setRotationClient(yaw, pitch);
     }
 
-    protected boolean isRotationBlocked() {
+    public boolean isRotationBlocked() {
         return Leapfrog.ROTATION.isRotationBlocked(getRotationPriority());
     }
 

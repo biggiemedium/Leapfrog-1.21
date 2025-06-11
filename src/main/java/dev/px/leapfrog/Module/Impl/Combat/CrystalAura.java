@@ -1049,6 +1049,14 @@ public class CrystalAura extends RotationModule implements TargetProvider {
         return (int) avg;
     }
 
+    public boolean isAttacking() {
+        return attackCrystal != null;
+    }
+
+    public boolean isPlacing() {
+        return placeCrystal != null;
+    }
+
     @Override
     public String getMetaData() {
         if(getTarget() instanceof PlayerEntity) {
