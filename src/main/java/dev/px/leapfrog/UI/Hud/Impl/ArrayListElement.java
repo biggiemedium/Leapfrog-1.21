@@ -39,12 +39,17 @@ public class ArrayListElement extends Element {
             .add(new SubMode("None"), new SubMode("Black"), new SubMode("Colored"))
             .setDefault("Black");
 
+    // MetaData Settings
+    private final ModeSetting metaDataFormat = new ModeSetting("MetaData Format", this)
+            .add(new SubMode("None"), new SubMode("Brackets"), new SubMode("Parentheses"))
+            .setDefault("Brackets");
+
     // Visual Settings
     private final BooleanSetting background = new BooleanSetting("Background", this, true);
     private final BooleanSetting rainbow = new BooleanSetting("Rainbow", this, true);
 
     // Numerical Settings
-    private final NumberSetting height = new NumberSetting("Height", this, 12, 9, 15, 0.5f); // Max 15 now
+    private final NumberSetting height = new NumberSetting("Height", this, 12, 9, 15, 0.5f);
     private final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", this, 25, 10, 80, 1,
             () -> !background.getValue());
     private final NumberSetting colorSpeed = new NumberSetting("Color Speed", this, 2.0f, 0.5f, 10.0f, 0.1f);
@@ -53,6 +58,10 @@ public class ArrayListElement extends Element {
     // Internal state
     private List<ModuleEntry> moduleEntries = new ArrayList<>();
     private long lastUpdateTime = 0;
+
+    // Cache quadrant detection to avoid recalculating when position hasn't changed
+    private Vec2d lastPosition = new Vec2d(0, 0);
+    private QuadrantInfo cachedQuadrant = null;
 
     public ArrayListElement() {
         super();
@@ -79,12 +88,12 @@ public class ArrayListElement extends Element {
 
     private void renderArrayList(MatrixStack matrices) {
         Vec2d pos = getPosition();
-        int screenWidth = mc.getWindow().getScaledWidth();
-        int screenHeight = mc.getWindow().getScaledHeight();
 
-        // Determine positioning based on screen location
-        boolean isRightSide = pos.x > screenWidth / 2.0f;
-        boolean isBottomSide = pos.y > screenHeight / 2.0f;
+        // Update cached quadrant info if position changed
+        if (!pos.equals(lastPosition)) {
+            cachedQuadrant = calculateQuadrantInfo(pos);
+            lastPosition = pos;
+        }
 
         // Check if NanoVG is available through Leapfrog's manager
         boolean hasNanoVG = Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized();
@@ -104,35 +113,52 @@ public class ArrayListElement extends Element {
             float alphaAnimation = entry.animation != null ? (float) entry.animation.getAnimationFactor() : 1.0f;
             if (alphaAnimation <= 0.01f) continue;
 
-            String displayText = entry.module.getName();
+            String displayText = getDisplayText(entry.module);
             float textWidth = getTextWidth(displayText);
             float heightVal = height.getValue().floatValue();
 
             maxWidth = Math.max(maxWidth, textWidth);
-            totalHeight += alphaAnimation * (heightVal + 1.5f); // Small gap between entries
+            totalHeight += alphaAnimation * (heightVal + 1.5f);
             visibleCount++;
         }
 
         if (visibleCount == 0) return;
 
-        // Calculate starting position based on screen location
-        float startX, startY;
-        float yOffset = 0;
+        // Calculate bounds based on layout
+        float padding = 3.5f;
+        float accentWidth = 2f;
+        float totalWidth = maxWidth + (padding * 2) + accentWidth + 2;
 
-        if (isBottomSide) {
-            // Bottom side: stack upwards
-            startY = (float) pos.y - totalHeight;
+        float boundsX, boundsY, boundsWidth, boundsHeight;
+
+        if (cachedQuadrant.isRightSide) {
+            // Right side: bounds extend left from anchor point
+            boundsX = (float) pos.x - totalWidth;
+            boundsWidth = totalWidth;
         } else {
-            // Top side: stack downwards
-            startY = (float) pos.y;
+            // Left side: bounds extend right from anchor point
+            boundsX = (float) pos.x;
+            boundsWidth = totalWidth;
         }
 
-        if (isRightSide) {
-            // Right side: align text to the left of anchor
-            startX = (float) pos.x - maxWidth - 8;
+        if (cachedQuadrant.isBottomSide) {
+            // Bottom side: bounds extend up from anchor point
+            boundsY = (float) pos.y - totalHeight;
+            boundsHeight = totalHeight;
         } else {
-            // Left side: align text to the right of anchor
-            startX = (float) pos.x + 8;
+            // Top side: bounds extend down from anchor point
+            boundsY = (float) pos.y;
+            boundsHeight = totalHeight;
+        }
+
+        // Calculate starting positions - THIS IS THE KEY CHANGE
+        float startY;
+        float yOffset = 0;
+
+        if (cachedQuadrant.isBottomSide) {
+            startY = boundsY;
+        } else {
+            startY = (float) pos.y;
         }
 
         visibleCount = 0;
@@ -144,17 +170,26 @@ public class ArrayListElement extends Element {
             float alphaAnimation = entry.animation != null ? (float) entry.animation.getAnimationFactor() : 1.0f;
             if (alphaAnimation <= 0.01f) continue;
 
-            String displayText = entry.module.getName();
+            String displayText = getDisplayText(entry.module);
             float textWidth = getTextWidth(displayText);
             float heightVal = height.getValue().floatValue();
 
-            float x = startX;
-            float y = startY + (isBottomSide ? totalHeight - yOffset - heightVal - 1.5f : yOffset);
+            // FIXED: Calculate X position based on alignment
+            float x;
+            if (cachedQuadrant.isRightSide) {
+                // Right side: text is right-aligned from the anchor point
+                x = (float) pos.x - textWidth - padding - accentWidth - 2;
+            } else {
+                // Left side: text starts after padding and accent
+                x = boundsX + padding + accentWidth + 2;
+            }
+
+            float y = startY + yOffset;
 
             // Apply slide animation
             if (animationType.getValue().getName().equals("Move in") && entry.animation != null) {
                 float slideOffset = (1.0f - alphaAnimation) * 50;
-                if (isRightSide) {
+                if (cachedQuadrant.isRightSide) {
                     x += slideOffset; // Slide from right
                 } else {
                     x -= slideOffset; // Slide from left
@@ -170,7 +205,7 @@ public class ArrayListElement extends Element {
                     (int)(255 * alphaAnimation)
             );
 
-            renderData.add(new RenderData(displayText, x, y, textWidth, heightVal, finalTextColor, visibleCount, alphaAnimation, isRightSide));
+            renderData.add(new RenderData(entry.module, displayText, x, y, textWidth, heightVal, finalTextColor, visibleCount, alphaAnimation));
 
             yOffset += alphaAnimation * (heightVal + 1.5f);
             visibleCount++;
@@ -186,7 +221,7 @@ public class ArrayListElement extends Element {
         // Render side accents (always enabled now)
         if (hasNanoVG) {
             for (RenderData data : renderData) {
-                renderSideAccent(data, isRightSide);
+                renderSideAccent(data);
             }
         }
 
@@ -195,30 +230,72 @@ public class ArrayListElement extends Element {
             renderModuleText(matrices, data);
         }
 
-        // Update element size
-        setSize(new Vec2d(Math.max(100, maxWidth + 16), Math.max(20, totalHeight)));
+        // Update element size with correct bounds
+        setSize(new Vec2d(boundsWidth, boundsHeight));
+    }
+
+    private String getDisplayText(Module module) {
+        String baseName = module.getName();
+        String metadata = module.getMetaData();
+
+        if (metadata == null || metadata.trim().isEmpty()) {
+            return baseName;
+        }
+
+        String formatMode = metaDataFormat.getValue().getName();
+        switch (formatMode) {
+            case "Brackets":
+                return baseName + " [" + metadata + "]";
+            case "Parentheses":
+                return baseName + " (" + metadata + ")";
+            case "None":
+                return baseName + " " + metadata;
+            default:
+                return baseName + " [" + metadata + "]";
+        }
+    }
+
+    private QuadrantInfo calculateQuadrantInfo(Vec2d pos) {
+        int screenWidth = mc.getWindow().getScaledWidth();
+        int screenHeight = mc.getWindow().getScaledHeight();
+
+        boolean isRightSide = pos.x > screenWidth / 2.0f;
+        boolean isBottomSide = pos.y > screenHeight / 2.0f;
+
+        return new QuadrantInfo(isRightSide, isBottomSide);
     }
 
     private void renderModuleBackground(RenderData data) {
         // Use extremely subtle background to avoid text darkening
         float bgAlpha = (backgroundAlpha.getValue().floatValue() / 255.0f) * data.alpha;
-
-        // Very subtle dark background - almost invisible but provides slight contrast
         Color bgColor = new Color(0, 0, 0, Math.max(0, Math.min(255, (int)(bgAlpha * 255))));
 
-        // Render individual rounded rectangles with proper padding
+        // FIXED: Background positioning for proper alignment
         float padding = 3.5f;
+        float accentWidth = 2f;
+        float bgX, bgWidth;
+
+        if (cachedQuadrant.isRightSide) {
+            // Right side: background covers text + padding + accent space
+            bgX = data.x - padding;
+            bgWidth = data.textWidth + (padding * 2) + accentWidth + 2;
+        } else {
+            // Left side: background starts from accent area
+            bgX = data.x - padding - accentWidth - 2;
+            bgWidth = data.textWidth + (padding * 2) + accentWidth + 2;
+        }
+
         Leapfrog.NANOVG.drawRoundedRect(
-                data.x - padding,
+                bgX,
                 data.y - 0.5f,
-                data.textWidth + (padding * 2),
+                bgWidth,
                 data.height + 1,
                 3,
                 bgColor
         );
     }
 
-    private void renderSideAccent(RenderData data, boolean isRightSide) {
+    private void renderSideAccent(RenderData data) {
         // Use the exact same color as text for perfect accent matching
         Color accentColor = new Color(
                 data.color.getRed(),
@@ -227,75 +304,111 @@ public class ArrayListElement extends Element {
                 data.color.getAlpha()
         );
 
-        if (isRightSide) {
-            // Right side - bar goes on the right edge, aligned with background
-            Leapfrog.NANOVG.drawRoundedRect(
-                    data.x + data.textWidth + 3.5f,
-                    data.y - 0.5f,
-                    2,
-                    data.height + 1,
-                    1,
-                    accentColor
-            );
+        float accentX;
+        if (cachedQuadrant.isRightSide) {
+            // Right side - accent bar goes on the right edge (after text + padding)
+            accentX = data.x + data.textWidth + 3.5f;
         } else {
-            // Left side - bar goes on the left edge, aligned with background
-            Leapfrog.NANOVG.drawRoundedRect(
-                    data.x - 5.5f,
-                    data.y - 0.5f,
-                    2,
-                    data.height + 1,
-                    1,
-                    accentColor
-            );
+            // Left side - accent bar goes on the left edge (before text)
+            accentX = data.x - 7.5f;
         }
+
+        Leapfrog.NANOVG.drawRoundedRect(
+                accentX,
+                data.y - 0.5f,
+                2,
+                data.height + 1,
+                1,
+                accentColor
+        );
     }
 
     private void renderModuleText(MatrixStack matrices, RenderData data) {
         String shadowMode = textShadow.getValue().getName();
         float textY = data.y + (data.height / 2) - (getTextHeight(data.text) / 2) + 1;
 
-        // Render shadow first (if enabled) using immediate mode font renderer
+        // Check if module has metadata to render separately
+        String metadata = data.module.getMetaData();
+        boolean hasMetadata = metadata != null && !metadata.trim().isEmpty();
+
+        if (hasMetadata) {
+            // Render module name and metadata separately with different colors
+            String moduleName = data.module.getName();
+            String formattedMetadata = getFormattedMetadata(metadata);
+
+            float moduleNameWidth = getTextWidth(moduleName);
+
+            // Render shadow for module name first (if enabled)
+            renderTextShadow(matrices, moduleName, data.x, textY, shadowMode, data.color);
+
+            // Render main module name text with client colors
+            renderText(matrices, moduleName, data.x, textY, data.color.getRGB());
+
+            // Create solid color for metadata (white with same alpha as module name)
+            Color metadataColor = new Color(255, 255, 255, data.color.getAlpha());
+
+            // Calculate metadata position (after module name + space)
+            float metadataX = data.x + moduleNameWidth + getTextWidth(" ");
+
+            // Render shadow for metadata (if enabled)
+            renderTextShadow(matrices, formattedMetadata, metadataX, textY, shadowMode, metadataColor);
+
+            // Render metadata text in solid white
+            renderText(matrices, formattedMetadata, metadataX, textY, metadataColor.getRGB());
+        } else {
+            // No metadata, render normally
+            renderTextShadow(matrices, data.text, data.x, textY, shadowMode, data.color);
+            renderText(matrices, data.text, data.x, textY, data.color.getRGB());
+        }
+    }
+
+    private String getFormattedMetadata(String metadata) {
+        String formatMode = metaDataFormat.getValue().getName();
+        switch (formatMode) {
+            case "Brackets":
+                return "[" + metadata + "]";
+            case "Parentheses":
+                return "(" + metadata + ")";
+            case "None":
+                return metadata;
+            default:
+                return "[" + metadata + "]";
+        }
+    }
+
+    private void renderTextShadow(MatrixStack matrices, String text, float x, float y, String shadowMode, Color textColor) {
         switch (shadowMode) {
             case "Black":
                 // Very subtle black shadow to avoid interfering with background
-                Color blackShadow = new Color(0, 0, 0, Math.min(255, (int)(data.color.getAlpha() * 0.3f)));
-                renderText(matrices, data.text, data.x + 0.5f, textY + 0.5f, blackShadow.getRGB());
+                Color blackShadow = new Color(0, 0, 0, Math.min(255, (int)(textColor.getAlpha() * 0.3f)));
+                renderText(matrices, text, x + 0.5f, y + 0.5f, blackShadow.getRGB());
                 break;
 
             case "Colored":
                 // Darker version of text color
                 Color shadowColor = new Color(
-                        Math.max(0, (int)(data.color.getRed() * 0.2f)),
-                        Math.max(0, (int)(data.color.getGreen() * 0.2f)),
-                        Math.max(0, (int)(data.color.getBlue() * 0.2f)),
-                        Math.min(255, (int)(data.color.getAlpha() * 0.3f))
+                        Math.max(0, (int)(textColor.getRed() * 0.2f)),
+                        Math.max(0, (int)(textColor.getGreen() * 0.2f)),
+                        Math.max(0, (int)(textColor.getBlue() * 0.2f)),
+                        Math.min(255, (int)(textColor.getAlpha() * 0.3f))
                 );
-                renderText(matrices, data.text, data.x + 0.5f, textY + 0.5f, shadowColor.getRGB());
+                renderText(matrices, text, x + 0.5f, y + 0.5f, shadowColor.getRGB());
                 break;
         }
-
-        // Render main text using immediate mode font renderer (crisp, perfect rendering)
-        renderText(matrices, data.text, data.x, textY, data.color.getRGB());
     }
 
     private void updateModuleList() {
         List<Module> allModules = new ArrayList<>();
 
         // Get all enabled modules or modules with existing animations
+        // BUT ONLY if they should NOT be drawn (drawn setting is false)
         for (Module module : Leapfrog.MODULE) {
-            if (module.isToggled() || hasExistingEntry(module)) {
+            if ((module.isToggled() || hasExistingEntry(module)) && !module.getDrawn().getValue()) {
                 allModules.add(module);
             }
         }
 
-        // Sort modules
-        if (sortMode.getValue().getName().equals("Length")) {
-            allModules.sort(Comparator.<Module>comparingDouble(m -> getTextWidth(m.getName())).reversed());
-        } else {
-            allModules.sort(Comparator.comparing(Module::getName));
-        }
-
-        // Update entries
+        // Update entries (sorting will happen in updateModuleEntries)
         updateModuleEntries(allModules);
     }
 
@@ -326,16 +439,45 @@ public class ArrayListElement extends Element {
                 entry.animation.setState(module.isToggled());
             }
 
-            // Remove if animation finished and module disabled
-            return !module.isToggled() &&
-                    (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f);
+            // Remove if animation finished and module disabled OR if drawn setting is true
+            return (!module.isToggled() && (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f))
+                    || module.getDrawn().getValue();
         });
 
-        // Re-sort entries to match module order
+        // Use cached quadrant info for consistent sorting
+        if (cachedQuadrant == null) {
+            cachedQuadrant = calculateQuadrantInfo(getPosition());
+        }
+
+        // Determine sorting based on sort mode
+        Comparator<ModuleEntry> baseComparator;
         if (sortMode.getValue().getName().equals("Length")) {
-            moduleEntries.sort(Comparator.<ModuleEntry>comparingDouble(e -> getTextWidth(e.module.getName())).reversed());
+            // Sort by text width (length) - now includes metadata
+            baseComparator = Comparator.<ModuleEntry>comparingDouble(e -> getTextWidth(getDisplayText(e.module)));
         } else {
-            moduleEntries.sort(Comparator.comparing(e -> e.module.getName()));
+            // Sort alphabetically
+            baseComparator = Comparator.comparing(e -> e.module.getName());
+        }
+
+        // Apply quadrant-specific sorting logic to entries
+        if (cachedQuadrant.isBottomSide) {
+            // Bottom quadrants: reverse the order
+            if (sortMode.getValue().getName().equals("Length")) {
+                // For length: shortest first (so longest ends up at bottom)
+                moduleEntries.sort(baseComparator);
+            } else {
+                // For alphabetical: Z to A (so A ends up at bottom)
+                moduleEntries.sort(baseComparator.reversed());
+            }
+        } else {
+            // Top quadrants: normal order
+            if (sortMode.getValue().getName().equals("Length")) {
+                // For length: longest first (appears at top)
+                moduleEntries.sort(baseComparator.reversed());
+            } else {
+                // For alphabetical: A to Z (A appears at top)
+                moduleEntries.sort(baseComparator);
+            }
         }
     }
 
@@ -377,13 +519,14 @@ public class ArrayListElement extends Element {
     }
 
     private static class RenderData {
+        final Module module;
         final String text;
         final float x, y, textWidth, height, alpha;
         final Color color;
         final int index;
-        final boolean isRightSide;
 
-        RenderData(String text, float x, float y, float textWidth, float height, Color color, int index, float alpha, boolean isRightSide) {
+        RenderData(Module module, String text, float x, float y, float textWidth, float height, Color color, int index, float alpha) {
+            this.module = module;
             this.text = text;
             this.x = x;
             this.y = y;
@@ -392,7 +535,16 @@ public class ArrayListElement extends Element {
             this.color = color;
             this.index = index;
             this.alpha = alpha;
+        }
+    }
+
+    private static class QuadrantInfo {
+        final boolean isRightSide;
+        final boolean isBottomSide;
+
+        QuadrantInfo(boolean isRightSide, boolean isBottomSide) {
             this.isRightSide = isRightSide;
+            this.isBottomSide = isBottomSide;
         }
     }
 }
