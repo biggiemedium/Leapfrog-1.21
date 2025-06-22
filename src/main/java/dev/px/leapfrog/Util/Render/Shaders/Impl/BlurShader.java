@@ -2,81 +2,90 @@ package dev.px.leapfrog.Util.Render.Shaders.Impl;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Util.Global;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import org.ladysnake.satin.api.managed.ManagedCoreShader;
 import org.ladysnake.satin.api.managed.ShaderEffectManager;
+import org.ladysnake.satin.api.managed.uniform.SamplerUniform;
 import org.ladysnake.satin.api.managed.uniform.Uniform1f;
 import org.ladysnake.satin.api.managed.uniform.Uniform2f;
 import org.ladysnake.satin.api.managed.uniform.Uniform4f;
+import org.lwjgl.glfw.GLFWWindowRefreshCallback;
+import org.lwjgl.glfw.GLFWWindowRefreshCallbackI;
+import org.lwjgl.opengl.GL30;
 
 import java.awt.Color;
 
+/**
+ * @author ThunderHack
+ */
 public class BlurShader implements Global {
 
     private Uniform2f uSize;
     private Uniform2f uLocation;
-    private Uniform2f inputResolution;
     private Uniform1f radius;
-    private Uniform1f quality;
+    private Uniform2f inputResolution;
     private Uniform1f brightness;
+    private Uniform1f quality;
     private Uniform4f color1;
+    private SamplerUniform sampler;
 
-    public static final ManagedCoreShader BLUR_SHADER = ShaderEffectManager.getInstance()
+    private Framebuffer input;
+
+    public static final ManagedCoreShader BLUR = ShaderEffectManager.getInstance()
             .manageCoreShader(Identifier.of("leapfrog", "blur"), VertexFormats.POSITION);
 
     public BlurShader() {
         setup();
     }
 
-    public void setParameters(float x, float y, float width, float height, float r, float alpha, float blurQuality, float blurBrightness) {
-        float scaleFactor = (float) mc.getWindow().getScaleFactor();
+    public void setParameters(float x, float y, float width, float height, float r, Color c1, float blurStrenth, float blurOpacity) {
+        if (input == null)
+            input = new SimpleFramebuffer(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight(), false, MinecraftClient.IS_SYSTEM_MAC);
 
-        radius.set(r * scaleFactor);
-        uLocation.set(x * scaleFactor, -y * scaleFactor + mc.getWindow().getScaledHeight() * scaleFactor - height * scaleFactor);
-        uSize.set(width * scaleFactor, height * scaleFactor);
-
-        quality.set(blurQuality);
-        brightness.set(blurBrightness);
-        inputResolution.set(mc.getWindow().getWidth(), mc.getWindow().getHeight());
-
-        color1.set(1.0f, 1.0f, 1.0f, alpha);
-    }
-
-    public void setParameters(float x, float y, float width, float height, float r, float alpha, float blurQuality, float blurBrightness, Color tint) {
-        float scaleFactor = (float) mc.getWindow().getScaleFactor();
-
-        // Set location and size
-        radius.set(r * scaleFactor);
-        uLocation.set(x * scaleFactor, -y * scaleFactor + mc.getWindow().getScaledHeight() * scaleFactor - height * scaleFactor);
-        uSize.set(width * scaleFactor, height * scaleFactor);
-
-        // Set blur specific parameters
-        quality.set(blurQuality);
-        brightness.set(blurBrightness);
-        inputResolution.set(mc.getWindow().getWidth(), mc.getWindow().getHeight());
-
-        // Set color with custom tint
-        color1.set(
-                tint.getRed() / 255f,
-                tint.getGreen() / 255f,
-                tint.getBlue() / 255f,
-                alpha
-        );
+        float i = (float) mc.getWindow().getScaleFactor();
+        radius.set(r * i);
+        uLocation.set(x * i, -y * i + mc.getWindow().getScaledHeight() * i - height * i);
+        uSize.set(width * i, height * i);
+        brightness.set(blurOpacity);
+        quality.set(blurStrenth);
+        color1.set(c1.getRed() / 255f, c1.getGreen() / 255f, c1.getBlue() / 255f, 1f);
+        sampler.set(input.getColorAttachment());
     }
 
     public void use() {
-        RenderSystem.setShader(BLUR_SHADER::getProgram);
+        var buffer = MinecraftClient.getInstance().getFramebuffer();
+        input.beginWrite(false);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, buffer.fbo);
+        GL30.glBlitFramebuffer(0, 0, buffer.textureWidth, buffer.textureHeight, 0, 0, buffer.textureWidth, buffer.textureHeight, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
+        buffer.beginWrite(false);
+
+        if (input != null && (input.textureWidth != mc.getWindow().getFramebufferWidth() || input.textureHeight != mc.getWindow().getFramebufferHeight()))
+            input.resize(mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight(), MinecraftClient.IS_SYSTEM_MAC);
+
+        inputResolution.set((float) buffer.textureWidth, (float) buffer.textureHeight);
+        sampler.set(input.getColorAttachment());
+
+        RenderSystem.setShader(BLUR::getProgram);
     }
 
     protected void setup() {
-        // Initialize all uniforms
-        color1 = BLUR_SHADER.findUniform4f("color1");
-        radius = BLUR_SHADER.findUniform1f("radius");
-        uLocation = BLUR_SHADER.findUniform2f("uLocation");
-        uSize = BLUR_SHADER.findUniform2f("uSize");
-        quality = BLUR_SHADER.findUniform1f("Quality");
-        brightness = BLUR_SHADER.findUniform1f("Brightness");
-        inputResolution = BLUR_SHADER.findUniform2f("InputResolution");
+        this.inputResolution = BLUR.findUniform2f("InputResolution");
+        this.brightness = BLUR.findUniform1f("Brightness");
+        this.quality = BLUR.findUniform1f("Quality");
+        this.color1 = BLUR.findUniform4f("color1");
+        this.uSize = BLUR.findUniform2f("uSize");
+        this.uLocation = BLUR.findUniform2f("uLocation");
+        this.radius = BLUR.findUniform1f("radius");
+        sampler = BLUR.findSampler("InputSampler");
+
+
+        //WindowResizeCallback.EVENT.register((client, window) -> {
+        //    if (input != null)
+        //        input.resize(window.getFramebufferWidth(), window.getFramebufferHeight(), MinecraftClient.IS_SYSTEM_MAC);
+        //});
     }
 }

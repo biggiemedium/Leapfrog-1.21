@@ -318,23 +318,6 @@ public class NanoVGRenderer {
     }
 
     /**
-     * Creates a gradient rounded rectangle with a solid color
-     *
-     * @param vg NanoVG context
-     * @param x X position
-     * @param y Y position
-     * @param width Width of the rectangle
-     * @param height Height of the rectangle
-     * @param radius Corner radius
-     * @param alpha Overall opacity
-     * @param color Color for all corners
-     */
-    public static void gradientRoundedRectSolidColor(long vg, float x, float y, float width, float height,
-                                                     float radius, float alpha, Color color) {
-        gradientRoundedRect(vg, x, y, width, height, radius, alpha, color, color, color, color);
-    }
-
-    /**
      * Applies noise dithering effect to mimic the GLSL shader's noise
      *
      * @param vg NanoVG context
@@ -640,41 +623,6 @@ public class NanoVGRenderer {
                     blur, feather, shadowColor, transparent, shadowPaint);
 
             NanoVG.nvgFillPaint(vg, shadowPaint);
-            NanoVG.nvgFill(vg);
-        }
-    }
-
-    /**
-     * Create a blur effect
-     * @param vg NanoVG context
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param amount Blur amount
-     */
-    public static void blur(long vg, float x, float y, float width, float height, float amount) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor innerColor = NVGColor.mallocStack(stack);
-            innerColor.r(1);
-            innerColor.g(1);
-            innerColor.b(1);
-            innerColor.a(1);
-
-            NVGColor outerColor = NVGColor.mallocStack(stack);
-            outerColor.r(1);
-            outerColor.g(1);
-            outerColor.b(1);
-            outerColor.a(0);
-
-            float halfAmount = amount * 0.5f;
-
-            NVGPaint blurPaint = NVGPaint.mallocStack(stack);
-            NanoVG.nvgBoxGradient(vg, x - halfAmount, y - halfAmount,
-                    width + amount, height + amount,
-                    amount, halfAmount, innerColor, outerColor, blurPaint);
-
-            NanoVG.nvgFillPaint(vg, blurPaint);
             NanoVG.nvgFill(vg);
         }
     }
@@ -1041,87 +989,6 @@ public class NanoVGRenderer {
         }
     }
 
-    /**
-     * Draw a blurry rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param radius Corner radius
-     * @param color Fill color
-     * @param blurAmount Blur amount
-     */
-    public static void drawBlurryRect(float x, float y, float width, float height, float radius, Color color, float blurAmount) {
-        if (nvgContext == 0) return;
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor nvgColor = NVGColor.mallocStack(stack);
-            nvgColor.r(color.getRed() / 255f);
-            nvgColor.g(color.getGreen() / 255f);
-            nvgColor.b(color.getBlue() / 255f);
-            nvgColor.a(color.getAlpha() / 255f);
-
-            nvgBeginPath(nvgContext);
-            if (radius > 0) {
-                NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
-            } else {
-                NanoVG.nvgRect(nvgContext, x, y, width, height);
-            }
-
-            NanoVG.nvgFillColor(nvgContext, nvgColor);
-            NanoVG.nvgFill(nvgContext);
-
-            blur(nvgContext, x, y, width, height, blurAmount);
-        }
-    }
-
-    /**
-     * Draw a glass panel effect
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param radius Corner radius
-     * @param backgroundColor Background color
-     * @param borderColor Border color
-     * @param borderWidth Border width
-     * @param blurAmount Blur amount
-     */
-    public static void drawGlassPanel(float x, float y, float width, float height, float radius,
-                                      Color backgroundColor, Color borderColor, float borderWidth, float blurAmount) {
-        if (nvgContext == 0) return;
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            nvgBeginPath(nvgContext);
-            NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
-
-            NVGColor bgColor = NVGColor.mallocStack(stack);
-            bgColor.r(backgroundColor.getRed() / 255f);
-            bgColor.g(backgroundColor.getGreen() / 255f);
-            bgColor.b(backgroundColor.getBlue() / 255f);
-            bgColor.a(backgroundColor.getAlpha() / 255f);
-
-            NanoVG.nvgFillColor(nvgContext, bgColor);
-            NanoVG.nvgFill(nvgContext);
-
-            blur(nvgContext, x, y, width, height, blurAmount);
-
-            if (borderWidth > 0) {
-                nvgBeginPath(nvgContext);
-                NanoVG.nvgRoundedRect(nvgContext, x, y, width, height, radius);
-
-                NVGColor bdColor = NVGColor.mallocStack(stack);
-                bdColor.r(borderColor.getRed() / 255f);
-                bdColor.g(borderColor.getGreen() / 255f);
-                bdColor.b(borderColor.getBlue() / 255f);
-                bdColor.a(borderColor.getAlpha() / 255f);
-
-                NanoVG.nvgStrokeColor(nvgContext, bdColor);
-                NanoVG.nvgStrokeWidth(nvgContext, borderWidth);
-                NanoVG.nvgStroke(nvgContext);
-            }
-        }
-    }
 
     /**
      * Save current state

@@ -2,6 +2,20 @@ package dev.px.leapfrog.Event.Player.Movement;
 
 import dev.px.leapfrog.Event.Event;
 
+/**
+ * Fired when the client is about to send or has just sent a movement packet.
+ *
+ * This lets you intercept and modify position, rotation, and onGround values
+ * during the player's movement update. You can use this to spoof movement,
+ * handle custom rotation, or fully replace movement packets.
+ *
+ * Typically posted in sendMovementPackets (see MixinClientPlayerEntity).
+ *
+ * - Stage.Pre: Fired before movement is sent. Modifying values here affects outgoing packets.
+ * - Stage.Post: Fired after movement logic runs. Mainly for cleanup or tracking.
+ *
+ * Cancelling this event will block the vanilla movement logic — this is where you’d send your own packet.
+ */
 public class PlayerMotionEvent extends Event {
 
     public double x, y, z;

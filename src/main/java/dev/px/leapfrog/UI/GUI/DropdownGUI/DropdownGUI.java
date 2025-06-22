@@ -1,19 +1,14 @@
 package dev.px.leapfrog.UI.GUI.DropdownGUI;
 
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
-import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog.UI.Hud.API.HUDEditor;
-import dev.px.leapfrog.UI.Hud.API.LayoutHandler;
+import dev.px.leapfrog.UI.Hud.API.GUI.HUDEditor;
 import dev.px.leapfrog.Util.File.Impl.DropdownGUIConfig;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
-import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 
 public class DropdownGUI extends Screen implements Global {
@@ -111,12 +106,6 @@ public class DropdownGUI extends Screen implements Global {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        /**
-         * Forward scroll events to HUD editor for element scaling when appropriate
-         */
-        if (hudEditor.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount, isElementsTabActive())) {
-            return true;
-        }
 
         this.masterContainer.onScroll(mouseX, mouseY, horizontalAmount, verticalAmount);
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);

@@ -5,7 +5,6 @@ import dev.px.leapfrog.Event.Game.TickEvent;
 import dev.px.leapfrog.Event.Render.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
-import dev.px.leapfrog.UI.Game.SplashScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.RunArgs;
 import net.minecraft.client.gui.screen.Overlay;
@@ -16,7 +15,6 @@ import org.lwjgl.opengl.GL;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -56,6 +54,12 @@ public abstract class MixinMinecraftClient {
                 Leapfrog.LOGGER.info("Initializing existing NanoVG from MinecraftClient mixin hook");
                 Leapfrog.NANOVG.initializeNanoVG();
             }
+
+            // Initialize NanoVG fonts in FontManager after NanoVG is ready
+            if (Leapfrog.FONT != null && !Leapfrog.FONT.areNanoVGFontsInitialized()) {
+                Leapfrog.LOGGER.info("Initializing NanoVG fonts in FontManager");
+                Leapfrog.FONT.initializeNanoVGFonts();
+            }
         } catch (Exception e) {
             Leapfrog.LOGGER.error("Failed to initialize NanoVG in mixin: " + e.getMessage());
             e.printStackTrace();
@@ -68,9 +72,14 @@ public abstract class MixinMinecraftClient {
             Leapfrog.LOGGER.info("Window resolution changed, reinitializing NanoVG...");
             Leapfrog.NANOVG.shutdown();
             Leapfrog.NANOVG.initializeNanoVG();
+
+            // Reinitialize fonts after NanoVG reinit
+            if (Leapfrog.FONT != null) {
+                Leapfrog.FONT.shutdown();
+                Leapfrog.FONT.initializeNanoVGFonts();
+            }
         }
     }
-
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     public void onScreenUpdate(Screen screen, CallbackInfo ci) {

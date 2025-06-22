@@ -3,6 +3,19 @@ package dev.px.leapfrog.Event.Player.Movement;
 import dev.px.leapfrog.Event.Event;
 import net.minecraft.util.math.Vec3d;
 
+/**
+ * Fired when {@link net.minecraft.entity.Entity#updateVelocity(float, Vec3d)} is called.
+ *
+ * This is used to modify the strafing velocity applied to the player.
+ * You can override the calculated velocity or cancel the update entirely.
+ *
+ * Posted from {@link dev.px.leapfrog.mixin.Entity.MixinEntity#hookUpdateVelocity}.
+ *
+ * If cancelled, the default velocity update is skipped and your custom
+ * {@link #getVelocity()} is applied manually.
+ *
+ * @see net.minecraft.entity.Entity#updateVelocity(float, Vec3d)
+ */
 public class PlayerStrafeEvent extends Event {
 
     private final Vec3d movementInput;

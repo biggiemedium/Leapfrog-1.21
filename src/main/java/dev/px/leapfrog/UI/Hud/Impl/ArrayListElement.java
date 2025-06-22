@@ -1,228 +1,398 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
-import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.UI.Hud.API.Anchor;
-import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
-import dev.px.leapfrog.Util.Render.Font.FontUtil;
-import dev.px.leapfrog.Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.ModeSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.UI.Hud.API.Element;
+import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.awt.Color;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
-/**
- * HUD element that displays all active modules
- * @author PX
- * @since 2025-03-13 18:45:54
- */
-@Element.ElementInterface(name = "Module List", description = "Shows all active modules", x = 5, y = 5, anchor = Anchor.TOP_RIGHT)
+@Element.ElementInterface(
+        name = "ArrayList",
+        description = "Clean module list display",
+        x = 5,
+        y = 5
+)
 public class ArrayListElement extends Element {
 
-    private final BooleanSetting clientColor = new BooleanSetting("Client Color", this, true);
-    private final ColorSetting textColor = new ColorSetting("Text Color", this, Color.WHITE, () -> clientColor.getValue());
-
+    // Core Settings
     private final ModeSetting sortMode = new ModeSetting("Sort Mode", this)
             .add(new SubMode("Length"), new SubMode("Alphabetical"))
             .setDefault("Length");
 
-    private final ModeSetting horizontalAlignment = new ModeSetting("Horizontal", this)
-            .add(new SubMode("Left"), new SubMode("Right"))
-            .setDefault("Right");
+    private final ModeSetting animationType = new ModeSetting("Animation", this)
+            .add(new SubMode("Move in"), new SubMode("Fade"))
+            .setDefault("Move in");
 
-    private final ModeSetting verticalAlignment = new ModeSetting("Vertical", this)
-            .add(new SubMode("Up"), new SubMode("Down"))
-            .setDefault("Down");
+    private final ModeSetting textShadow = new ModeSetting("Text Shadow", this)
+            .add(new SubMode("None"), new SubMode("Black"), new SubMode("Colored"))
+            .setDefault("Black");
 
-    private final NumberSetting padding = new NumberSetting("Padding", this, 2, 1, 5, 1f);
+    // Visual Settings
+    private final BooleanSetting background = new BooleanSetting("Background", this, true);
+    private final BooleanSetting rainbow = new BooleanSetting("Rainbow", this, true);
 
-    private final Map<Module, Animation> moduleAnimations = new HashMap<>();
-    private float maxWidth = 0;
-    private int totalHeight = 0;
+    // Numerical Settings
+    private final NumberSetting height = new NumberSetting("Height", this, 12, 9, 15, 0.5f); // Max 15 now
+    private final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", this, 25, 10, 80, 1,
+            () -> !background.getValue());
+    private final NumberSetting colorSpeed = new NumberSetting("Color Speed", this, 2.0f, 0.5f, 10.0f, 0.1f);
+    private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 250, 100, 500, 1);
 
-    /**
-     * Initialize the array list element with bold font
-     */
+    // Internal state
+    private List<ModuleEntry> moduleEntries = new ArrayList<>();
+    private long lastUpdateTime = 0;
+
     public ArrayListElement() {
         super();
-        this.HUDFont = FontUtil.regular_bold18;
     }
 
     @Override
     public void render(MatrixStack matrices, double mouseX, double mouseY, float delta) {
-        if (mc.player == null) return;
+        if (!isToggled()) return;
 
-        List<Module> modules = getActiveModules();
-        updateAnimations(modules);
-        updateSize(modules);
+        // Don't render during loading or if not in game
+        if (mc.world == null || mc.player == null) return;
 
-        float x = (float) getPosition().x;
-        float y = (float) getPosition().y;
-
-        float paddingValue = padding.getValue().floatValue();
-        float currentY = y;
-
-        boolean isRightAligned = horizontalAlignment.getValue().getName().equals("Right");
-        boolean isUpAligned = verticalAlignment.getValue().getName().equals("Up");
-
-        // For upward alignment, reverse the list to draw from bottom to top
-        if (isUpAligned) {
-            Collections.reverse(modules);
+        // Update modules periodically
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastUpdateTime >= 100) {
+            updateModuleList();
+            lastUpdateTime = currentTime;
         }
 
-        for (Module module : modules) {
-            Animation animation = moduleAnimations.get(module);
-            if (animation == null || animation.getAnimationFactor() <= 0.01) continue;
+        if (moduleEntries.isEmpty()) return;
 
-            double animFactor = animation.getAnimationFactor();
-
-            String moduleText = getFullModuleText(module);
-            float textWidth = HUDFont.getStringWidth(moduleText);
-            float textHeight = HUDFont.getFontHeight(moduleText);
-
-            float moduleWidth = textWidth + (paddingValue * 2);
-            float moduleHeight = textHeight + (paddingValue);
-
-            // For upward alignment, position text above anchor point
-            if (isUpAligned) {
-                currentY = y - moduleHeight;
-            }
-
-            float textX;
-
-            if (isRightAligned) {
-                textX = x - textWidth - paddingValue;
-
-                if (animFactor < 1.0) {
-                    textX += (1.0f - animFactor) * moduleWidth;
-                }
-            } else {
-                textX = x + paddingValue;
-
-                if (animFactor < 1.0) {
-                    textX -= (1.0f - animFactor) * moduleWidth;
-                }
-            }
-
-            float textY = currentY + paddingValue;
-
-            int alpha = (int) (255 * animFactor);
-
-            if (clientColor.getValue()) {
-                HUDFont.drawStringWithClientColor(matrices, moduleText, textX, textY, alpha, false);
-            } else {
-                int textRgb = new Color(
-                        textColor.getValue().getRed(),
-                        textColor.getValue().getGreen(),
-                        textColor.getValue().getBlue(),
-                        alpha).getRGB();
-
-                HUDFont.drawString(matrices, moduleText, textX, textY, textRgb);
-            }
-
-            if (isUpAligned) {
-                y -= moduleHeight;
-            } else {
-                currentY += moduleHeight;
-            }
-        }
+        renderArrayList(matrices);
     }
 
-    /**
-     * Get active modules and sort them
-     * @return List of sorted active modules
-     */
-    private List<Module> getActiveModules() {
-        List<Module> modules = new ArrayList<>();
+    private void renderArrayList(MatrixStack matrices) {
+        Vec2d pos = getPosition();
+        int screenWidth = mc.getWindow().getScaledWidth();
+        int screenHeight = mc.getWindow().getScaledHeight();
 
-        for (Module module : Leapfrog.MODULE) {
-            if (module.isToggled()) {
-                if(module.getDrawn().getValue()) {
-                    continue;
-                }
-                modules.add(module);
-            }
-        }
+        // Determine positioning based on screen location
+        boolean isRightSide = pos.x > screenWidth / 2.0f;
+        boolean isBottomSide = pos.y > screenHeight / 2.0f;
 
-        if (sortMode.getValue().getName().equals("Length")) {
-            modules.sort((m1, m2) -> {
-                String m1Text = getFullModuleText(m1);
-                String m2Text = getFullModuleText(m2);
-                return Integer.compare(m2Text.length(), m1Text.length());
-            });
-        } else {
-            modules.sort(Comparator.comparing(Module::getName));
-        }
+        // Check if NanoVG is available through Leapfrog's manager
+        boolean hasNanoVG = Leapfrog.NANOVG != null && Leapfrog.NANOVG.isInitialized();
 
-        return modules;
-    }
+        // Calculate all positions and prepare render data
+        List<RenderData> renderData = new ArrayList<>();
+        float totalHeight = 0;
+        float maxWidth = 0;
+        int visibleCount = 0;
 
-    /**
-     * Get module text with metadata if available
-     * @param module The module to get text for
-     * @return Module name with metadata in brackets if available
-     */
-    private String getFullModuleText(Module module) {
-        String text = module.getName();
-        String metaData = module.getMetaData();
-        if (metaData != null && !metaData.isEmpty()) {
-            text += " [" + metaData + "]";
-        }
-        return text;
-    }
-
-    /**
-     * Update animations for modules
-     * @param activeModules Current list of active modules
-     */
-    private void updateAnimations(List<Module> activeModules) {
-        for (Module module : activeModules) {
-            moduleAnimations.computeIfAbsent(module,
-                    m -> new Animation(300f, true, Easing.CUBIC_OUT));
-        }
-
-        Iterator<Map.Entry<Module, Animation>> iterator = moduleAnimations.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Module, Animation> entry = iterator.next();
-            Module module = entry.getKey();
-            Animation animation = entry.getValue();
-
-            boolean active = activeModules.contains(module);
-
-            if (animation.getState() != active) {
-                animation.setState(active);
+        // Pre-calculate dimensions
+        for (ModuleEntry entry : moduleEntries) {
+            if (!entry.module.isToggled() && (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f)) {
+                continue;
             }
 
-            if (!active && animation.getAnimationFactor() <= 0.01) {
-                iterator.remove();
-            }
-        }
-    }
+            float alphaAnimation = entry.animation != null ? (float) entry.animation.getAnimationFactor() : 1.0f;
+            if (alphaAnimation <= 0.01f) continue;
 
-    /**
-     * Update element size based on modules and settings
-     * @param modules Current list of modules to display
-     */
-    private void updateSize(List<Module> modules) {
-        maxWidth = 0;
-        totalHeight = 0;
-        float paddingValue = padding.getValue().floatValue() * 2;
-
-        for (Module module : modules) {
-            Animation animation = moduleAnimations.get(module);
-            if (animation == null || animation.getAnimationFactor() <= 0.01) continue;
-
-            String text = getFullModuleText(module);
-            float textWidth = HUDFont.getStringWidth(text) + paddingValue;
-            float textHeight = HUDFont.getFontHeight(text) + paddingValue;
+            String displayText = entry.module.getName();
+            float textWidth = getTextWidth(displayText);
+            float heightVal = height.getValue().floatValue();
 
             maxWidth = Math.max(maxWidth, textWidth);
-            totalHeight += textHeight;
+            totalHeight += alphaAnimation * (heightVal + 1.5f); // Small gap between entries
+            visibleCount++;
         }
 
-        setSize(new Vec2d(maxWidth, Math.max(totalHeight, 10)));
+        if (visibleCount == 0) return;
+
+        // Calculate starting position based on screen location
+        float startX, startY;
+        float yOffset = 0;
+
+        if (isBottomSide) {
+            // Bottom side: stack upwards
+            startY = (float) pos.y - totalHeight;
+        } else {
+            // Top side: stack downwards
+            startY = (float) pos.y;
+        }
+
+        if (isRightSide) {
+            // Right side: align text to the left of anchor
+            startX = (float) pos.x - maxWidth - 8;
+        } else {
+            // Left side: align text to the right of anchor
+            startX = (float) pos.x + 8;
+        }
+
+        visibleCount = 0;
+        for (ModuleEntry entry : moduleEntries) {
+            if (!entry.module.isToggled() && (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f)) {
+                continue;
+            }
+
+            float alphaAnimation = entry.animation != null ? (float) entry.animation.getAnimationFactor() : 1.0f;
+            if (alphaAnimation <= 0.01f) continue;
+
+            String displayText = entry.module.getName();
+            float textWidth = getTextWidth(displayText);
+            float heightVal = height.getValue().floatValue();
+
+            float x = startX;
+            float y = startY + (isBottomSide ? totalHeight - yOffset - heightVal - 1.5f : yOffset);
+
+            // Apply slide animation
+            if (animationType.getValue().getName().equals("Move in") && entry.animation != null) {
+                float slideOffset = (1.0f - alphaAnimation) * 50;
+                if (isRightSide) {
+                    x += slideOffset; // Slide from right
+                } else {
+                    x -= slideOffset; // Slide from left
+                }
+            }
+
+            // Get color with improved rainbow
+            Color textColor = getModuleColor(visibleCount);
+            Color finalTextColor = new Color(
+                    textColor.getRed(),
+                    textColor.getGreen(),
+                    textColor.getBlue(),
+                    (int)(255 * alphaAnimation)
+            );
+
+            renderData.add(new RenderData(displayText, x, y, textWidth, heightVal, finalTextColor, visibleCount, alphaAnimation, isRightSide));
+
+            yOffset += alphaAnimation * (heightVal + 1.5f);
+            visibleCount++;
+        }
+
+        // Render individual rounded rectangles for backgrounds
+        if (hasNanoVG && background.getValue()) {
+            for (RenderData data : renderData) {
+                renderModuleBackground(data);
+            }
+        }
+
+        // Render side accents (always enabled now)
+        if (hasNanoVG) {
+            for (RenderData data : renderData) {
+                renderSideAccent(data, isRightSide);
+            }
+        }
+
+        // Render text last using immediate mode font renderer
+        for (RenderData data : renderData) {
+            renderModuleText(matrices, data);
+        }
+
+        // Update element size
+        setSize(new Vec2d(Math.max(100, maxWidth + 16), Math.max(20, totalHeight)));
+    }
+
+    private void renderModuleBackground(RenderData data) {
+        // Use extremely subtle background to avoid text darkening
+        float bgAlpha = (backgroundAlpha.getValue().floatValue() / 255.0f) * data.alpha;
+
+        // Very subtle dark background - almost invisible but provides slight contrast
+        Color bgColor = new Color(0, 0, 0, Math.max(0, Math.min(255, (int)(bgAlpha * 255))));
+
+        // Render individual rounded rectangles with proper padding
+        float padding = 3.5f;
+        Leapfrog.NANOVG.drawRoundedRect(
+                data.x - padding,
+                data.y - 0.5f,
+                data.textWidth + (padding * 2),
+                data.height + 1,
+                3,
+                bgColor
+        );
+    }
+
+    private void renderSideAccent(RenderData data, boolean isRightSide) {
+        // Use the exact same color as text for perfect accent matching
+        Color accentColor = new Color(
+                data.color.getRed(),
+                data.color.getGreen(),
+                data.color.getBlue(),
+                data.color.getAlpha()
+        );
+
+        if (isRightSide) {
+            // Right side - bar goes on the right edge, aligned with background
+            Leapfrog.NANOVG.drawRoundedRect(
+                    data.x + data.textWidth + 3.5f,
+                    data.y - 0.5f,
+                    2,
+                    data.height + 1,
+                    1,
+                    accentColor
+            );
+        } else {
+            // Left side - bar goes on the left edge, aligned with background
+            Leapfrog.NANOVG.drawRoundedRect(
+                    data.x - 5.5f,
+                    data.y - 0.5f,
+                    2,
+                    data.height + 1,
+                    1,
+                    accentColor
+            );
+        }
+    }
+
+    private void renderModuleText(MatrixStack matrices, RenderData data) {
+        String shadowMode = textShadow.getValue().getName();
+        float textY = data.y + (data.height / 2) - (getTextHeight(data.text) / 2) + 1;
+
+        // Render shadow first (if enabled) using immediate mode font renderer
+        switch (shadowMode) {
+            case "Black":
+                // Very subtle black shadow to avoid interfering with background
+                Color blackShadow = new Color(0, 0, 0, Math.min(255, (int)(data.color.getAlpha() * 0.3f)));
+                renderText(matrices, data.text, data.x + 0.5f, textY + 0.5f, blackShadow.getRGB());
+                break;
+
+            case "Colored":
+                // Darker version of text color
+                Color shadowColor = new Color(
+                        Math.max(0, (int)(data.color.getRed() * 0.2f)),
+                        Math.max(0, (int)(data.color.getGreen() * 0.2f)),
+                        Math.max(0, (int)(data.color.getBlue() * 0.2f)),
+                        Math.min(255, (int)(data.color.getAlpha() * 0.3f))
+                );
+                renderText(matrices, data.text, data.x + 0.5f, textY + 0.5f, shadowColor.getRGB());
+                break;
+        }
+
+        // Render main text using immediate mode font renderer (crisp, perfect rendering)
+        renderText(matrices, data.text, data.x, textY, data.color.getRGB());
+    }
+
+    private void updateModuleList() {
+        List<Module> allModules = new ArrayList<>();
+
+        // Get all enabled modules or modules with existing animations
+        for (Module module : Leapfrog.MODULE) {
+            if (module.isToggled() || hasExistingEntry(module)) {
+                allModules.add(module);
+            }
+        }
+
+        // Sort modules
+        if (sortMode.getValue().getName().equals("Length")) {
+            allModules.sort(Comparator.<Module>comparingDouble(m -> getTextWidth(m.getName())).reversed());
+        } else {
+            allModules.sort(Comparator.comparing(Module::getName));
+        }
+
+        // Update entries
+        updateModuleEntries(allModules);
+    }
+
+    private boolean hasExistingEntry(Module module) {
+        return moduleEntries.stream().anyMatch(entry -> entry.module == module);
+    }
+
+    private void updateModuleEntries(List<Module> modules) {
+        // Add new modules
+        for (Module module : modules) {
+            if (moduleEntries.stream().noneMatch(entry -> entry.module == module)) {
+                ModuleEntry entry = new ModuleEntry(module);
+                entry.animation = new Animation(
+                        () -> animationSpeed.getValue().floatValue(),
+                        module.isToggled(),
+                        Easing.CUBIC_OUT
+                );
+                moduleEntries.add(entry);
+            }
+        }
+
+        // Update existing entries and remove finished ones
+        moduleEntries.removeIf(entry -> {
+            Module module = entry.module;
+
+            // Update animation state
+            if (entry.animation != null && entry.animation.getState() != module.isToggled()) {
+                entry.animation.setState(module.isToggled());
+            }
+
+            // Remove if animation finished and module disabled
+            return !module.isToggled() &&
+                    (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f);
+        });
+
+        // Re-sort entries to match module order
+        if (sortMode.getValue().getName().equals("Length")) {
+            moduleEntries.sort(Comparator.<ModuleEntry>comparingDouble(e -> getTextWidth(e.module.getName())).reversed());
+        } else {
+            moduleEntries.sort(Comparator.comparing(e -> e.module.getName()));
+        }
+    }
+
+    private Color getModuleColor(int index) {
+        if (rainbow.getValue()) {
+            // Improved rainbow implementation with better timing
+            long time = System.currentTimeMillis();
+            float speed = colorSpeed.getValue().floatValue();
+            float timeOffset = (time * speed / 1000.0f) % 360.0f;
+            float indexOffset = index * 15.0f; // Space between colors
+
+            float hue = ((timeOffset + indexOffset) % 360.0f) / 360.0f;
+            return Color.getHSBColor(hue, 0.85f, 1.0f);
+        } else {
+            // Use client colors with fallback
+            try {
+                return ColorUtil.getClientColor(index * 20, 255);
+            } catch (Exception e) {
+                // Fallback to a nice blue-to-cyan gradient
+                float factor = (index * 0.1f) % 1.0f;
+                return new Color(
+                        (int)(70 + factor * 50),
+                        (int)(130 + factor * 125),
+                        255,
+                        255
+                );
+            }
+        }
+    }
+
+    // Helper classes
+    private static class ModuleEntry {
+        final Module module;
+        Animation animation;
+
+        ModuleEntry(Module module) {
+            this.module = module;
+        }
+    }
+
+    private static class RenderData {
+        final String text;
+        final float x, y, textWidth, height, alpha;
+        final Color color;
+        final int index;
+        final boolean isRightSide;
+
+        RenderData(String text, float x, float y, float textWidth, float height, Color color, int index, float alpha, boolean isRightSide) {
+            this.text = text;
+            this.x = x;
+            this.y = y;
+            this.textWidth = textWidth;
+            this.height = height;
+            this.color = color;
+            this.index = index;
+            this.alpha = alpha;
+            this.isRightSide = isRightSide;
+        }
     }
 }

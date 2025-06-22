@@ -1,12 +1,8 @@
 package dev.px.leapfrog.UI.Hud;
 
-import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
-import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog.UI.Hud.API.HUDEditor;
-import dev.px.leapfrog.UI.Hud.API.LayoutHandler;
+import dev.px.leapfrog.UI.Hud.API.GUI.HUDEditor;
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -123,9 +119,7 @@ public class HUDScreen extends Screen implements Global {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (hudEditor.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount, true)) {
-            return true;
-        }
+
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 

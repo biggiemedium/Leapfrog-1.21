@@ -19,8 +19,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.RaycastContext;
 
 /**
- * @author linus
- * @since 1.0
+ * @deprecated patched on grim
  */
 public class GrimNoSlow extends Mode<NoSlow> {
 

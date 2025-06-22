@@ -36,13 +36,13 @@ public class HUDEditorSettings extends SettingHolder {
         super();
 
         this.elementBackgroundType = new ModeSetting("Element Background", this)
-                .add(new SubMode("HUD Shader"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
+                .add(new SubMode("HUD Shader"), new SubMode("Glass"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
                 .setDefault("HUD Shader");
 
         this.elementBackgroundAlpha = new NumberSetting("Element Alpha", this, 200, 1, 255, 0,
                 () -> getCurrentElementBackgroundType() == Element.BackgroundType.NONE);
 
-        this.elementBackgroundRadius = new NumberSetting("Element Radius", this, 2.0f, 0.0f, 10.0f, 1,
+        this.elementBackgroundRadius = new NumberSetting("Element Radius", this, 3.5f, 0.0f, 10.0f, 1,
                 () -> getCurrentElementBackgroundType() == Element.BackgroundType.NONE);
 
         this.elementBlurStrength = new NumberSetting("Element Blur Strength", this, 8.0f, 2.0f, 20.0f, 0,
@@ -52,7 +52,7 @@ public class HUDEditorSettings extends SettingHolder {
                 () -> getCurrentElementBackgroundType() != Element.BackgroundType.OUTLINED);
 
         this.textBackgroundType = new ModeSetting("Text Background", this)
-                .add(new SubMode("HUD Shader"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
+                .add(new SubMode("HUD Shader"), new SubMode("Glass"), new SubMode("Blurry"), new SubMode("Outlined"), new SubMode("None"))
                 .setDefault("HUD Shader");
 
         this.textBackgroundAlpha = new NumberSetting("Text Alpha", this, 200, 1, 255, 0,
@@ -64,7 +64,7 @@ public class HUDEditorSettings extends SettingHolder {
         this.textBlurStrength = new NumberSetting("Text Blur Strength", this, 8.0f, 2.0f, 20.0f, 1,
                 () -> getCurrentTextBackgroundType() != Element.BackgroundType.BLURRY);
 
-        this.textOutlineWidth = new NumberSetting("Text Outline Width", this, 1.5f, 0.5f, 2.0f, 1,
+        this.textOutlineWidth = new NumberSetting("Text Outline Width", this, 1f, 0.5f, 2.0f, 1,
                 () -> getCurrentTextBackgroundType() != Element.BackgroundType.OUTLINED);
     }
 
@@ -72,34 +72,33 @@ public class HUDEditorSettings extends SettingHolder {
      * Converts the current SubMode selection to a BackgroundType enum for element backgrounds
      */
     private Element.BackgroundType getCurrentElementBackgroundType() {
-        if (elementBackgroundType.getValue() instanceof SubMode mode) {
-            String name = mode.getName();
-            return switch (name) {
-                case "HUD Shader" -> Element.BackgroundType.HUD_SHADER;
-                case "Blurry" -> Element.BackgroundType.BLURRY;
-                case "Outlined" -> Element.BackgroundType.OUTLINED;
-                case "None" -> Element.BackgroundType.NONE;
-                default -> Element.BackgroundType.HUD_SHADER;
-            };
-        }
-        return Element.BackgroundType.HUD_SHADER;
+        String name = elementBackgroundType.getValue().getName();
+
+        return switch (name) {
+            case "HUD Shader" -> Element.BackgroundType.HUD_SHADER;
+            case "Glass" -> Element.BackgroundType.GLASS;
+            case "Blurry" -> Element.BackgroundType.BLURRY;
+            case "Outlined" -> Element.BackgroundType.OUTLINED;
+            case "None" -> Element.BackgroundType.NONE;
+            default -> Element.BackgroundType.NONE;
+        };
     }
 
     /**
      * Converts the current SubMode selection to a BackgroundType enum for text backgrounds
      */
     private Element.BackgroundType getCurrentTextBackgroundType() {
-        if (textBackgroundType.getValue() instanceof SubMode mode) {
-            String name = mode.getName();
+            String name = textBackgroundType.getValue().getName();
+
             return switch (name) {
                 case "HUD Shader" -> Element.BackgroundType.HUD_SHADER;
+                case "Glass" -> Element.BackgroundType.GLASS;
                 case "Blurry" -> Element.BackgroundType.BLURRY;
                 case "Outlined" -> Element.BackgroundType.OUTLINED;
                 case "None" -> Element.BackgroundType.NONE;
                 default -> Element.BackgroundType.NONE;
             };
-        }
-        return Element.BackgroundType.NONE;
+
     }
 
     /**

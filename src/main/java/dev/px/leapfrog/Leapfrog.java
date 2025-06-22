@@ -82,7 +82,7 @@ public class Leapfrog implements ClientModInitializer {
 
 		SPOTIFY = new SpotifyManager();
 
-		FONT = new FontManager();
+		FONT = new FontManager(); // moved to mixins with NVG manager
 
 		ACCOUNT = new AccountManager();
 
@@ -157,6 +157,9 @@ public class Leapfrog implements ClientModInitializer {
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			if (NANOVG != null) {
 				NANOVG.shutdown();
+			}
+			if (FONT != null) {
+				FONT.shutdown();
 			}
 			DISCORD.shutDown();
 			HOLE.shutdown();

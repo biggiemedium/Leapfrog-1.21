@@ -34,7 +34,6 @@ public class ElementConfig extends File {
             // Save basic element properties
             elementJson.addProperty("enabled", element.isToggled());
             elementJson.addProperty("locked", element.isLocked());
-            elementJson.addProperty("scale", element.getScale());
 
             // Save position
             JsonObject positionJson = new JsonObject();
@@ -136,11 +135,6 @@ public class ElementConfig extends File {
                 double x = positionJson.get("x").getAsDouble();
                 double y = positionJson.get("y").getAsDouble();
                 element.setPosition(new Vec2d(x, y));
-            }
-
-            // Load scale
-            if (elementJson.has("scale")) {
-                element.setScale(elementJson.get("scale").getAsFloat());
             }
 
             // Load locked state

@@ -1,6 +1,5 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
-import dev.px.leapfrog.UI.Hud.API.Anchor;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
@@ -19,17 +18,14 @@ import net.minecraft.item.Items;
 import java.awt.Color;
 import java.util.*;
 
-@Element.ElementInterface(name = "CrystalPVP", description = "Display crystal PVP related items", x = 5, y = 50, anchor = Anchor.TOP_RIGHT)
+@Element.ElementInterface(name = "CrystalPVP", description = "Display crystal PVP related items", x = 5, y = 50)
 public class CrystalPVPElement extends Element {
 
-    private final BooleanSetting showBackground = new BooleanSetting("Show Background", this, true);
+    // Removed individual background settings - now using global system
     private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 16, 15, 24, 1);
-    private final NumberSetting cornerRadius = new NumberSetting("Corner Radius", this, 4, 0, 10, 0.5f);
     private final BooleanSetting showCount = new BooleanSetting("Show Count", this, true);
     private final BooleanSetting showTitle = new BooleanSetting("Show Title", this, true);
     private final ColorSetting titleColor = new ColorSetting("Title Color", this, new Color(200, 200, 200, 255));
-
-    private final ColorSetting backgroundColor = new ColorSetting("Background Color", this, new Color(20, 20, 20, 180));
     private final ColorSetting textColor = new ColorSetting("Text Color", this, new Color(255, 255, 255, 255));
 
     private final String title = "Resources";
@@ -113,14 +109,14 @@ public class CrystalPVPElement extends Element {
         visibleCount = Math.max(visibleCount, 1);
 
         float rowHeightValue = rowHeight.getValue().floatValue();
-        float titleHeight = showTitle.getValue() ? HUDFont.getFontHeight(title) + titlePadding * 2 + 2 : 0;
+        float titleHeight = showTitle.getValue() ? getTextHeight(title) + titlePadding * 2 + 2 : 0;
 
         float contentHeight = visibleCount * rowHeightValue;
         float height = titleHeight + contentHeight + 6;
         float width = 0;
 
         if (showTitle.getValue()) {
-            width = Math.max(width, HUDFont.getStringWidth(title) + 16);
+            width = Math.max(width, getTextWidth(title) + 16);
         }
 
         for (TrackedItem item : trackedItems) {
@@ -128,7 +124,7 @@ public class CrystalPVPElement extends Element {
             if (showCount.getValue()) {
                 text += ": " + item.count;
             }
-            width = Math.max(width, rowHeightValue + 4 + HUDFont.getStringWidth(text) + 8);
+            width = Math.max(width, rowHeightValue + 4 + getTextWidth(text) + 8);
         }
 
         width = Math.max(width, 90);
@@ -150,27 +146,21 @@ public class CrystalPVPElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-        if (showBackground.getValue()) {
-            RenderUtil.drawHUDElement(
-                    matrices,
-                    x, y,
-                    width, height,
-                    cornerRadius.getValue().floatValue(),
-                    backgroundColor.getValue().getAlpha() / 255.0f
-            );
-        }
+        // Use the global background system - automatically handles enabled/disabled state
+        renderBackground(matrices, x, y, width, height);
 
         float rowHeightValue = rowHeight.getValue().floatValue();
         float currentY = y + 3;
 
+        // Render title using new text rendering methods
         if (showTitle.getValue()) {
-            float titleWidth = HUDFont.getStringWidth(title);
+            float titleWidth = getTextWidth(title);
             float titleX = x + (width - titleWidth) / 2;
             float titleY = currentY + titlePadding;
 
-            HUDFont.drawString(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
+            renderText(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
 
-            float lineY = titleY + HUDFont.getFontHeight(title) + 1;
+            float lineY = titleY + getTextHeight(title) + 1;
             RenderUtil.drawLine(
                     matrices,
                     x + width * 0.2f, lineY,
@@ -193,17 +183,19 @@ public class CrystalPVPElement extends Element {
             }
         }
 
+        // Render "no items" message using new text rendering methods
         if (!hasVisibleItems && !showTitle.getValue()) {
             String noItems = "No resources";
-            float noItemsWidth = HUDFont.getStringWidth(noItems);
+            float noItemsWidth = getTextWidth(noItems);
             float noItemsX = x + (width - noItemsWidth) / 2;
-            float noItemsY = y + (height - HUDFont.getFontHeight(noItems)) / 2;
+            float noItemsY = y + (height - getTextHeight(noItems)) / 2;
 
-            HUDFont.drawString(matrices, noItems, noItemsX, noItemsY,
+            renderText(matrices, noItems, noItemsX, noItemsY,
                     new Color(textColor.getValue().getRed(), textColor.getValue().getGreen(),
                             textColor.getValue().getBlue(), textColor.getValue().getAlpha() / 2).getRGB());
         }
 
+        // Render tracked items
         for (TrackedItem item : trackedItems) {
             float animFactor = item.getAnimationFactor();
 
@@ -230,6 +222,7 @@ public class CrystalPVPElement extends Element {
             float itemX = x + 4;
             float itemY = currentY;
 
+            // Render item icon
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
@@ -240,7 +233,10 @@ public class CrystalPVPElement extends Element {
             RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             RenderSystem.disableBlend();
 
-            HUDFont.drawString(matrices, text, x + rowHeightValue + 6, currentY + (rowHeightValue - HUDFont.getFontHeight(text)) / 2, renderedColor.getRGB());
+            // Render item text using new text rendering methods
+            renderText(matrices, text, x + rowHeightValue + 6,
+                    currentY + (rowHeightValue - getTextHeight(text)) / 2,
+                    renderedColor.getRGB());
 
             matrices.pop();
 

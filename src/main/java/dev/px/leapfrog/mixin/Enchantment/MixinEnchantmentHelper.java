@@ -2,7 +2,6 @@ package dev.px.leapfrog.mixin.Enchantment;
 
 import dev.px.leapfrog.Event.Player.PlayerCurseOfBindingEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Impl.Exploit.AntiBindingCurse;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.component.ComponentType;
 import net.minecraft.component.EnchantmentEffectComponentTypes;

@@ -2,6 +2,7 @@ package dev.px.leapfrog.Module.Impl.Movement;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
@@ -18,6 +19,7 @@ public class Strafe extends Module {
     @Subscribe
     public void onVelocityUpdate(PlayerStrafeEvent event) {
         if(isNullCheck()) return;
+        if(Leapfrog.MODULE.isModuleToggled(Speed.class)) return;
         this.strafe(this.speed() * slowdownMultiplier.getValue().floatValue());
     }
 

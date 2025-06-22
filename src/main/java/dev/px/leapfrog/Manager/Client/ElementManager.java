@@ -9,8 +9,6 @@ import dev.px.leapfrog.UI.Hud.API.HUDEditorSettings;
 import dev.px.leapfrog.UI.Hud.HUDScreen;
 import dev.px.leapfrog.UI.Hud.Impl.*;
 import dev.px.leapfrog.Util.Global;
-import dev.px.leapfrog.Util.Release.Development;
-import dev.px.leapfrog.Util.Release.Release;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -29,6 +27,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
     public ElementManager() {
         Leapfrog.EVENT_BUS.register(this);
 
+        // Global settings
         this.hudEditorSettings = new HUDEditorSettings();
 
         register(new ArmorElement());
@@ -36,14 +35,14 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new CompassElement());
         register(new CrystalPVPElement());
         register(new CoordinateElement());
-        register(new DateTimeElement());
+        //register(new DateTimeElement());
         register(new FPSElement());
-        register(new GreetingElement());
+        //register(new GreetingElement());
         register(new PingElement());
         register(new PotionsElement());
         register(new ServerElement());
-        register(new SpeedElement());
-        register(new TargetHudElement());
+        //register(new SpeedElement());
+        //register(new TargetHudElement());
         register(new WatermarkElement());
     }
 
@@ -78,7 +77,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         for (Element element : this) {
             if (!element.isToggled()) continue;
 
-            element.renderWithScale(
+            element.renderInGame(
                     event.getContext().getMatrices(),
                     mc.mouse.getX(),
                     mc.mouse.getY(),

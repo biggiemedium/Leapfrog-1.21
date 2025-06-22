@@ -407,39 +407,6 @@ public class NanoVGManager implements Global {
     }
 
     /**
-     * Draws a blurry rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param radius Corner radius
-     * @param color Fill color
-     * @param blurAmount Blur amount
-     */
-    public void drawBlurryRect(float x, float y, float width, float height, float radius, Color color, float blurAmount) {
-        if (!initialized) return;
-        NanoVGRenderer.drawBlurryRect(x, y, width, height, radius, color, blurAmount);
-    }
-
-    /**
-     * Draw a glass panel effect
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param radius Corner radius
-     * @param backgroundColor Background color
-     * @param borderColor Border color
-     * @param borderWidth Border width
-     * @param blurAmount Blur amount
-     */
-    public void drawGlassPanel(float x, float y, float width, float height, float radius,
-                               Color backgroundColor, Color borderColor, float borderWidth, float blurAmount) {
-        if (!initialized) return;
-        NanoVGRenderer.drawGlassPanel(x, y, width, height, radius, backgroundColor, borderColor, borderWidth, blurAmount);
-    }
-
-    /**
      * Draw a shadow behind a shape
      * @param x X position
      * @param y Y position

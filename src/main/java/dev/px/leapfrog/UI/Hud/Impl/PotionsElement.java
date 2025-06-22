@@ -2,10 +2,12 @@ package dev.px.leapfrog.UI.Hud.Impl;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Render.RenderPotionOverlayEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.UI.Hud.API.Anchor;
+import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
@@ -13,33 +15,35 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.awt.Color;
 import java.util.*;
 
-@Element.ElementInterface(name = "Potions", description = "Shows active potion effects", x = 5, y = 120, anchor = Anchor.TOP_RIGHT)
+@Element.ElementInterface(
+        name = "Potions",
+        description = "Shows active potion effects",
+        x = 5,
+        y = 120
+)
 public class PotionsElement extends Element {
 
-    // Settings
+    // Settings -> only keep potion-specific settings, backgrounds are handled globally
     private final BooleanSetting showIcons = new BooleanSetting("Show Icons", this, true);
     private final BooleanSetting showDuration = new BooleanSetting("Show Duration", this, true);
     private final BooleanSetting showAmplifier = new BooleanSetting("Show Amplifier", this, true);
-    private final BooleanSetting colorizeBackground = new BooleanSetting("Colorize Background", this, true);
-    private final NumberSetting backgroundOpacity = new NumberSetting("Background Opacity", this, 200, 0, 255, 0);
+    private final BooleanSetting colorizeBackground = new BooleanSetting("Colorize Background", this, false);
     private final NumberSetting spacing = new NumberSetting("Spacing", this, 2, 0, 10, 1);
-    private final NumberSetting cornerRadius = new NumberSetting("Corner Radius", this, 4, 0, 10, 1f);
     private final NumberSetting iconSize = new NumberSetting("Icon Size", this, 18, 12, 24, 1,
-            () -> showIcons.getValue());
+            () -> !showIcons.getValue());
     private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 300, 100, 1000, 0);
-
     private final BooleanSetting hideIngameOverlay = new BooleanSetting("Hide Game overlay", this, true);
 
     private final Map<RegistryEntry<StatusEffect>, PotionEffectData> potionEffects = new HashMap<>();
 
     private int maxWidth = 100;
     private int totalHeight = 0;
+
 
     public PotionsElement() {
         super();
@@ -95,11 +99,11 @@ public class PotionsElement extends Element {
             if (showAmplifier.getValue() && effect.getAmplifier() > 0) {
                 name += " " + getRomanNumeral(effect.getAmplifier() + 1);
             }
-            effectWidth += HUDFont.getStringWidth(name);
+            effectWidth += getTextWidth(name);
 
             if (showDuration.getValue()) {
                 String duration = effect.getDurationString();
-                effectWidth += HUDFont.getStringWidth(duration) + 5;
+                effectWidth += getTextWidth(duration) + 5;
             }
 
             effectWidth += 10;
@@ -107,8 +111,8 @@ public class PotionsElement extends Element {
             maxWidth = Math.max(maxWidth, effectWidth);
         }
 
-        int itemHeight = Math.max((int) HUDFont.getFontHeight("A"), showIcons.getValue() ?
-                iconSize.getValue().intValue() : 0) + 6; // Text height or icon height + padding
+        int itemHeight = Math.max((int) getTextHeight("A"), showIcons.getValue() ?
+                iconSize.getValue().intValue() : 0) + 6;
 
         int visibleEffects = 0;
         for (PotionEffectData effect : potionEffects.values()) {
@@ -134,7 +138,7 @@ public class PotionsElement extends Element {
         float x = (float) getPosition().x;
         float y = (float) getPosition().y;
         float width = maxWidth;
-        int itemHeight = Math.max((int) HUDFont.getFontHeight("A"), showIcons.getValue() ?
+        int itemHeight = Math.max((int) getTextHeight("A"), showIcons.getValue() ?
                 iconSize.getValue().intValue() : 0) + 6;
 
         List<PotionEffectData> sortedEffects = new ArrayList<>(potionEffects.values());
@@ -149,83 +153,200 @@ public class PotionsElement extends Element {
             float animatedHeight = (float) (itemHeight * animFactor);
             float offsetY = (float) ((itemHeight - animatedHeight) / 2);
 
-            int alpha = (int) (backgroundOpacity.getValue().intValue() * animFactor);
+            // Background rendering - handle colorized vs global backgrounds
+            if (colorizeBackground.getValue()) {
+                renderColorizedPotionBackground(matrices, x, currentY + offsetY, width, animatedHeight,
+                        effect.getStatusEffect(), (float) animFactor);
+            } else {
+                // Use the global background system directly
+                renderBackground(matrices, x, currentY + offsetY, width, animatedHeight);
+            }
 
-            Color bgColor = colorizeBackground.getValue() ?
-                    getColorForPotion(effect.getStatusEffect(), alpha) :
-                    new Color(30, 30, 30, alpha);
-
-            RenderUtil.drawHUDElement(
-                    matrices,
-                    x, currentY + offsetY,
-                    width, animatedHeight,
-                    cornerRadius.getValue().floatValue(),
-                    alpha / 255.0f
-            );
-
+            // Content rendering
             if (animFactor > 0.3) {
-                float contentAlpha = (float) (animFactor * 255);
-
-                float contentX = x + 4;
-
-                if (showIcons.getValue()) {
-                    float iconSizeVal = iconSize.getValue().floatValue();
-                    float iconY = currentY + offsetY + (animatedHeight - iconSizeVal) / 2;
-
-                    int iconPadding = 1;
-                    RenderUtil.drawRect(
-                            matrices,
-                            contentX - iconPadding, iconY - iconPadding,
-                            contentX + iconSizeVal + iconPadding, iconY + iconSizeVal + iconPadding,
-                            new Color(0, 0, 0, (int) (contentAlpha * 0.3f)).getRGB()
-                    );
-
-                    StatusEffect statusEffect = effect.getStatusEffect().value();
-                    String effectName = statusEffect.getTranslationKey().replace("effect.minecraft.", "");
-                    Identifier iconTexture = Identifier.of("textures/mob_effect/" + effectName + ".png");
-
-                    RenderUtil.drawTexturedRect(
-                            matrices,
-                            iconTexture,
-                            contentX,
-                            iconY,
-                            iconSizeVal,
-                            iconSizeVal
-                    );
-
-                    contentX += iconSizeVal + 5;
-                }
-
-                String name = effect.getName();
-                if (showAmplifier.getValue() && effect.getAmplifier() > 0) {
-                    name += " " + getRomanNumeral(effect.getAmplifier() + 1);
-                }
-
-                float textY = currentY + offsetY + (animatedHeight - HUDFont.getFontHeight(name)) / 2;
-
-                HUDFont.drawString(
-                        matrices,
-                        name,
-                        contentX,
-                        textY,
-                        new Color(255, 255, 255, (int) contentAlpha).getRGB()
-                );
-
-                if (showDuration.getValue()) {
-                    String duration = effect.getDurationString();
-                    float durationWidth = HUDFont.getStringWidth(duration);
-
-                    HUDFont.drawString(
-                            matrices,
-                            duration,
-                            x + width - durationWidth - 4,
-                            textY,
-                            new Color(200, 200, 200, (int) contentAlpha).getRGB()
-                    );
-                }
+                renderPotionContent(matrices, effect, x, currentY + offsetY, width, animatedHeight, (float) animFactor);
             }
 
             currentY += animatedHeight + spacing.getValue().floatValue();
+        }
+    }
+
+    /**
+     * Renders colorized backgrounds that respect the global background type but use potion colors
+     */
+    private void renderColorizedPotionBackground(MatrixStack matrices, float x, float y, float width, float height,
+                                                 RegistryEntry<StatusEffect> effectEntry, float animFactor) {
+        BackgroundSettings backgroundSettings = BackgroundManager.getElementBackgroundSettings();
+
+        if (!backgroundSettings.enabled) return;
+
+        Color potionColor = getColorForPotion(effectEntry, (int)(backgroundSettings.alpha * animFactor));
+        float alpha = (backgroundSettings.alpha * animFactor) / 255.0f;
+
+        switch (backgroundSettings.type) {
+            case NONE:
+                break;
+
+            case HUD_SHADER:
+                // For HUD shader, we'll use the regular method since it doesn't support custom colors easily
+                // You could extend RenderUtil.drawHUDElement to accept a color tint if needed
+                RenderUtil.drawHUDElement(matrices, x, y, width, height, backgroundSettings.radius, alpha * 255f);
+                break;
+
+            case BLURRY:
+                // Use the potion color instead of the default dark color for blurry backgrounds
+                RenderUtil.drawRoundedBlur(matrices, x, y, width, height, backgroundSettings.radius,
+                        potionColor, backgroundSettings.blurStrength, alpha);
+                break;
+
+            case GLASS:
+                // For glass, use the custom glass renderer with potion color influence
+                renderColorizedGlassBackground(matrices, x, y, width, height, backgroundSettings.radius,
+                        alpha, backgroundSettings.blurStrength, potionColor);
+                break;
+
+            case OUTLINED:
+                // For outlined, use potion color for the outline
+                renderColorizedOutlinedBackground(matrices, x, y, width, height, backgroundSettings.radius,
+                        alpha, backgroundSettings.outlineWidth, potionColor);
+                break;
+        }
+    }
+
+    /**
+     * Custom glass background with potion color tinting
+     */
+    private void renderColorizedGlassBackground(MatrixStack matrices, float x, float y, float width, float height,
+                                                float radius, float alpha, float blurStrength, Color potionColor) {
+        if (Leapfrog.NANOVG == null || !Leapfrog.NANOVG.isInitialized()) {
+            return;
+        }
+
+        Leapfrog.NANOVG.saveState();
+
+        try {
+            long vg = Leapfrog.NANOVG.getContext();
+
+            // Main glass background with potion color tint
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.roundedRect(vg, x, y, width, height, radius);
+
+            // Blend potion color with glass effect
+            int r = (int)(potionColor.getRed() * 0.3f + 255 * 0.7f);
+            int g = (int)(potionColor.getGreen() * 0.3f + 255 * 0.7f);
+            int b = (int)(potionColor.getBlue() * 0.3f + 255 * 0.7f);
+
+            Color tintedGlass = new Color(r, g, b, (int)(alpha * 0.15f * 255));
+            NanoVGRenderer.setFillColor(vg, tintedGlass);
+            NanoVGRenderer.fill(vg);
+
+            // Add subtle border with potion color
+            NanoVGRenderer.beginPath(vg);
+            NanoVGRenderer.roundedRect(vg, x, y, width, height, radius);
+
+            Color borderColor = new Color(potionColor.getRed(), potionColor.getGreen(), potionColor.getBlue(),
+                    (int)(alpha * 0.4f * 255));
+            NanoVGRenderer.setStrokeColor(vg, borderColor);
+            NanoVGRenderer.setStrokeWidth(vg, 0.5f);
+            NanoVGRenderer.stroke(vg);
+
+        } finally {
+            Leapfrog.NANOVG.restoreState();
+        }
+    }
+
+    /**
+     * Custom outlined background with potion color outline
+     */
+    private void renderColorizedOutlinedBackground(MatrixStack matrices, float x, float y, float width, float height,
+                                                   float radius, float alpha, float outlineWidth, Color potionColor) {
+        if (Leapfrog.NANOVG == null || !Leapfrog.NANOVG.isInitialized()) {
+            return;
+        }
+
+        Leapfrog.NANOVG.saveState();
+
+        try {
+            Color outlineColor = new Color(potionColor.getRed(), potionColor.getGreen(), potionColor.getBlue(),
+                    (int)(alpha * 255));
+
+            Leapfrog.NANOVG.drawRoundedRectOutline(
+                    x, y, width, height, radius, outlineColor, outlineWidth
+            );
+
+            // Inner highlight with potion color
+            if (outlineWidth > 1.0f) {
+                Color innerHighlight = new Color(potionColor.getRed(), potionColor.getGreen(), potionColor.getBlue(),
+                        (int)(alpha * 60));
+                float inset = outlineWidth * 0.3f;
+
+                Leapfrog.NANOVG.drawRoundedRectOutline(
+                        x + inset, y + inset,
+                        width - inset * 2, height - inset * 2,
+                        Math.max(0, radius - inset),
+                        innerHighlight, outlineWidth * 0.2f
+                );
+            }
+
+        } finally {
+            Leapfrog.NANOVG.restoreState();
+        }
+    }
+
+    /**
+     * Renders the content (icon, text, duration) for a potion effect
+     */
+    private void renderPotionContent(MatrixStack matrices, PotionEffectData effect, float x, float y,
+                                     float width, float height, float animFactor) {
+        float contentAlpha = animFactor * 255;
+        float contentX = x + 4;
+
+        // Render icon if enabled
+        if (showIcons.getValue()) {
+            float iconSizeVal = iconSize.getValue().floatValue();
+            float iconY = y + (height - iconSizeVal) / 2;
+
+            // Icon background
+            int iconPadding = 1;
+            RenderUtil.drawRect(
+                    matrices,
+                    contentX - iconPadding, iconY - iconPadding,
+                    contentX + iconSizeVal + iconPadding, iconY + iconSizeVal + iconPadding,
+                    new Color(0, 0, 0, (int) (contentAlpha * 0.3f)).getRGB()
+            );
+
+            // Render the potion effect icon
+            StatusEffect statusEffect = effect.getStatusEffect().value();
+            String effectName = statusEffect.getTranslationKey().replace("effect.minecraft.", "");
+            Identifier iconTexture = Identifier.of("textures/mob_effect/" + effectName + ".png");
+
+            RenderUtil.drawTexturedRect(
+                    matrices,
+                    iconTexture,
+                    contentX,
+                    iconY,
+                    iconSizeVal,
+                    iconSizeVal
+            );
+
+            contentX += iconSizeVal + 5;
+        }
+
+        // Render effect name with amplifier
+        String name = effect.getName();
+        if (showAmplifier.getValue() && effect.getAmplifier() > 0) {
+            name += " " + getRomanNumeral(effect.getAmplifier() + 1);
+        }
+
+        float textY = y + (height - getTextHeight(name)) / 2;
+        renderText(matrices, name, contentX, textY, new Color(255, 255, 255, (int) contentAlpha).getRGB());
+
+        // Render duration if enabled
+        if (showDuration.getValue()) {
+            String duration = effect.getDurationString();
+            float durationWidth = getTextWidth(duration);
+            renderText(matrices, duration, x + width - durationWidth - 4, textY,
+                    new Color(200, 200, 200, (int) contentAlpha).getRGB());
         }
     }
 
@@ -243,7 +364,7 @@ public class PotionsElement extends Element {
         StatusEffect effect = effectEntry.value();
         int color = effect.getColor();
 
-        if (color == 0) color = 0x385DC6;
+        if (color == 0) color = 0x385DC6; // Default blue for effects without color
 
         int r = (color >> 16) & 0xFF;
         int g = (color >> 8) & 0xFF;
@@ -253,7 +374,7 @@ public class PotionsElement extends Element {
     }
 
     /**
-     * Format duration string manually since StatusEffectUtil.durationToString is not available
+     * Format duration string
      */
     private String formatDuration(int ticks) {
         if (ticks <= 0) return "**:**";

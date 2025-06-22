@@ -3,6 +3,7 @@ package dev.px.leapfrog.Util.Render;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.ArcShader;
+import dev.px.leapfrog.Util.Render.Shaders.Impl.BlurShader;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.HUDShader;
 import dev.px.leapfrog.Util.Render.Shaders.Impl.RoundedGradientShader;
 import net.minecraft.client.gui.DrawContext;
@@ -24,12 +25,14 @@ public class RenderUtil implements Global {
 
     public static RoundedGradientShader ROUNDED_GRADIENT_SHADER;
     public static HUDShader HUD_SHADER;
+    public static BlurShader BLUR_SHADER;
     public static ArcShader ARC_SHADER;
     private static final Map<Integer, ImageTextureData> imageTextureCache = new HashMap<>();
 
     public static void initShaders() {
         ROUNDED_GRADIENT_SHADER = new RoundedGradientShader();
         HUD_SHADER = new HUDShader();
+        BLUR_SHADER = new BlurShader();
         ARC_SHADER = new ArcShader();
     }
 
@@ -53,6 +56,14 @@ public class RenderUtil implements Global {
         BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
         ROUNDED_GRADIENT_SHADER.setParameters(x, y, width, height, radius, alpha, color, color, color, color);
         ROUNDED_GRADIENT_SHADER.use();
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        endRender();
+    }
+
+    public static void drawRoundedBlur(MatrixStack matrices, float x, float y, float width, float height, float radius, Color c1, float blurStrenth, float blurOpacity) {
+        BufferBuilder bb = preShaderDraw(matrices, x - 10, y - 10, width + 20, height + 20);
+        BLUR_SHADER.setParameters(x, y, width, height, radius, c1, blurStrenth, blurOpacity);
+        BLUR_SHADER.use();
         BufferRenderer.drawWithGlobalProgram(bb.end());
         endRender();
     }

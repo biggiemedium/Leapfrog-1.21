@@ -2,7 +2,6 @@ package dev.px.leapfrog.mixin.GUI.Slot;
 
 import dev.px.leapfrog.Event.Player.PlayerCurseOfBindingEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Impl.Exploit.AntiBindingCurse;
 import net.minecraft.component.EnchantmentEffectComponentTypes;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.inventory.Inventory;
@@ -12,7 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

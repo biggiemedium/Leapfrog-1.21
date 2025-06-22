@@ -2,26 +2,19 @@ package dev.px.leapfrog.UI.Hud.Impl;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.UI.Hud.API.Anchor;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.RenderUtil;
-import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
 import java.awt.Color;
 
-/**
- * @author PX
- * @created 2025-03-02 04:33:39
- */
 @Element.ElementInterface(
         name = "Watermark",
         description = "Leapfrog Client",
         x = 5,
-        y = 5,
-        anchor = Anchor.TOP_LEFT
+        y = 5
 )
 public class WatermarkElement extends Element {
 
@@ -30,13 +23,10 @@ public class WatermarkElement extends Element {
 
     // Display Settings
     private final ModeSetting displayMode;
-    private final BooleanSetting showBackground = new BooleanSetting("Show Background", this, true);
     private final BooleanSetting showVersion = new BooleanSetting("Show Version", this, true);
     private final BooleanSetting useClientColors = new BooleanSetting("Use Client Colors", this, true);
 
     // Style Settings
-    private final NumberSetting backgroundRadius = new NumberSetting("Corner Radius", this, 4, 0, 10, 0.5f);
-    private final NumberSetting backgroundOpacity = new NumberSetting("Background Alpha", this, 180, 0, 255, 1);
     private final NumberSetting spacing = new NumberSetting("Spacing", this, 6, 0, 12, 0.5f);
 
     // Color Settings
@@ -50,7 +40,7 @@ public class WatermarkElement extends Element {
         super();
 
         this.displayMode = new ModeSetting("Mode", this)
-                .add(new SubMode("Full"), new SubMode("Minimal"), new SubMode("Logo Only"))
+                .add(new SubMode("Full"), new SubMode("Minimal"), new SubMode("Logo Only"), new SubMode("Text Only"))
                 .setDefault("Full");
 
         updateSize();
@@ -71,34 +61,35 @@ public class WatermarkElement extends Element {
         float sidePadding = 8;
         float verticalPadding = 2;
 
-        // Calculate logo dimensions
-        SubMode currentMode = (SubMode) displayMode.getValue();
-        if (!currentMode.getName().equals("Text Only")) {
-            totalWidth += LOGO_SIZE;
-        }
-
-        // Calculate text dimensions
-        if (!currentMode.getName().equals("Logo Only")) {
-            if (currentMode.getName().equals("Minimal")) {
-                totalWidth = LOGO_SIZE; // Just use logo size for minimal mode
-            } else {
+        // Calculate dimensions based on display mode
+        switch (displayMode.getValue().getName()) {
+            case "Logo Only" -> {
+                totalWidth = LOGO_SIZE + sidePadding * 2;
+                totalHeight = LOGO_SIZE + verticalPadding * 2;
+            }
+            case "Text Only" -> {
+                String text = getDisplayText();
+                totalWidth = getTextWidth(text) + sidePadding * 2;
+                totalHeight = Math.max(getTextHeight(text), 20) + verticalPadding * 2;
+            }
+            case "Minimal" -> {
+                String text = getDisplayText();
+                totalWidth = LOGO_SIZE + spacing.getValue().floatValue() + getTextWidth(text) + sidePadding * 2;
+                totalHeight = Math.max(LOGO_SIZE, getTextHeight(text)) + verticalPadding * 2;
+            }
+            case "Full" -> {
                 String clientName = "Leapfrog";
-                float textWidth = FontUtil.regular_bold24.getStringWidth(clientName);
+                float textWidth = getTextWidth(clientName);
 
                 if (showVersion.getValue()) {
                     String version = " v" + cachedVersion;
-                    textWidth += FontUtil.regular16.getStringWidth(version) * 0.8f;
+                    textWidth += getTextWidth(version) * 0.8f;
                 }
 
-                if (!currentMode.getName().equals("Text Only")) {
-                    totalWidth += spacing.getValue().floatValue();
-                }
-                totalWidth += textWidth;
+                totalWidth = LOGO_SIZE + spacing.getValue().floatValue() + textWidth + sidePadding * 2;
+                totalHeight = Math.max(LOGO_SIZE, getTextHeight(clientName)) + verticalPadding * 2;
             }
         }
-
-        totalWidth += sidePadding * 2;
-        totalHeight += verticalPadding * 2;
 
         setSize(new Vec2d(totalWidth, totalHeight));
     }
@@ -112,85 +103,86 @@ public class WatermarkElement extends Element {
         float width = (float) getSize().x;
         float height = (float) getSize().y;
 
-        // Draw background
-        if (showBackground.getValue()) {
-            float radius = backgroundRadius.getValue().floatValue();
-            float alpha = backgroundOpacity.getValue().floatValue();
-
-            if (useClientColors.getValue()) {
-                Color mainColor = Leapfrog.COLOR.getClientColor().getMainColor();
-                Color darkColor = new Color(
-                        mainColor.getRed() / 5,
-                        mainColor.getGreen() / 5,
-                        mainColor.getBlue() / 5,
-                        Math.min(180, mainColor.getAlpha())
-                );
-                RenderUtil.drawHUDElement(matrices, x, y, width, height, radius, alpha / 255f);
-            } else {
-                Color darkColor = new Color(20, 20, 20, backgroundOpacity.getValue().intValue());
-                RenderUtil.drawHUDElement(matrices, x, y, width, height, radius, alpha / 255f);
-            }
-        }
+        // Use global background system
+        renderBackground(matrices, x, y, width, height);
 
         float currentX = x + 8;
         float centerY = y + height / 2;
 
-        SubMode currentMode = (SubMode) displayMode.getValue();
+        String modeName = displayMode.getValue().getName();
 
-        // Draw logo
-        if (!currentMode.getName().equals("Text Only")) {
+        // Render logo
+        if (!modeName.equals("Text Only")) {
             RenderUtil.drawTexturedRect(matrices, LOGO,
                     currentX,
                     centerY - LOGO_SIZE/2,
                     LOGO_SIZE,
                     LOGO_SIZE);
-            currentX += LOGO_SIZE + spacing.getValue().floatValue();
+
+            if (!modeName.equals("Logo Only")) {
+                currentX += LOGO_SIZE + spacing.getValue().floatValue();
+            }
         }
 
-        // Draw text
-        if (!currentMode.getName().equals("Logo Only")) {
-            String displayText = getDisplayText();
-            float textHeight = FontUtil.regular24.getFontHeight(displayText);
+        // Render text
+        if (!modeName.equals("Logo Only")) {
+            renderTextContent(matrices, currentX, centerY, modeName);
+        }
+    }
 
-            if (currentMode.getName().equals("Minimal")) {
-                int color = useClientColors.getValue()
-                        ? Leapfrog.COLOR.getClientColor().getMainColor().getRGB()
-                        : textColor.getValue().getRGB();
-                FontUtil.regular24.drawString(matrices, displayText, currentX, centerY - textHeight/2, color);
-            } else {
+    private void renderTextContent(MatrixStack matrices, float x, float centerY, String modeName) {
+        switch (modeName) {
+            case "Minimal" -> {
+                String text = getDisplayText();
+                float textHeight = getTextHeight(text);
+                int color = getTextColor();
+                renderText(matrices, text, x, centerY - textHeight/2, color);
+            }
+            case "Text Only" -> {
+                String text = getDisplayText();
+                float textHeight = getTextHeight(text);
+                int color = getTextColor();
+                renderText(matrices, text, x, centerY - textHeight/2, color);
+            }
+            case "Full" -> {
                 String clientName = "Leapfrog";
                 String version = showVersion.getValue() ? " v" + cachedVersion : "";
 
+                float clientTextHeight = getTextHeight(clientName);
+                float textY = centerY - clientTextHeight/2;
+
+                // Use client colors for main text if enabled
                 int nameColor = useClientColors.getValue()
                         ? Leapfrog.COLOR.getClientColor().getMainColor().getRGB()
                         : textColor.getValue().getRGB();
 
-                float textY = centerY - textHeight/2;
+                // Render main client name
+                renderText(matrices, clientName, x, textY, nameColor);
 
-                // Draw main text
-                FontUtil.regular_bold24.drawString(matrices, clientName, currentX, textY, nameColor);
-
-                // Draw version with smaller font and adjusted position
-                if (showVersion.getValue()) {
-                    float versionX = currentX + FontUtil.regular_bold24.getStringWidth(clientName) - 2;
-                    float versionY = textY - FontUtil.regular16.getFontHeight(version) / 3; // Reduced offset
-                    FontUtil.regular16.drawString(matrices, version, versionX, versionY, textColor.getValue().getRGB());
+                // Render version with smaller appearance
+                if (showVersion.getValue() && !version.isEmpty()) {
+                    float versionX = x + getTextWidth(clientName);
+                    // Slightly offset version text upward for better visual alignment
+                    float versionY = textY - 2;
+                    renderText(matrices, version, versionX, versionY, textColor.getValue().getRGB());
                 }
             }
         }
     }
 
     private String getDisplayText() {
-        SubMode currentMode = (SubMode) displayMode.getValue();
+        return switch (displayMode.getValue().getName()) {
+            case "Logo Only" -> "";
+            case "Minimal" -> "LF";
+            case "Text Only" -> showVersion.getValue() ? "Leapfrog v" + cachedVersion : "Leapfrog";
+            case "Full" -> "Leapfrog";
+            default -> "Leapfrog";
+        };
+    }
 
-        if (currentMode.getName().equals("Logo Only")) {
-            return "";
-        }
-
-        if (currentMode.getName().equals("Minimal")) {
-            return "LF";
-        }
-
-        return "Leapfrog";
+    private int getTextColor() {
+        return useClientColors.getValue()
+                ? Leapfrog.COLOR.getClientColor().getMainColor().getRGB()
+                : textColor.getValue().getRGB();
     }
 }
