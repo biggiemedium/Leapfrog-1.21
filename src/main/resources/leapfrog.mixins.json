@@ -69,6 +69,7 @@
 		"Render.Entity.MixinEntityRenderer",
 		"Render.Entity.MixinLivingEntityRenderer",
 		"Render.Entity.MixinPlayerEntityRenderer",
+		"Render.MixinBackgroundRenderer",
 		"World.MixinClientWorld"
 	],
 	"injectors": {

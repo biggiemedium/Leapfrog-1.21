@@ -193,4 +193,5 @@ public class InventoryManager implements Global {
                 .findFirst()
                 .orElse(-1);
     }
+
 }

@@ -13,9 +13,7 @@ import dev.px.leapfrog.Module.Impl.Utility.*;
 import dev.px.leapfrog.Module.Impl.Visual.*;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
-import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Release.Development;
-import dev.px.leapfrog.Util.Release.Release;
 
 /**
  * Manager responsible for registering and accessing modules
@@ -58,12 +56,14 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AntiFall());
         register(new ElytraFly());
         register(new ElytraRecast());
+        register(new Flight());
         register(new GuiMove());
         register(new Jesus());
         register(new NoSlow());
         register(new ReverseStep());
         register(new Scaffold());
         register(new Speed());
+        register(new WallClimb());
         register(new Step());
         register(new Sprint());
         register(new Strafe());
@@ -93,11 +93,13 @@ public class ModuleManager extends ArrayList<Module> {
         register(new ChatAdjustments());
         register(new ESP());
         register(new FakePlayer());
+        register(new FreeCam());
         register(new FreeLook());
         register(new HoleESP());
         register(new NameTags());
         register(new RenderAdjustments());
         register(new Shaders());
+        register(new StorageESP());
         register(new ViewModel());
 
         // alphabetical unless development module

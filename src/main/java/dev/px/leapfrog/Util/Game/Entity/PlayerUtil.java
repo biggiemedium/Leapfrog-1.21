@@ -4,7 +4,9 @@ import dev.px.leapfrog.Util.Global;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
+import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.entity.EntityStatuses;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -90,6 +92,7 @@ public class PlayerUtil implements Global {
         }
         return false;
     }
+
 
     public static BlockPos getRoundedBlockPos(final double x, final double y, final double z) {
         final int flooredX = MathHelper.floor(x);

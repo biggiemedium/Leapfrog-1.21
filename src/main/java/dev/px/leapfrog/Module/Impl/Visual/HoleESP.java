@@ -389,7 +389,7 @@ public class HoleESP extends Module {
                     Math.min(color.getBlue() + 30, 255),
                     Math.min(color.getAlpha() + 50, 255)
             );
-            WorldRendererUtil.drawBoxOutline(stack, expandedBox, outlineColor, lineWidth);
+            WorldRendererUtil.drawBoxOutline(stack, expandedBox, outlineColor, lineWidth, false);
         }
     }
 }

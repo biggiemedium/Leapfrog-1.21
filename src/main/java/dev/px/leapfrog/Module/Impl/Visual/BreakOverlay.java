@@ -241,7 +241,7 @@ public class BreakOverlay extends Module implements Global {
          * Render filled box and outline
          */
         WorldRendererUtil.drawFilledBox(stack, renderBox, fillColor);
-        WorldRendererUtil.drawBoxOutline(stack, renderBox, lineColor, lineWidth.getValue().floatValue());
+        WorldRendererUtil.drawBoxOutline(stack, renderBox, lineColor, lineWidth.getValue().floatValue(), false);
 
         /**
          * Show text information

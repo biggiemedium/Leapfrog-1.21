@@ -865,7 +865,7 @@ public class CrystalAura extends RotationModule implements TargetProvider {
         return true;
     }
 
-    private boolean isCrystalLethalTo(DamageData<?> crystal, LivingEntity entity) {
+    public boolean isCrystalLethalTo(DamageData<?> crystal, LivingEntity entity) {
         if (!isFeetSurrounded(entity)) {
             return false;
         }

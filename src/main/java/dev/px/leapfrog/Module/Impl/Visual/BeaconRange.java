@@ -100,7 +100,8 @@ public class BeaconRange extends Module {
                             matrixStack,
                             rangeBox,
                             boxColor.getValue(),
-                            lineWidth.getValue().floatValue()
+                            lineWidth.getValue().floatValue(),
+                            false
                     );
 
                 }

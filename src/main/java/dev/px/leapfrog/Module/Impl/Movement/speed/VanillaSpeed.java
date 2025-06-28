@@ -1,7 +1,7 @@
 package dev.px.leapfrog.Module.Impl.Movement.speed;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Module.Impl.Movement.Speed;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -24,7 +24,7 @@ public class VanillaSpeed extends Mode<Speed> {
 
 
     @Subscribe
-    public void onStrafe(PlayerStrafeEvent event) {
+    public void onStrafe(PlayerUpdateVelocityEvent event) {
         if (!MovementUtil.isMoving()) {
             MovementUtil.stop();
             return;

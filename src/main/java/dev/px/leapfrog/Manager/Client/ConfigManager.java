@@ -20,6 +20,7 @@ public class ConfigManager {
         register(new AccentColorConfig());
         register(new ModuleConfig());
         register(new ElementConfig());
+        register(new ElementSettingsConfig());
         register(new SessionConfig());
         register(new AccountConfig());
 

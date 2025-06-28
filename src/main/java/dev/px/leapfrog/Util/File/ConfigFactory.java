@@ -20,6 +20,7 @@ public class ConfigFactory {
         constructors.put(AccentColorConfig.class, (name, dir) -> new AccentColorConfig());
         constructors.put(ModuleConfig.class, (name, dir) -> new ModuleConfig());
         constructors.put(ElementConfig.class, (name, dir) -> new ElementConfig());
+        constructors.put(ElementSettingsConfig.class, (name, dir) -> new ElementSettingsConfig());
         constructors.put(SessionConfig.class, (name, dir) -> new SessionConfig());
         constructors.put(AccountConfig.class, (name, dir) -> new AccountConfig());
     }

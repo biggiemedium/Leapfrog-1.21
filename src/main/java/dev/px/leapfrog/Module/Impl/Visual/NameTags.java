@@ -98,6 +98,7 @@ public class NameTags extends Module {
 
             MatrixStack matrices = event.getMatrixStack();
             matrices.push();
+           // RenderSystem.disableCull();
 
             double x = interpolatedPos.x - cameraPos.x;
             double y = interpolatedPos.y - cameraPos.y;
@@ -125,6 +126,7 @@ public class NameTags extends Module {
                 renderItems(matrices, player);
             }
 
+           // RenderSystem.enableCull();
             matrices.pop();
         }
     }

@@ -1,5 +1,7 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
@@ -11,6 +13,7 @@ import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
+import dev.px.leapfrog.Util.Render.Font.FontUtil;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.awt.Color;
@@ -50,10 +53,15 @@ public class ArrayListElement extends Element {
 
     // Numerical Settings
     private final NumberSetting height = new NumberSetting("Height", this, 12, 9, 15, 0.5f);
-    private final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", this, 25, 10, 80, 1,
-            () -> !background.getValue());
-    private final NumberSetting colorSpeed = new NumberSetting("Color Speed", this, 2.0f, 0.5f, 10.0f, 0.1f);
-    private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 250, 100, 500, 1);
+    private final NumberSetting backgroundAlpha = new NumberSetting("Background Alpha", this, 25, 10, 80, 0,
+            () -> !background.getValue()); // HideIf -> background = false
+    private final NumberSetting colorSpeed = new NumberSetting("Color Speed", this, 2.0f, 0.5f, 10.0f, 0,
+            () -> !rainbow.getValue()); // HideIf -> Rainbow = false
+    private final NumberSetting animationSpeed = new NumberSetting("Animation Speed", this, 250, 100, 500, 0);
+
+    // Text brightness boost when background is enabled
+    private final NumberSetting textBrightnessFactor = new NumberSetting("Text Brightness", this, 0.65f, 0.5f, 0.9f, 2,
+            () -> !background.getValue()); // HideIf -> background = false
 
     // Internal state
     private List<ModuleEntry> moduleEntries = new ArrayList<>();
@@ -132,26 +140,22 @@ public class ArrayListElement extends Element {
         float boundsX, boundsY, boundsWidth, boundsHeight;
 
         if (cachedQuadrant.isRightSide) {
-            // Right side: bounds extend left from anchor point
             boundsX = (float) pos.x - totalWidth;
             boundsWidth = totalWidth;
         } else {
-            // Left side: bounds extend right from anchor point
             boundsX = (float) pos.x;
             boundsWidth = totalWidth;
         }
 
         if (cachedQuadrant.isBottomSide) {
-            // Bottom side: bounds extend up from anchor point
             boundsY = (float) pos.y - totalHeight;
             boundsHeight = totalHeight;
         } else {
-            // Top side: bounds extend down from anchor point
             boundsY = (float) pos.y;
             boundsHeight = totalHeight;
         }
 
-        // Calculate starting positions - THIS IS THE KEY CHANGE
+        // Calculate starting positions
         float startY;
         float yOffset = 0;
 
@@ -174,13 +178,10 @@ public class ArrayListElement extends Element {
             float textWidth = getTextWidth(displayText);
             float heightVal = height.getValue().floatValue();
 
-            // FIXED: Calculate X position based on alignment
             float x;
             if (cachedQuadrant.isRightSide) {
-                // Right side: text is right-aligned from the anchor point
                 x = (float) pos.x - textWidth - padding - accentWidth - 2;
             } else {
-                // Left side: text starts after padding and accent
                 x = boundsX + padding + accentWidth + 2;
             }
 
@@ -190,20 +191,15 @@ public class ArrayListElement extends Element {
             if (animationType.getValue().getName().equals("Move in") && entry.animation != null) {
                 float slideOffset = (1.0f - alphaAnimation) * 50;
                 if (cachedQuadrant.isRightSide) {
-                    x += slideOffset; // Slide from right
+                    x += slideOffset;
                 } else {
-                    x -= slideOffset; // Slide from left
+                    x -= slideOffset;
                 }
             }
 
-            // Get color with improved rainbow
+            // Get color and apply brightness enhancement if background is enabled
             Color textColor = getModuleColor(visibleCount);
-            Color finalTextColor = new Color(
-                    textColor.getRed(),
-                    textColor.getGreen(),
-                    textColor.getBlue(),
-                    (int)(255 * alphaAnimation)
-            );
+            Color finalTextColor = enhanceTextForBackground(textColor, alphaAnimation);
 
             renderData.add(new RenderData(entry.module, displayText, x, y, textWidth, heightVal, finalTextColor, visibleCount, alphaAnimation));
 
@@ -211,27 +207,44 @@ public class ArrayListElement extends Element {
             visibleCount++;
         }
 
-        // Render individual rounded rectangles for backgrounds
+        // Render backgrounds first (if enabled)
         if (hasNanoVG && background.getValue()) {
             for (RenderData data : renderData) {
                 renderModuleBackground(data);
             }
         }
 
-        // Render side accents (always enabled now)
+        // Render side accents
         if (hasNanoVG) {
             for (RenderData data : renderData) {
                 renderSideAccent(data);
             }
         }
 
-        // Render text last using immediate mode font renderer
+        // Render text last - this ensures text appears over backgrounds
         for (RenderData data : renderData) {
             renderModuleText(matrices, data);
         }
 
-        // Update element size with correct bounds
         setSize(new Vec2d(boundsWidth, boundsHeight));
+    }
+
+    /**
+     * Enhance text colors when background is enabled using ColorUtil.brighter()
+     */
+    private Color enhanceTextForBackground(Color originalColor, float alphaAnimation) {
+        int finalAlpha = (int)(255 * alphaAnimation);
+
+        if (!background.getValue()) {
+            // No background, return original color
+            return ColorUtil.adjustColorAlpha(originalColor, finalAlpha);
+        }
+
+        // Background is enabled, use ColorUtil.brighter() to enhance visibility
+        float brightnessFactor = textBrightnessFactor.getValue().floatValue();
+        Color brightenedColor = ColorUtil.brighter(originalColor, brightnessFactor);
+
+        return ColorUtil.adjustColorAlpha(brightenedColor, finalAlpha);
     }
 
     private String getDisplayText(Module module) {
@@ -266,21 +279,18 @@ public class ArrayListElement extends Element {
     }
 
     private void renderModuleBackground(RenderData data) {
-        // Use extremely subtle background to avoid text darkening
-        float bgAlpha = (backgroundAlpha.getValue().floatValue() / 255.0f) * data.alpha;
+        // Use more subtle background when we're brightening text
+        float bgAlpha = (backgroundAlpha.getValue().floatValue() / 255.0f) * data.alpha * 0.6f;
         Color bgColor = new Color(0, 0, 0, Math.max(0, Math.min(255, (int)(bgAlpha * 255))));
 
-        // FIXED: Background positioning for proper alignment
         float padding = 3.5f;
         float accentWidth = 2f;
         float bgX, bgWidth;
 
         if (cachedQuadrant.isRightSide) {
-            // Right side: background covers text + padding + accent space
             bgX = data.x - padding;
             bgWidth = data.textWidth + (padding * 2) + accentWidth + 2;
         } else {
-            // Left side: background starts from accent area
             bgX = data.x - padding - accentWidth - 2;
             bgWidth = data.textWidth + (padding * 2) + accentWidth + 2;
         }
@@ -296,20 +306,13 @@ public class ArrayListElement extends Element {
     }
 
     private void renderSideAccent(RenderData data) {
-        // Use the exact same color as text for perfect accent matching
-        Color accentColor = new Color(
-                data.color.getRed(),
-                data.color.getGreen(),
-                data.color.getBlue(),
-                data.color.getAlpha()
-        );
+        // Accent uses the enhanced color for consistency
+        Color accentColor = ColorUtil.adjustColorAlpha(data.color, data.color.getAlpha());
 
         float accentX;
         if (cachedQuadrant.isRightSide) {
-            // Right side - accent bar goes on the right edge (after text + padding)
             accentX = data.x + data.textWidth + 3.5f;
         } else {
-            // Left side - accent bar goes on the left edge (before text)
             accentX = data.x - 7.5f;
         }
 
@@ -327,39 +330,56 @@ public class ArrayListElement extends Element {
         String shadowMode = textShadow.getValue().getName();
         float textY = data.y + (data.height / 2) - (getTextHeight(data.text) / 2) + 1;
 
+        // Save current render state
+        RenderSystem.enableBlend();
+
+        // Use a custom blend mode that prevents darkening over backgrounds
+        if (background.getValue()) {
+            // This blend mode will make text "pop" over backgrounds without darkening
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SrcFactor.SRC_ALPHA,
+                    GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
+                    GlStateManager.SrcFactor.ONE,
+                    GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA
+            );
+        }
+
         // Check if module has metadata to render separately
         String metadata = data.module.getMetaData();
         boolean hasMetadata = metadata != null && !metadata.trim().isEmpty();
 
         if (hasMetadata) {
-            // Render module name and metadata separately with different colors
             String moduleName = data.module.getName();
             String formattedMetadata = getFormattedMetadata(metadata);
-
             float moduleNameWidth = getTextWidth(moduleName);
 
-            // Render shadow for module name first (if enabled)
-            renderTextShadow(matrices, moduleName, data.x, textY, shadowMode, data.color);
+            // Render shadows with very light opacity when backgrounds are enabled
+            if (!shadowMode.equals("None")) {
+                renderTextShadow(matrices, moduleName, data.x, textY, shadowMode, data.color);
+            }
 
-            // Render main module name text with client colors
-            renderText(matrices, moduleName, data.x, textY, data.color.getRGB());
+            // Render main module name text
+            FontUtil.regular16.drawString(matrices, moduleName, data.x, textY, data.color.getRGB());
 
-            // Create solid color for metadata (white with same alpha as module name)
-            Color metadataColor = new Color(255, 255, 255, data.color.getAlpha());
-
-            // Calculate metadata position (after module name + space)
+            // Create metadata color
+            Color baseMetadataColor = new Color(255, 255, 255, data.color.getAlpha());
             float metadataX = data.x + moduleNameWidth + getTextWidth(" ");
 
-            // Render shadow for metadata (if enabled)
-            renderTextShadow(matrices, formattedMetadata, metadataX, textY, shadowMode, metadataColor);
+            if (!shadowMode.equals("None")) {
+                renderTextShadow(matrices, formattedMetadata, metadataX, textY, shadowMode, baseMetadataColor);
+            }
 
-            // Render metadata text in solid white
-            renderText(matrices, formattedMetadata, metadataX, textY, metadataColor.getRGB());
+            FontUtil.regular16.drawString(matrices, formattedMetadata, metadataX, textY, baseMetadataColor.getRGB());
         } else {
-            // No metadata, render normally
-            renderTextShadow(matrices, data.text, data.x, textY, shadowMode, data.color);
-            renderText(matrices, data.text, data.x, textY, data.color.getRGB());
+            if (!shadowMode.equals("None")) {
+                renderTextShadow(matrices, data.text, data.x, textY, shadowMode, data.color);
+            }
+
+            FontUtil.regular16.drawString(matrices, data.text, data.x, textY, data.color.getRGB());
         }
+
+        // Restore default blending
+        RenderSystem.defaultBlendFunc();
     }
 
     private String getFormattedMetadata(String metadata) {
@@ -377,38 +397,59 @@ public class ArrayListElement extends Element {
     }
 
     private void renderTextShadow(MatrixStack matrices, String text, float x, float y, String shadowMode, Color textColor) {
-        switch (shadowMode) {
-            case "Black":
-                // Very subtle black shadow to avoid interfering with background
-                Color blackShadow = new Color(0, 0, 0, Math.min(255, (int)(textColor.getAlpha() * 0.3f)));
-                renderText(matrices, text, x + 0.5f, y + 0.5f, blackShadow.getRGB());
-                break;
+        if (!background.getValue()) {
+            // Normal shadows when no background
+            switch (shadowMode) {
+                case "Black":
+                    Color blackShadow = ColorUtil.applyOpacity(Color.BLACK, 0.25f);
+                    blackShadow = ColorUtil.adjustColorAlpha(blackShadow, (int)(textColor.getAlpha() * 0.25f));
+                    FontUtil.regular16.drawString(matrices, text, x + 0.5f, y + 0.5f, blackShadow.getRGB());
+                    break;
 
-            case "Colored":
-                // Darker version of text color
-                Color shadowColor = new Color(
-                        Math.max(0, (int)(textColor.getRed() * 0.2f)),
-                        Math.max(0, (int)(textColor.getGreen() * 0.2f)),
-                        Math.max(0, (int)(textColor.getBlue() * 0.2f)),
-                        Math.min(255, (int)(textColor.getAlpha() * 0.3f))
-                );
-                renderText(matrices, text, x + 0.5f, y + 0.5f, shadowColor.getRGB());
-                break;
+                case "Colored":
+                    Color shadowColor = ColorUtil.darker(textColor, 0.2f);
+                    shadowColor = ColorUtil.applyOpacity(shadowColor, 0.2f);
+                    FontUtil.regular16.drawString(matrices, text, x + 0.5f, y + 0.5f, shadowColor.getRGB());
+                    break;
+            }
+        } else {
+            // Minimal shadows when background is present to keep text crisp
+            switch (shadowMode) {
+                case "Black":
+                    Color blackShadow = ColorUtil.applyOpacity(Color.BLACK, 0.05f);
+                    blackShadow = ColorUtil.adjustColorAlpha(blackShadow, (int)(textColor.getAlpha() * 0.05f));
+                    FontUtil.regular16.drawString(matrices, text, x + 0.5f, y + 0.5f, blackShadow.getRGB());
+                    break;
+
+                case "Colored":
+                    Color shadowColor = ColorUtil.darker(textColor, 0.1f);
+                    shadowColor = ColorUtil.applyOpacity(shadowColor, 0.05f);
+                    FontUtil.regular16.drawString(matrices, text, x + 0.5f, y + 0.5f, shadowColor.getRGB());
+                    break;
+            }
         }
+    }
+
+    // Override getTextWidth and getTextHeight to use FontUtil directly for consistency
+    @Override
+    protected float getTextWidth(String text) {
+        return FontUtil.regular16.getStringWidth(text);
+    }
+
+    @Override
+    protected float getTextHeight(String text) {
+        return FontUtil.regular16.getFontHeight(text);
     }
 
     private void updateModuleList() {
         List<Module> allModules = new ArrayList<>();
 
-        // Get all enabled modules or modules with existing animations
-        // BUT ONLY if they should NOT be drawn (drawn setting is false)
         for (Module module : Leapfrog.MODULE) {
             if ((module.isToggled() || hasExistingEntry(module)) && !module.getDrawn().getValue()) {
                 allModules.add(module);
             }
         }
 
-        // Update entries (sorting will happen in updateModuleEntries)
         updateModuleEntries(allModules);
     }
 
@@ -434,48 +475,36 @@ public class ArrayListElement extends Element {
         moduleEntries.removeIf(entry -> {
             Module module = entry.module;
 
-            // Update animation state
             if (entry.animation != null && entry.animation.getState() != module.isToggled()) {
                 entry.animation.setState(module.isToggled());
             }
 
-            // Remove if animation finished and module disabled OR if drawn setting is true
             return (!module.isToggled() && (entry.animation == null || entry.animation.getAnimationFactor() <= 0.01f))
                     || module.getDrawn().getValue();
         });
 
-        // Use cached quadrant info for consistent sorting
         if (cachedQuadrant == null) {
             cachedQuadrant = calculateQuadrantInfo(getPosition());
         }
 
-        // Determine sorting based on sort mode
+        // Sorting logic
         Comparator<ModuleEntry> baseComparator;
         if (sortMode.getValue().getName().equals("Length")) {
-            // Sort by text width (length) - now includes metadata
             baseComparator = Comparator.<ModuleEntry>comparingDouble(e -> getTextWidth(getDisplayText(e.module)));
         } else {
-            // Sort alphabetically
             baseComparator = Comparator.comparing(e -> e.module.getName());
         }
 
-        // Apply quadrant-specific sorting logic to entries
         if (cachedQuadrant.isBottomSide) {
-            // Bottom quadrants: reverse the order
             if (sortMode.getValue().getName().equals("Length")) {
-                // For length: shortest first (so longest ends up at bottom)
                 moduleEntries.sort(baseComparator);
             } else {
-                // For alphabetical: Z to A (so A ends up at bottom)
                 moduleEntries.sort(baseComparator.reversed());
             }
         } else {
-            // Top quadrants: normal order
             if (sortMode.getValue().getName().equals("Length")) {
-                // For length: longest first (appears at top)
                 moduleEntries.sort(baseComparator.reversed());
             } else {
-                // For alphabetical: A to Z (A appears at top)
                 moduleEntries.sort(baseComparator);
             }
         }
@@ -483,32 +512,23 @@ public class ArrayListElement extends Element {
 
     private Color getModuleColor(int index) {
         if (rainbow.getValue()) {
-            // Improved rainbow implementation with better timing
-            long time = System.currentTimeMillis();
-            float speed = colorSpeed.getValue().floatValue();
-            float timeOffset = (time * speed / 1000.0f) % 360.0f;
-            float indexOffset = index * 15.0f; // Space between colors
-
-            float hue = ((timeOffset + indexOffset) % 360.0f) / 360.0f;
-            return Color.getHSBColor(hue, 0.85f, 1.0f);
+            // Use ColorUtil.rainbow for consistent rainbow implementation
+            int speed = (int)(100 / colorSpeed.getValue().floatValue()); // Convert to speed format
+            return ColorUtil.rainbow(speed, index * 15, 0.85f, 1.0f, 1.0f);
         } else {
-            // Use client colors with fallback
+            // Use your existing client color system
             try {
                 return ColorUtil.getClientColor(index * 20, 255);
             } catch (Exception e) {
-                // Fallback to a nice blue-to-cyan gradient
-                float factor = (index * 0.1f) % 1.0f;
-                return new Color(
-                        (int)(70 + factor * 50),
-                        (int)(130 + factor * 125),
-                        255,
-                        255
-                );
+                // Fallback using ColorUtil.interpolateColorsBackAndForth
+                Color color1 = new Color(70, 130, 255);
+                Color color2 = new Color(120, 255, 255);
+                return ColorUtil.interpolateColorsBackAndForth(15, index, color1, color2, false);
             }
         }
     }
 
-    // Helper classes
+    // Helper classes remain the same
     private static class ModuleEntry {
         final Module module;
         Animation animation;

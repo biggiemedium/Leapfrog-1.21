@@ -194,7 +194,7 @@ public class BlockRendererManager implements Global {
             }
 
             Color color = ColorUtil.getClientColor(90, (int) factor);
-            WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(pos), color, 1.5f);
+            WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(pos), color, 1.5f, true);
             return false;
         });
     }

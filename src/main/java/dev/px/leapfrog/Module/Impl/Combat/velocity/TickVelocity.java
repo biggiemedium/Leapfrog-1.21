@@ -27,7 +27,7 @@ public class TickVelocity extends Mode<Velocity> {
         if(mc.player == null) return;
 
         if (mc.player.hurtTime == 10 - tickVelocity.getValue().intValue()) {
-            MovementUtil.stopMovement();
+            MovementUtil.stopAllMovement();
         }
     }
 }

@@ -1,13 +1,11 @@
 package dev.px.leapfrog.Module.Impl.Movement;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Impl.Combat.Velocity;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Util.Math.MovementUtil;
 import net.minecraft.util.math.MathHelper;
 
@@ -17,7 +15,7 @@ public class Strafe extends Module {
     private NumberSetting slowdownMultiplier = new NumberSetting("Multiplier", this, 1, 0.8, 1.1, 2);
 
     @Subscribe
-    public void onVelocityUpdate(PlayerStrafeEvent event) {
+    public void onVelocityUpdate(PlayerUpdateVelocityEvent event) {
         if(isNullCheck()) return;
         if(Leapfrog.MODULE.isModuleToggled(Speed.class)) return;
         this.strafe(this.speed() * slowdownMultiplier.getValue().floatValue());

@@ -1,14 +1,17 @@
 package dev.px.leapfrog.Util.Game.Block;
 
+import dev.px.leapfrog.Util.Global;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-public class BlockUtil {
+public class BlockUtil implements Global {
     public static final Set<Block> SNEAK_BLOCKS = Set.of(
             Blocks.CHEST,
             Blocks.ENDER_CHEST,
@@ -54,5 +57,26 @@ public class BlockUtil {
             }
         }
         return circleblocks;
+    }
+
+    public static java.util.List<BlockEntity> getBlockEntities() { // this new implementation is so gay
+        List<BlockEntity> list = new ArrayList<>();
+        for (WorldChunk chunk : getLoadedChunks())
+            list.addAll(chunk.getBlockEntities().values());
+
+        return list;
+    }
+
+    public static List<WorldChunk> getLoadedChunks() {
+        List<WorldChunk> chunks = new ArrayList<>();
+        int viewDist = mc.options.getViewDistance().getValue();
+        for (int x = -viewDist; x <= viewDist; x++) {
+            for (int z = -viewDist; z <= viewDist; z++) {
+                WorldChunk chunk = mc.world.getChunkManager().getWorldChunk((int) mc.player.getX() / 16 + x, (int) mc.player.getZ() / 16 + z);
+
+                if (chunk != null) chunks.add(chunk);
+            }
+        }
+        return chunks;
     }
 }

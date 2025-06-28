@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerStrafeEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerUpdateVelocityEvent;
 import dev.px.leapfrog.Module.Impl.Movement.Speed;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Util.Math.MovementUtil;
@@ -20,7 +21,7 @@ public class MMCSpeed extends Mode<Speed> {
     }
 
     @Subscribe
-    public void onStrafe(PlayerStrafeEvent event) {
+    public void onStrafe(PlayerUpdateVelocityEvent event) {
         if(isNullCheck()) return;
         if (mc.player.hurtTime <= 6) {
             MovementUtil.strafe();

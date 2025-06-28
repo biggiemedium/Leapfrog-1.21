@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Util.Render.NanoVG;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.nanovg.NVGColor;
@@ -20,7 +21,7 @@ import static org.lwjgl.nanovg.NanoVG.nvgCircle;
  * Low-level NanoVG rendering utility class
  * Provides direct access to NanoVG rendering capabilities
  */
-public class NanoVGRenderer {
+public class NanoVGRenderer implements Global {
 
     private static long nvgContext;
     private static float ratio;
@@ -66,6 +67,50 @@ public class NanoVGRenderer {
         // This ensures coordinates match Minecraft's UI coordinates
         float uiScale = (float) mc.getWindow().getScaleFactor();
         NanoVG.nvgScale(nvgContext, uiScale, uiScale);
+    }
+
+    /**
+     * Draws text with FontRenderer-compatible sizing
+     * Use this when you need text to match your existing FontRenderer
+     */
+    public static void drawTextCompatibleWithFontRenderer(String text, float x, float y, String fontName, float fontSize, Color color) {
+        if (nvgContext == 0) return;
+
+        // Compensate for the scaling difference between NanoVG and FontRenderer
+        float scaleFactor = (float) mc.getWindow().getScaleFactor();
+        float adjustedFontSize = fontSize / scaleFactor;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+            nvgColor.r(color.getRed() / 255f);
+            nvgColor.g(color.getGreen() / 255f);
+            nvgColor.b(color.getBlue() / 255f);
+            nvgColor.a(color.getAlpha() / 255f);
+
+            NanoVG.nvgFontSize(nvgContext, adjustedFontSize);
+            NanoVG.nvgFontFace(nvgContext, fontName);
+            NanoVG.nvgFillColor(nvgContext, nvgColor);
+            NanoVG.nvgText(nvgContext, x, y, text);
+        }
+    }
+
+    /**
+     * Measures text width with FontRenderer-compatible sizing
+     */
+    public static float getTextWidthCompatibleWithFontRenderer(String text, float fontSize) {
+        if (nvgContext == 0) return 0;
+
+        float scaleFactor = (float) mc.getWindow().getScaleFactor();
+        float adjustedFontSize = fontSize / scaleFactor;
+
+        NanoVG.nvgSave(nvgContext);
+        NanoVG.nvgFontSize(nvgContext, adjustedFontSize);
+        NanoVG.nvgFontFace(nvgContext, "default");
+
+        float width = NanoVG.nvgTextBounds(nvgContext, 0, 0, text, (float[])null);
+        NanoVG.nvgRestore(nvgContext);
+
+        return width * scaleFactor; // Scale back to match FontRenderer measurements
     }
 
     /**

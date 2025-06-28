@@ -1,9 +1,11 @@
 package dev.px.leapfrog.mixin.Render;
 
 import dev.px.leapfrog.Event.Render.Camera.RenderCameraDistanceEvent;
+import dev.px.leapfrog.Event.Render.Camera.RenderCameraPositionEvent;
 import dev.px.leapfrog.Event.Render.Camera.RenderCameraRotationEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.render.Camera;
+import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
@@ -27,6 +30,10 @@ public abstract class MixinCamera {
     @Shadow @Final private static Vector3f HORIZONTAL;
     @Shadow @Final private static Vector3f VERTICAL;
     @Shadow @Final private static Vector3f DIAGONAL;
+
+    @Shadow protected abstract void setPos(Vec3d pos);
+
+    @Shadow private float lastTickDelta;
 
     @Inject(method = "setRotation", at = @At("HEAD"), cancellable = true)
     public void onSetRotation(float yaw, float pitch, CallbackInfo ci) {
@@ -56,5 +63,13 @@ public abstract class MixinCamera {
         Leapfrog.EVENT_BUS.post(event);
 
         return event.isCancelled() ? event.getDistance() : distance;
+    }
+
+    @Redirect(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V"))
+    private void hookUpdatePosition(Camera instance, double x, double y, double z) {
+        RenderCameraPositionEvent event = new RenderCameraPositionEvent(lastTickDelta, new Vec3d(x, y, z));
+        Leapfrog.EVENT_BUS.post(event);
+        setPos(event.getPosition());
+
     }
 }

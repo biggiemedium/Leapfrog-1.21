@@ -8,6 +8,7 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -15,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
 
 import java.awt.*;
 
@@ -42,6 +44,8 @@ public class BlockOverlay extends Module {
 
     private BlockPos currentBlock = null;
     private BlockPos previousBlock = null;
+    private Box currentBox = null;
+    private Box previousBox = null;
     private float interpProgress = 1.0f;
     private Box interpBox = null;
     private long lastFrameTime = System.nanoTime();
@@ -52,7 +56,7 @@ public class BlockOverlay extends Module {
      */
     @Subscribe
     public void onTick(PlayerTickEvent event) {
-        if (mc.player == null) return;
+        if (mc.player == null || mc.world == null) return;
 
         long currentTime = System.nanoTime();
         float deltaTime = (currentTime - lastFrameTime) / 1_000_000_000.0f;
@@ -65,17 +69,22 @@ public class BlockOverlay extends Module {
 
             if (currentBlock == null || !currentBlock.equals(hitPos)) {
                 previousBlock = currentBlock;
+                previousBox = currentBox;
                 currentBlock = hitPos;
+                currentBox = getBlockBoundingBox(hitPos);
                 interpProgress = 0.0f;
 
                 if (previousBlock == null) {
                     previousBlock = currentBlock;
+                    previousBox = currentBox;
                     interpProgress = 1.0f;
                 }
             }
         } else {
             previousBlock = currentBlock;
+            previousBox = currentBox;
             currentBlock = null;
+            currentBox = null;
             currentSide = null;
             interpProgress = 0.0f;
         }
@@ -91,12 +100,12 @@ public class BlockOverlay extends Module {
                 }
 
                 updateInterpBox();
-            } else if (currentBlock != null && interpBox == null) {
-                interpBox = createBoxForBlock(currentBlock);
+            } else if (currentBox != null && interpBox == null) {
+                interpBox = currentBox;
             }
         } else {
-            if (currentBlock != null) {
-                interpBox = createBoxForBlock(currentBlock);
+            if (currentBox != null) {
+                interpBox = currentBox;
                 interpProgress = 1.0f;
             } else {
                 interpBox = null;
@@ -105,31 +114,40 @@ public class BlockOverlay extends Module {
     }
 
     /**
-     * Updates the interpolation box based on current progress
+     * Gets the actual bounding box for a block at the given position
+     * @param pos The block position
+     * @return The block's bounding box, offset to world coordinates
      */
-    private void updateInterpBox() {
-        if (currentBlock != null && previousBlock != null) {
-            Box fromBox = createBoxForBlock(previousBlock);
-            Box toBox = createBoxForBlock(currentBlock);
+    private Box getBlockBoundingBox(BlockPos pos) {
+        if (pos == null || mc.world == null) return null;
 
-            float smoothedProgress = smoothStep(interpProgress);
-            interpBox = interpolateBox(fromBox, toBox, smoothedProgress);
-        } else if (currentBlock != null) {
-            interpBox = createBoxForBlock(currentBlock);
-        } else {
-            interpBox = null;
+        BlockState blockState = mc.world.getBlockState(pos);
+        if (blockState.isAir()) return null;
+
+        VoxelShape shape = blockState.getOutlineShape(mc.world, pos);
+        if (shape.isEmpty()) {
+            // Fallback to full block if no outline shape
+            return new Box(pos.getX(), pos.getY(), pos.getZ(),
+                    pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
         }
+
+        Box boundingBox = shape.getBoundingBox();
+        // Offset the bounding box to world coordinates
+        return boundingBox.offset(pos.getX(), pos.getY(), pos.getZ());
     }
 
     /**
-     * Creates a box for a block position with proper dimensions
+     * Updates the interpolation box based on current progress
      */
-    private Box createBoxForBlock(BlockPos pos) {
-        if (pos == null) return null;
-        return new Box(
-                pos.getX(), pos.getY(), pos.getZ(),
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1
-        );
+    private void updateInterpBox() {
+        if (currentBox != null && previousBox != null) {
+            float smoothedProgress = smoothStep(interpProgress);
+            interpBox = interpolateBox(previousBox, currentBox, smoothedProgress);
+        } else if (currentBox != null) {
+            interpBox = currentBox;
+        } else {
+            interpBox = null;
+        }
     }
 
     /**
@@ -155,15 +173,14 @@ public class BlockOverlay extends Module {
 
     @Subscribe
     public void onRender(Render3DEvent event) {
-        if (mc.player == null || mc.interactionManager == null) return;
+        if (mc.player == null || mc.interactionManager == null || mc.world == null) return;
         if (currentBlock == null && interpBox == null) return;
 
         MatrixStack matrixStack = event.getMatrixStack();
         Color blockColor = color.getValue();
         float expandAmount = outlineExpand.getValue().floatValue();
 
-        Vec3d camera = mc.gameRenderer.getCamera().getPos();
-        Box boxToRender = interpBox != null ? interpBox : createBoxForBlock(currentBlock);
+        Box boxToRender = interpBox != null ? interpBox : currentBox;
         if (boxToRender == null) return;
 
         String mode = renderMode.getValue().getName();
@@ -177,7 +194,7 @@ public class BlockOverlay extends Module {
                 WorldRendererUtil.drawBoxOutline(matrixStack, boxToRender.expand(expandAmount), new Color(
                         blockColor.getRed(), blockColor.getGreen(), (int)(blockColor.getBlue() * 0.8),
                         blockColor.getAlpha()
-                ), lineWidth.getValue().floatValue());
+                ), lineWidth.getValue().floatValue(), false);
                 break;
 
             case "Fill":
@@ -190,65 +207,77 @@ public class BlockOverlay extends Module {
                 WorldRendererUtil.drawBoxOutline(matrixStack, boxToRender.expand(expandAmount), new Color(
                         blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
                         blockColor.getAlpha()
-                ), lineWidth.getValue().floatValue());
+                ), lineWidth.getValue().floatValue(), false);
                 break;
 
             case "BothSide":
                 if (currentSide != null && currentBlock != null) {
                     Box sideBox = createSideBox(currentBlock, currentSide);
-                    // Draw filled side
-                    WorldRendererUtil.drawFilledSide(matrixStack, sideBox, new Color(
-                            blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
-                            (int)(blockColor.getAlpha() * 0.7)
-                    ), currentSide);
-                    // Draw side outline
-                    WorldRendererUtil.drawSideOutline(matrixStack, sideBox.expand(expandAmount), new Color(
-                            blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
-                            blockColor.getAlpha()
-                    ), lineWidth.getValue().floatValue(), currentSide);
+                    if (sideBox != null) {
+                        // Draw filled side
+                        WorldRendererUtil.drawFilledSide(matrixStack, sideBox, new Color(
+                                blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
+                                (int)(blockColor.getAlpha() * 0.7)
+                        ), currentSide);
+                        // Draw side outline
+                        WorldRendererUtil.drawSideOutline(matrixStack, sideBox.expand(expandAmount), new Color(
+                                blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
+                                blockColor.getAlpha()
+                        ), lineWidth.getValue().floatValue(), currentSide);
+                    }
                 }
                 break;
 
             case "FilledSide":
                 if (currentSide != null && currentBlock != null) {
                     Box sideBox = createSideBox(currentBlock, currentSide);
-                    // Draw filled side only
-                    WorldRendererUtil.drawFilledSide(matrixStack, sideBox, blockColor, currentSide);
+                    if (sideBox != null) {
+                        // Draw filled side only
+                        WorldRendererUtil.drawFilledSide(matrixStack, sideBox, blockColor, currentSide);
+                    }
                 }
                 break;
 
             case "OutlinedSide":
                 if (currentSide != null && currentBlock != null) {
                     Box sideBox = createSideBox(currentBlock, currentSide);
-                    // Draw side outline only
-                    WorldRendererUtil.drawSideOutline(matrixStack, sideBox.expand(expandAmount), new Color(
-                            blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
-                            blockColor.getAlpha()
-                    ), lineWidth.getValue().floatValue(), currentSide);
+                    if (sideBox != null) {
+                        // Draw side outline only
+                        WorldRendererUtil.drawSideOutline(matrixStack, sideBox.expand(expandAmount), new Color(
+                                blockColor.getRed(), blockColor.getGreen(), blockColor.getBlue(),
+                                blockColor.getAlpha()
+                        ), lineWidth.getValue().floatValue(), currentSide);
+                    }
                 }
                 break;
         }
     }
 
     /**
-     * Creates a box representing just one face of a block
+     * Creates a box representing just one face of a block using the actual block bounds
      * @param pos The block position
      * @param side The side to create the box for
      * @return A box representing the specified face
      */
     private Box createSideBox(BlockPos pos, Direction side) {
+        Box blockBox = getBlockBoundingBox(pos);
+        if (blockBox == null) return null;
+
         double offset = 0.005;
-        double x = pos.getX();
-        double y = pos.getY();
-        double z = pos.getZ();
+        double minX = blockBox.minX;
+        double minY = blockBox.minY;
+        double minZ = blockBox.minZ;
+        double maxX = blockBox.maxX;
+        double maxY = blockBox.maxY;
+        double maxZ = blockBox.maxZ;
 
         return switch (side) {
-            case DOWN -> new Box(x, y, z, x + 1, y + offset, z + 1);
-            case UP -> new Box(x, y + 1 - offset, z, x + 1, y + 1, z + 1);
-            case NORTH -> new Box(x, y, z, x + 1, y + 1, z + offset);
-            case SOUTH -> new Box(x, y, z + 1 - offset, x + 1, y + 1, z + 1);
-            case WEST -> new Box(x, y, z, x + offset, y + 1, z + 1);
-            case EAST -> new Box(x + 1 - offset, y, z, x + 1, y + 1, z + 1);
+            case DOWN -> new Box(minX, minY, minZ, maxX, minY + offset, maxZ);
+            case UP -> new Box(minX, maxY - offset, minZ, maxX, maxY, maxZ);
+            case NORTH -> new Box(minX, minY, minZ, maxX, maxY, minZ + offset);
+            case SOUTH -> new Box(minX, minY, maxZ - offset, maxX, maxY, maxZ);
+            case WEST -> new Box(minX, minY, minZ, minX + offset, maxY, maxZ);
+            case EAST -> new Box(maxX - offset, minY, minZ, maxX, maxY, maxZ);
         };
     }
 
@@ -259,6 +288,8 @@ public class BlockOverlay extends Module {
     public void onDisable() {
         currentBlock = null;
         previousBlock = null;
+        currentBox = null;
+        previousBox = null;
         interpBox = null;
         currentSide = null;
     }

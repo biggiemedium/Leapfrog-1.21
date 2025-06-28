@@ -32,7 +32,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	public static EventBus EVENT_BUS = new EventBus();
 	public static Leapfrog LEAPFROG = new Leapfrog();
-	public static ReleaseHandler RELEASE = ReleaseHandler.initialize(Release.RELEASE);
+	public static ReleaseHandler RELEASE = ReleaseHandler.initialize(Release.DEVELOPMENT);
 
 	public static ThreadManager THREAD;
 	public static ModuleManager MODULE;
@@ -81,10 +81,13 @@ public class Leapfrog implements ClientModInitializer {
 		LOGGER.info("DiscordManager initialized successfully.");
 
 		SPOTIFY = new SpotifyManager();
+		LOGGER.info("SpotifyManager initialized successfully.");
 
 		FONT = new FontManager(); // moved to mixins with NVG manager
+		LOGGER.info("FontManager initialized successfully.");
 
 		ACCOUNT = new AccountManager();
+		LOGGER.info("AccountManager initialized successfully.");
 
 		MODULE = new ModuleManager();
 		LOGGER.info("ModuleManager initialized successfully.");

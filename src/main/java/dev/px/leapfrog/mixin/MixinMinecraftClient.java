@@ -46,7 +46,6 @@ public abstract class MixinMinecraftClient {
                 GL.createCapabilities();
             }
 
-            // Only create the NanoVG manager if it doesn't exist
             if (Leapfrog.NANOVG == null) {
                 Leapfrog.LOGGER.info("Creating and initializing NanoVG from MinecraftClient mixin hook");
                 Leapfrog.NANOVG = new NanoVGManager();

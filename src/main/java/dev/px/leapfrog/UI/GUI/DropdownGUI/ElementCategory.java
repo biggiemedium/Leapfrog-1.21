@@ -754,11 +754,11 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         /**
          * Check settings button click first
          */
-        float buttonX = (float) getPosition().x + (float) getSize().x - SETTINGS_BUTTON_SIZE - SETTINGS_BUTTON_MARGIN;
-        float buttonY = (float) getPosition().y + (headerHeight - SETTINGS_BUTTON_SIZE) / 2;
+        float settingsButtonX = (float) getPosition().x + (float) getSize().x - SETTINGS_BUTTON_SIZE - SETTINGS_BUTTON_MARGIN;
+        float settingsButtonY = (float) getPosition().y + (headerHeight - SETTINGS_BUTTON_SIZE) / 2;
 
-        if (mouseX >= buttonX && mouseX <= buttonX + SETTINGS_BUTTON_SIZE &&
-                mouseY >= buttonY && mouseY <= buttonY + SETTINGS_BUTTON_SIZE && button == 0) {
+        if (mouseX >= settingsButtonX && mouseX <= settingsButtonX + SETTINGS_BUTTON_SIZE &&
+                mouseY >= settingsButtonY && mouseY <= settingsButtonY + SETTINGS_BUTTON_SIZE && button == 0) {
             hudSettingsPanelOpen = !hudSettingsPanelOpen;
             return;
         }
@@ -918,35 +918,44 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         }
 
         /**
-         * Direct hit testing for each element button
+         * FIXED: Direct hit testing for each element button with proper coordinate handling
          */
-        float x = (float) getPosition().x;
-        float width = (float) (float) getSize().x;
+        float categoryX = (float) getPosition().x;
+        float categoryWidth = (float) getSize().x;
+        float contentStartY = (float) getPosition().y + headerHeight;
+        float visibleHeight = Math.min(calculateTotalContentHeight(), maxVisibleHeight);
+        float contentEndY = contentStartY + visibleHeight;
 
-        for (ElementButton b : elementButtons) {
-            float by = (float) b.getPosition().y;
+        for (ElementButton elementButton : elementButtons) {
+            float elementButtonY = (float) elementButton.getPosition().y;
+            float elementButtonHeight = ElementButton.getHeight();
+            float totalElementHeight = elementButton.getTotalHeight();
 
             /**
-             * Check if mouse is over this button's main clickable area (the top part)
+             * Check if mouse is within the category bounds and element button is visible
              */
-            if (mouseX >= x && mouseX <= x + width &&
-                    mouseY >= by && mouseY <= by + ElementButton.getHeight()) {
+            if (mouseX >= categoryX && mouseX <= categoryX + categoryWidth &&
+                    mouseY >= contentStartY && mouseY <= contentEndY &&
+                    elementButtonY + elementButtonHeight >= contentStartY &&
+                    elementButtonY < contentEndY) {
+
                 /**
-                 * Delegate click to button using exact same coordinates
+                 * Check if mouse is over this button's main clickable area (the top part)
                  */
-                b.mouseClicked(mouseX, mouseY, button);
-                return;
-            }
+                if (mouseY >= elementButtonY && mouseY <= elementButtonY + elementButtonHeight) {
+                    elementButton.mouseClicked(mouseX, mouseY, button);
+                    return;
+                }
 
-            /**
-             * Check if mouse is over expanded settings area
-             */
-            if (b.isExpanded() &&
-                    mouseX >= x && mouseX <= x + width &&
-                    mouseY > buttonY + ElementButton.getHeight() &&
-                    mouseY <= buttonY + b.getTotalHeight()) {
-                b.mouseClicked(mouseX, mouseY, button);
-                return;
+                /**
+                 * Check if mouse is over expanded settings area
+                 */
+                if (elementButton.isExpanded() &&
+                        mouseY > elementButtonY + elementButtonHeight &&
+                        mouseY <= elementButtonY + totalElementHeight) {
+                    elementButton.mouseClicked(mouseX, mouseY, button);
+                    return;
+                }
             }
         }
     }
@@ -968,32 +977,44 @@ public class ElementCategory extends Container implements IComponent, IScroll {
         }
 
         /**
-         * Direct hit testing for each element button on mouse release
+         * FIXED: Direct hit testing for each element button on mouse release with proper bounds
          */
-        float x = (float) getPosition().x;
-        float width = (float) (float) getSize().x;
+        float categoryX = (float) getPosition().x;
+        float categoryWidth = (float) getSize().x;
+        float contentStartY = (float) getPosition().y + headerHeight;
+        float visibleHeight = Math.min(calculateTotalContentHeight(), maxVisibleHeight);
+        float contentEndY = contentStartY + visibleHeight;
 
         for (ElementButton elementButton : elementButtons) {
-            float buttonY = (float) elementButton.getPosition().y;
+            float elementButtonY = (float) elementButton.getPosition().y;
+            float elementButtonHeight = ElementButton.getHeight();
+            float totalElementHeight = elementButton.getTotalHeight();
 
             /**
-             * Check if mouse is over this button's main clickable area
+             * Check if mouse is within category bounds and element is visible
              */
-            if (mouseX >= x && mouseX <= x + width &&
-                    mouseY >= buttonY && mouseY <= buttonY + ElementButton.getHeight()) {
-                elementButton.mouseReleased(mouseX, mouseY, button);
-                return;
-            }
+            if (mouseX >= categoryX && mouseX <= categoryX + categoryWidth &&
+                    mouseY >= contentStartY && mouseY <= contentEndY &&
+                    elementButtonY + elementButtonHeight >= contentStartY &&
+                    elementButtonY < contentEndY) {
 
-            /**
-             * Check if mouse is over expanded settings area
-             */
-            if (elementButton.isExpanded() &&
-                    mouseX >= x && mouseX <= x + width &&
-                    mouseY > buttonY + ElementButton.getHeight() &&
-                    mouseY <= buttonY + elementButton.getTotalHeight()) {
-                elementButton.mouseReleased(mouseX, mouseY, button);
-                return;
+                /**
+                 * Check if mouse is over this button's main clickable area
+                 */
+                if (mouseY >= elementButtonY && mouseY <= elementButtonY + elementButtonHeight) {
+                    elementButton.mouseReleased(mouseX, mouseY, button);
+                    return;
+                }
+
+                /**
+                 * Check if mouse is over expanded settings area
+                 */
+                if (elementButton.isExpanded() &&
+                        mouseY > elementButtonY + elementButtonHeight &&
+                        mouseY <= elementButtonY + totalElementHeight) {
+                    elementButton.mouseReleased(mouseX, mouseY, button);
+                    return;
+                }
             }
         }
     }

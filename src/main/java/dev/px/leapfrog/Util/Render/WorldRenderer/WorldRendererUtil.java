@@ -201,7 +201,7 @@ public class WorldRendererUtil implements Global {
      * @param color Outline color
      * @param lineWidth Line width
      */
-    public static void drawBoxOutline(MatrixStack stack, Box box, Color color, float lineWidth) {
+    public static void drawBoxOutline(MatrixStack stack, Box box, Color color, float lineWidth, boolean throughWalls) {
         Camera camera = mc.gameRenderer.getCamera();
         double camX = camera.getPos().x;
         double camY = camera.getPos().y;
@@ -218,6 +218,10 @@ public class WorldRendererUtil implements Global {
 
         setupRender();
         RenderSystem.disableCull();
+        if(throughWalls) {
+            RenderSystem.disableDepthTest();
+        }
+
         RenderSystem.setShader(GameRenderer::getRenderTypeLinesProgram);
         RenderSystem.lineWidth(lineWidth);
 
@@ -244,6 +248,9 @@ public class WorldRendererUtil implements Global {
         BufferRenderer.drawWithGlobalProgram(buffer.end());
 
         RenderSystem.enableCull();
+        if(throughWalls) {
+            RenderSystem.enableDepthTest();
+        }
         endRender();
     }
 
@@ -538,7 +545,7 @@ public class WorldRendererUtil implements Global {
 
         // Draw a subtle outline around the original box
         drawBoxOutline(stack, box, new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(),
-                baseColor.getAlpha() / 2), 1.5f);
+                baseColor.getAlpha() / 2), 1.5f, false);
     }
 
     /**

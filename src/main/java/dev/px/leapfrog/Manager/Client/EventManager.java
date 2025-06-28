@@ -46,6 +46,7 @@ public class EventManager implements Global {
 
     @Subscribe
     public void onPacketReceive(PacketReceiveEvent event) {
+        if(isNullCheck()) return;
         if(event.getPacket() instanceof PlayerListS2CPacket packet) {
             if (packet.getActions().contains(PlayerListS2CPacket.Action.ADD_PLAYER)) {
                 for(PlayerListS2CPacket.Entry entry : packet.getPlayerAdditionEntries()) {

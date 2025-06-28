@@ -24,6 +24,17 @@ public class MathUtil implements Global {
         return interpolate(oldValue, newValue, (float) interpolationValue).intValue();
     }
 
+    /**
+     * @param entity
+     * @param tickDelta
+     * @return
+     */
+    public static Vec3d getInterpolatedEntityPosition(Entity entity, float tickDelta) {
+        return new Vec3d(entity.prevX + ((entity.getX() - entity.prevX) * tickDelta),
+                entity.prevY + ((entity.getY() - entity.prevY) * tickDelta),
+                entity.prevZ + ((entity.getZ() - entity.prevZ) * tickDelta));
+    }
+
     public static float[] getRotationsTo(Vec3d src, Vec3d dest) {
         float yaw = (float) (Math.toDegrees(Math.atan2(dest.subtract(src).z,
                 dest.subtract(src).x)) - 90);
@@ -112,5 +123,13 @@ public class MathUtil implements Global {
         final int flooredY = (int) Math.round(y);
         final int flooredZ = MathHelper.floor(z);
         return new BlockPos(flooredX, flooredY, flooredZ);
+    }
+
+    public static double squared(double value) {
+        return value * value;
+    }
+
+    public static double cubed(double value) {
+        return value * value * value;
     }
 }

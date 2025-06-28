@@ -5,12 +5,16 @@ import dev.px.leapfrog.Event.Game.GammaEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Render.*;
+import dev.px.leapfrog.Event.Render.Camera.RenderCameraDistanceEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderFireworkEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
+import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
 @Module.ModuleInterface(name = "Render Adjustments", type = Type.Visual)
@@ -24,7 +28,12 @@ public class RenderAdjustments extends Module {
     private final BooleanSetting hurtCam = new BooleanSetting("No render Hurt Cam", this, true);
     private final BooleanSetting explosions = new BooleanSetting("No render Explosions", this, true);
     private final BooleanSetting fireworks = new BooleanSetting("No render Fireworks", this, false);
-    private final BooleanSetting potionsToast = new BooleanSetting("Potions Toast", this, false);
+    private final BooleanSetting potionsToast = new BooleanSetting("No render Toast", this, false);
+    private final BooleanSetting fog = new BooleanSetting("No render Fog", this, false);
+
+    private final BooleanSetting viewClip = new BooleanSetting("View Clip", this, true);
+    private final NumberSetting viewClipDistance = new NumberSetting("Clip Distance", this, 3.5, 1.0, 20f, 1,
+            () -> !viewClip.getValue());
 
     // Environment
     private final BooleanSetting dayLightCycle = new BooleanSetting("Daylight cycle", this, true);
@@ -33,11 +42,22 @@ public class RenderAdjustments extends Module {
             .add(new SubMode("Night"))
             .add(new SubMode("Evening"))
             .setDefault("Day");
+    private final BooleanSetting weatherCycle = new BooleanSetting("Weather Cycle", this, true);
+    private final ModeSetting weatherCycleMode = new ModeSetting("Weather Cycle mode", this, () -> !weatherCycle.getValue())
+            .add(new SubMode("Clear"))
+            .add(new SubMode("Rain"))
+            .add(new SubMode("Thunder"))
+            .setDefault("Clear");
 
     private long oldTime;
     private Long originalTime = null;
     private double originalGamma = 1.0d;
     private boolean gammaInitialized = false;
+
+    @Override
+    protected void onDisable() {
+
+    }
 
     @Subscribe
     public void onFireRender(RenderFireEvent event) {
@@ -69,6 +89,15 @@ public class RenderAdjustments extends Module {
             if (originalTime == null) originalTime = oldTime;
             event.cancel();
         }
+
+        if (event.getPacket() instanceof GameStateChangeS2CPacket packet) {
+            if (packet.getReason() == GameStateChangeS2CPacket.RAIN_STARTED
+                    || packet.getReason() == GameStateChangeS2CPacket.RAIN_STOPPED
+                    || packet.getReason() == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED
+                    || packet.getReason() == GameStateChangeS2CPacket.THUNDER_GRADIENT_CHANGED) {
+                event.cancel();
+            }
+        }
     }
 
     @Subscribe
@@ -81,6 +110,7 @@ public class RenderAdjustments extends Module {
     @Subscribe
     public void onTick(PlayerTickEvent event) {
         handleDaylightCycle();
+        setWeather();
     }
 
     private void handleDaylightCycle() {
@@ -93,9 +123,9 @@ public class RenderAdjustments extends Module {
             if (mode.equalsIgnoreCase("Day")) {
                 newTime = 1000L;
             } else if (mode.equalsIgnoreCase("Night")) {
-                newTime = 13000L;
+                newTime = 18000L;
             } else {
-                newTime = 12000L;
+                newTime = 13000L;
             }
 
             mc.world.getLevelProperties().setTimeOfDay(newTime);
@@ -121,4 +151,38 @@ public class RenderAdjustments extends Module {
         }
     }
 
+    @Subscribe
+    public void viewClip(RenderCameraDistanceEvent event) {
+        if(viewClip.getValue() && !Leapfrog.MODULE.isModuleToggled(FreeLook.class)) {
+            event.cancel();
+            event.setDistance(this.viewClipDistance.getValue().floatValue());
+        }
+    }
+
+    @Subscribe
+    public void onFog(RenderFogEvent event) {
+        if(fog.getValue()) {
+            event.cancel();
+        }
+    }
+
+    private void setWeather() {
+        switch (this.weatherCycleMode.getValue().getName()) {
+            case "Clear" -> {
+                mc.world.getLevelProperties().setRaining(false);
+                mc.world.setRainGradient(0.0f);
+                mc.world.setThunderGradient(0.0f);
+            }
+            case "Rain" -> {
+                mc.world.getLevelProperties().setRaining(true);
+                mc.world.setRainGradient(1.0f);
+                mc.world.setThunderGradient(0.0f);
+            }
+            case "Thunder" -> {
+                mc.world.getLevelProperties().setRaining(true);
+                mc.world.setRainGradient(2.0f);
+                mc.world.setThunderGradient(1.0f);
+            }
+        }
+    }
 }
