@@ -55,6 +55,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new Anchor());
         register(new AntiAim());
         register(new AntiFall());
+        register(new AutoWalk());
         register(new ElytraFly());
         register(new ElytraRecast());
         register(new Flight());

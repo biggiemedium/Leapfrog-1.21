@@ -73,17 +73,22 @@ public class ElementManager extends ArrayList<Element> implements Global {
         if (mc.currentScreen instanceof DropdownGUI dropdownGUI && dropdownGUI.getMasterContainer().getActiveTabIndex() == 1) return;
 
         hudEditorSettings.updateGlobalSettings(); // Maybe get rid of this? Do we need to check this every frame? sounds taxing...
+        Leapfrog.NANOVG.beginRender();
+        try {
+            for (Element element : this) {
+                if (!element.isToggled()) continue;
 
-        for (Element element : this) {
-            if (!element.isToggled()) continue;
-
-            element.renderInGame(
-                    event.getContext().getMatrices(),
-                    mc.mouse.getX(),
-                    mc.mouse.getY(),
-                    event.getDelta(),
-                    false
-            );
+                element.renderInGame(
+                        event.getContext().getMatrices(),
+                        mc.mouse.getX(),
+                        mc.mouse.getY(),
+                        event.getDelta(),
+                        false
+                );
+            }
+        } finally {
+            // Always end the NanoVG frame, even if an exception occurs
+            Leapfrog.NANOVG.endRender();
         }
     }
 

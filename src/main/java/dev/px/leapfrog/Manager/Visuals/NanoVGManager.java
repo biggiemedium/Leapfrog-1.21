@@ -6,6 +6,8 @@ import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 
 import java.awt.Color;
 import java.io.InputStream;

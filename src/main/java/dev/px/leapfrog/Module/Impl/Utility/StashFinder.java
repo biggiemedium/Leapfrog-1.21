@@ -44,7 +44,7 @@ public class StashFinder extends Module {
     private final BooleanSetting showCoordinates = new BooleanSetting("Show Coordinates", this, false);
     private final BooleanSetting showNotifications = new BooleanSetting("Show Notifications", this, true);
     private final BooleanSetting notifyOnImportantStash = new BooleanSetting("Notify Important Stash", this, true);
-    private final NumberSetting importantStashThreshold = new NumberSetting("Important Threshold", this, 20, 10, 100, 0);
+    private final NumberSetting importantStashThreshold = new NumberSetting("Important Threshold", this, 20, 10, 60, 0);
 
     private final Set<BlockPos> loggedStashes = new HashSet<>();
     private final Set<ChunkPos> processedChunks = new HashSet<>();

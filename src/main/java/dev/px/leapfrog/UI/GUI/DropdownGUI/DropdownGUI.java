@@ -41,21 +41,20 @@ public class DropdownGUI extends Screen implements Global {
             return;
         }
 
-        /**
-         * Render HUD elements when in the Elements tab using the modular editor
-         */
         boolean elementsTabActive = isElementsTabActive();
         if (elementsTabActive) {
             hudEditor.onRender(context, mouseX, mouseY, delta, true);
         }
 
+        // Only use NanoVG when actually rendering NanoVG content
         Leapfrog.NANOVG.beginRender();
-
-        double animProgress = this.openAnimation.getAnimationFactor();
-        this.masterContainer.render(context, mouseX, mouseY, delta, animProgress);
-        this.masterContainer.mouseMoved(mouseX, mouseY);
-
-        Leapfrog.NANOVG.endRender();
+        try {
+            double animProgress = this.openAnimation.getAnimationFactor();
+            this.masterContainer.render(context, mouseX, mouseY, delta, animProgress);
+            this.masterContainer.mouseMoved(mouseX, mouseY);
+        } finally {
+            Leapfrog.NANOVG.endRender();
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Util.Render.NanoVG;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
@@ -9,6 +10,8 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryStack;
 
 import java.awt.*;
@@ -47,26 +50,46 @@ public class NanoVGRenderer implements Global {
         }
     }
 
-    /**
-     * Begins a new NanoVG drawing frame
-     */
     public static void beginFrame() {
         if (nvgContext == 0) return;
+
+        // Ensure we're on render thread
+        RenderSystem.assertOnRenderThread();
+
+        // Save current GL state more thoroughly
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        // Disable depth testing for UI rendering
+        RenderSystem.disableDepthTest();
+
+        // Clear any bound shaders
+        RenderSystem.setShader(() -> null);
 
         MinecraftClient mc = MinecraftClient.getInstance();
         int windowWidth = mc.getWindow().getFramebufferWidth();
         int windowHeight = mc.getWindow().getFramebufferHeight();
 
-        // Calculate the ratio between framebuffer size and scaled size
         ratio = (float) windowWidth / (float) mc.getWindow().getScaledWidth();
 
-        // Begin the frame with the actual framebuffer dimensions
         NanoVG.nvgBeginFrame(nvgContext, windowWidth, windowHeight, ratio);
 
-        // Apply scaling transformation to match Minecraft's UI scale
-        // This ensures coordinates match Minecraft's UI coordinates
         float uiScale = (float) mc.getWindow().getScaleFactor();
         NanoVG.nvgScale(nvgContext, uiScale, uiScale);
+    }
+
+
+    public static void endFrame() {
+        if (nvgContext == 0) return;
+
+        NanoVG.nvgEndFrame(nvgContext);
+
+        // Reset OpenGL state to Minecraft defaults
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
     }
 
     /**
@@ -113,13 +136,6 @@ public class NanoVGRenderer implements Global {
         return width * scaleFactor; // Scale back to match FontRenderer measurements
     }
 
-    /**
-     * Ends the current NanoVG drawing frame
-     */
-    public static void endFrame() {
-        if (nvgContext == 0) return;
-        NanoVG.nvgEndFrame(nvgContext);
-    }
 
     /**
      * Cleans up NanoVG resources

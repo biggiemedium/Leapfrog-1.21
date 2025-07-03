@@ -41,17 +41,17 @@ dependencies {
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-	modImplementation "org.ladysnake:satin:${satin_version}"
 
+	// Include Satin in the final JAR
+	modImplementation include("org.ladysnake:satin:${satin_version}")
 
-	implementation platform("org.lwjgl:lwjgl-bom:3.3.3")
-	implementation "org.lwjgl:lwjgl"
-	implementation "org.lwjgl:lwjgl-nanovg"
+	// Include NanoVG in the final JAR
+	implementation "org.lwjgl:lwjgl-nanovg:3.3.3"
+	include "org.lwjgl:lwjgl-nanovg:3.3.3"
 
-	// Native bindings - include all platforms with runtimeOnly
+	// Include native binaries for all platforms
 	['windows', 'linux', 'macos'].each { platform ->
-		runtimeOnly "org.lwjgl:lwjgl::natives-${platform}"
-		runtimeOnly "org.lwjgl:lwjgl-nanovg::natives-${platform}"
+		include "org.lwjgl:lwjgl-nanovg:3.3.3:natives-${platform}"
 	}
 
 	// Utility
