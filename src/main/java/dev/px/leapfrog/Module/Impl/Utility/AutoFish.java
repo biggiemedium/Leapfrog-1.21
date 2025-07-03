@@ -33,7 +33,7 @@ public class AutoFish extends Module {
 
     @Subscribe
     public void onTick(PlayerTickEvent event) {
-        if(isNullCheck()) return;
+        if(isNullCheck() || mc.interactionManager == null) return;
         if (event.getStage() != Event.Stage.Pre) {
             return;
         }

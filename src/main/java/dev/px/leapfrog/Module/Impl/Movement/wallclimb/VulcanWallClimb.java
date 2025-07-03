@@ -25,7 +25,7 @@ public class VulcanWallClimb extends Mode<WallClimb> {
             if (mc.player.horizontalCollision) {
                 if (mc.player.age % 2 == 0) {
                     event.setOnGround(true);
-                    MovementUtil.setMotionXYZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
+                    MovementUtil.setMotionXZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
                 }
 
                 final double yaw = MovementUtil.direction();

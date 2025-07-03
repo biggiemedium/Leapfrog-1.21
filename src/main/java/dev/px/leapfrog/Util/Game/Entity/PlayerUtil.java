@@ -1,6 +1,7 @@
 package dev.px.leapfrog.Util.Game.Entity;
 
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Math.MovementUtil;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
@@ -99,5 +100,18 @@ public class PlayerUtil implements Global {
         final int flooredY = (int) Math.round(y);
         final int flooredZ = MathHelper.floor(z);
         return new BlockPos(flooredX, flooredY, flooredZ);
+    }
+
+    /**
+     * Gets the block relative to the player from the offset
+     *
+     * @return block relative to the player
+     */
+    public static Block blockRelativeToPlayer(final int offsetX, final int offsetY, final int offsetZ) {
+        return mc.world.getBlockState(new BlockPos(mc.player.getBlockPos()).add(offsetX, offsetY, offsetZ)).getBlock();
+    }
+
+    public static Block blockAheadOfPlayer(final int offsetXZ, final int offsetY) {
+        return blockRelativeToPlayer((int) -Math.sin(MovementUtil.direction()) * offsetXZ, offsetY, (int) Math.cos(MovementUtil.direction()) * offsetXZ);
     }
 }

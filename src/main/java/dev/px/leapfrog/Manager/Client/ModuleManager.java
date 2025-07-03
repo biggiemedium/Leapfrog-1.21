@@ -45,6 +45,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new FastMine());
         register(new Hitboxes());
         register(new MountBypass());
+        register(new NewChunks());
         register(new Phase());
         register(new PingSpoof());
         register(new PortalAdjustments());

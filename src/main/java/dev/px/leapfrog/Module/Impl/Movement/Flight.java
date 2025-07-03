@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Network.PlayerDisconnectEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.World.WorldChangeEvent;
+import dev.px.leapfrog.Module.Impl.Movement.flight.OldNCPFlight;
 import dev.px.leapfrog.Module.Impl.Movement.flight.VanillaFlight;
 import dev.px.leapfrog.Module.Impl.Movement.flight.NCPFlight;
 import dev.px.leapfrog.Module.Module;
@@ -26,6 +27,7 @@ public class Flight extends Module {
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new VanillaFlight("Vanilla", this))
             .add(new NCPFlight("NCP", this))
+            .add(new OldNCPFlight("Old NCP", this))
             .setDefault("Vanilla");
 
     private final BooleanSetting disableOnTeleport = new BooleanSetting("Disable on Teleport", this, false);

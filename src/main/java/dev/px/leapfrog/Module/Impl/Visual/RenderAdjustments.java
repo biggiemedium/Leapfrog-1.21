@@ -146,7 +146,7 @@ public class RenderAdjustments extends Module {
     @Subscribe
     public void onGamma(GammaEvent event) {
         if(fullBright.getValue()) {
-            event.setGamma(0.5F);
+            event.setGamma(1F);
             event.cancel();
         }
     }

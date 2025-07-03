@@ -20,7 +20,7 @@ public class VanillaSpeed extends Mode<Speed> {
     }
 
     private final BooleanSetting hurtBoost = new BooleanSetting("Hurt Boost", this, false);
-    private final NumberSetting boostSpeed = new NumberSetting("Boost Speed", this, 1, 0.1, 9.5, 0.1);
+    private final NumberSetting boostSpeed = new NumberSetting("Boost Speed", this, 1, 0.1, 4, 0.1);
 
 
     @Subscribe

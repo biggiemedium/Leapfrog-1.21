@@ -8,6 +8,7 @@ import dev.px.leapfrog.Event.Player.PlayerRecastEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Movement.ElytraFly;
+import dev.px.leapfrog.Module.Impl.Visual.FreeLook;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -51,6 +52,7 @@ public class ElytraBounce extends Mode<ElytraFly> {
 
     private int tickDelay = restartDelay.getValue().intValue();
     private double prevFov;
+    private boolean freeLook = false;
 
     @Override
     public void onEnable() {
@@ -60,7 +62,13 @@ public class ElytraBounce extends Mode<ElytraFly> {
     @Override
     public void onDisable() {
         rubberbanded = false;
-        if (prevFov != 0 && !sprint.getValue()) mc.options.getFovEffectScale().setValue(prevFov);
+        if (prevFov != 0 && !sprint.getValue()) {
+            mc.options.getFovEffectScale().setValue(prevFov);
+        }
+
+        if(this.freeLook && Leapfrog.MODULE.isModuleToggled(FreeLook.class)) {
+            Leapfrog.MODULE.getModule(FreeLook.class).setToggled(false);
+        }
     }
 
     @Subscribe
@@ -73,6 +81,12 @@ public class ElytraBounce extends Mode<ElytraFly> {
             if (checkConditions(mc.player) && sprint.getValue()) {
                 mc.player.setSprinting(true);
             }
+        }
+
+        // For visuals
+        if(!Leapfrog.MODULE.isModuleToggled(FreeLook.class)) {
+            this.freeLook = true;
+            Leapfrog.MODULE.getModule(FreeLook.class).setToggled(true);
         }
 
         if(checkConditions(mc.player)) {

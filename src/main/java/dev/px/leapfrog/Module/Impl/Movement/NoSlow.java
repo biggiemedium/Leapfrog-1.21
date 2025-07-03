@@ -2,6 +2,7 @@ package dev.px.leapfrog.Module.Impl.Movement;
 
 import dev.px.leapfrog.Module.Impl.Movement.noslow.GrimNoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.noslow.NCPNoSlow;
+import dev.px.leapfrog.Module.Impl.Movement.noslow.PredictionNoSlow;
 import dev.px.leapfrog.Module.Impl.Movement.noslow.SimpleNoSlow;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
@@ -18,6 +19,7 @@ public class NoSlow extends Module {
         .add(new SimpleNoSlow("Simple", this))
             .add(new GrimNoSlow("Grim Slot", this))
             .add(new NCPNoSlow("NCP", this))
+            .add(new PredictionNoSlow("Prediction", this))
             .setDefault("Simple");
 
     @Override

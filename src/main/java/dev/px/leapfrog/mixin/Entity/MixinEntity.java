@@ -65,55 +65,28 @@ public class MixinEntity {
      * @param movementInput
      * @param ci
      */
-    @Inject(method = "updateVelocity", at = @At(value = "HEAD"), cancellable = true)
+    @Inject(method = "updateVelocity", at = @At("HEAD"), cancellable = true)
     public void hookUpdateVelocity(float speed, Vec3d movementInput, CallbackInfo ci) {
         if ((Object) this == MinecraftClient.getInstance().player) {
             PlayerUpdateVelocityEvent event = new PlayerUpdateVelocityEvent(
-                    movementInput, speed,
-                    MinecraftClient.getInstance().player.getYaw(),
-                    movementInputToVelocity(movementInput, speed, MinecraftClient.getInstance().player.getYaw())
+                    movementInput,
+                    speed,
+                    MinecraftClient.getInstance().player.getYaw()
             );
+
             Leapfrog.EVENT_BUS.post(event);
+
             if (event.isCancelled()) {
                 ci.cancel();
-               // movementInputToVelocityRefacetor(MinecraftClient.getInstance().player.getVelocity().add(event.getVelocity()), event.getSpeed(), event.getYaw())
-                MinecraftClient.getInstance().player.setVelocity(MinecraftClient.getInstance().player.getVelocity().add(event.getVelocity()));
-            }
-        }
-    }
 
-    /**
-     * @param speed
-     * @param movementInput
-     * @param ci
-     */
-    @Inject(method = "updateVelocity", at = @At(value = "HEAD"), cancellable = true)
-    public void hookStrafe(float speed, Vec3d movementInput, CallbackInfo ci) {
-        if ((Object) this == MinecraftClient.getInstance().player) {
-            PlayerStrafeEvent event = new PlayerStrafeEvent(
-                    movementInput, speed,
-                    MinecraftClient.getInstance().player.getYaw(),
-                    movementInputToVelocity(movementInput, speed, MinecraftClient.getInstance().player.getYaw())
-            );
-            Leapfrog.EVENT_BUS.post(event);
-            if (event.isCancelled()) {
-                ci.cancel();
-                movementInputToVelocityRefacetor(MinecraftClient.getInstance().player.getVelocity().add(event.getVelocity()), event.getSpeed(), event.getYaw());
-                //MinecraftClient.getInstance().player.setVelocity(MinecraftClient.getInstance().player.getVelocity().add(event.getVelocity()));
+                // Apply custom velocity if the event modified it
+                if (event.hasCustomVelocity()) {
+                    Vec3d customVelocity = event.calculateVelocity();
+                    MinecraftClient.getInstance().player.setVelocity(
+                            MinecraftClient.getInstance().player.getVelocity().add(customVelocity)
+                    );
+                }
             }
-        }
-    }
-
-    @Unique
-    private Vec3d movementInputToVelocityRefacetor(Vec3d movementInput, float speed, float yaw) {
-        double d = movementInput.lengthSquared();
-        if (d < 1.0E-7) {
-            return Vec3d.ZERO;
-        } else {
-            Vec3d vec3d = (d > (double)1.0F ? movementInput.normalize() : movementInput).multiply((double)speed);
-            float f = MathHelper.sin(yaw * ((float)Math.PI / 180F));
-            float g = MathHelper.cos(yaw * ((float)Math.PI / 180F));
-            return new Vec3d(vec3d.x * (double)g - vec3d.z * (double)f, vec3d.y, vec3d.z * (double)g + vec3d.x * (double)f);
         }
     }
 

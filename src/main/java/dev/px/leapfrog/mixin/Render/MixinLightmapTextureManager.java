@@ -9,6 +9,7 @@ import net.minecraft.world.dimension.DimensionType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -57,6 +58,12 @@ public class MixinLightmapTextureManager {
             float g = f / (4.0F - 3.0F * f);
             cir.setReturnValue(Math.max(MathHelper.lerp(type.ambientLight(), g, 1.0F), event.getGamma()));
         }
+    }
+
+    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet" +
+            "/minecraft/client/texture/NativeImage;setColor(III)V"))
+    public void hookGamma(float delta, CallbackInfo ci) {
+
     }
 
 }

@@ -152,7 +152,7 @@ public class RotationManager implements Global {
         }
         if (rotation != null) {
             event.cancel();
-            event.setVelocity(movementInputToVelocity(rotation.getYaw(), event.getMovementInput(), event.getSpeed()));
+            event.setMovementInput(movementInputToVelocity(rotation.getYaw(), event.getMovementInput(), event.getSpeed()));
         }
     }
 

@@ -11,7 +11,7 @@ public class Speed extends Module {
 
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new GrimSpeed("Grim", this))
-            //.add(new NCPSpeed("NCP", this)) // TODO
+            .add(new NCPSpeed("NCP", this))
             .add(new VanillaSpeed("Vanilla", this))
             .add(new MMCSpeed("MMC", this))
             .add(new MatrixSpeed("Matrix", this))

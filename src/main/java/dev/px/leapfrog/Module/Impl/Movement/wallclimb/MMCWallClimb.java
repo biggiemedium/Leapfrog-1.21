@@ -22,7 +22,7 @@ public class MMCWallClimb extends Mode<WallClimb> {
     @Subscribe
     public void onMotion(PlayerMotionEvent event) {
         if (mc.player.horizontalCollision && !hitHead && mc.player.age % 3 == 0) {
-            MovementUtil.setMotionXYZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
+            MovementUtil.setMotionXZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
         }
 
         if (mc.player.verticalCollision) {

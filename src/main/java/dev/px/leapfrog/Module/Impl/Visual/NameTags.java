@@ -98,7 +98,8 @@ public class NameTags extends Module {
 
             MatrixStack matrices = event.getMatrixStack();
             matrices.push();
-           // RenderSystem.disableCull();
+            RenderSystem.disableCull();
+            RenderSystem.disableDepthTest();
 
             double x = interpolatedPos.x - cameraPos.x;
             double y = interpolatedPos.y - cameraPos.y;
@@ -126,7 +127,8 @@ public class NameTags extends Module {
                 renderItems(matrices, player);
             }
 
-           // RenderSystem.enableCull();
+            RenderSystem.enableCull();
+            RenderSystem.enableDepthTest();
             matrices.pop();
         }
     }
@@ -257,7 +259,7 @@ public class NameTags extends Module {
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
+        RenderSystem.disableDepthTest();
 
         matrixStack.translate(x, y, 0.0f);
         matrixStack.translate(6.0f, 6.0f, 0.0f);
@@ -277,7 +279,7 @@ public class NameTags extends Module {
 
         immediate.draw();
 
-        RenderSystem.disableDepthTest();
+        RenderSystem.enableDepthTest(); // Restore depth test
         RenderSystem.disableBlend();
 
         matrixStack.pop();

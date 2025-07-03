@@ -9,7 +9,6 @@ import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Util.Math.MovementUtil;
 import dev.px.leapfrog.Util.Render.ChatUtil;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
 import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -62,7 +61,7 @@ public class WatchdogWallClimb extends Mode<WallClimb> {
                             getParent().sendSequencedPacket(id -> new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hitResult, id));
                         }
 
-                        MovementUtil.setMotionXYZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
+                        MovementUtil.setMotionXZ(mc.player.getVelocity().x, 0.42f, mc.player.getVelocity().z);
                     }
                 }
             } else {

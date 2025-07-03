@@ -6,6 +6,7 @@ import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.*;
@@ -20,8 +21,17 @@ import java.util.List;
 @Module.ModuleInterface(name = "Storage ESP", type = Type.Visual, description = "Displays storage containers")
 public class StorageESP extends Module {
 
-    //private final BooleanSetting tracers  = new BooleanSetting("Tracers", this, false);
-    //private final ColorSetting tracerColor = new ColorSetting("Tracer Color", this, new Color(255, 255, 255, 255), () -> !tracers.getValue());
+    // Tracer settings
+    private final BooleanSetting tracers = new BooleanSetting("Tracers", this, false);
+    private final NumberSetting tracerWidth = new NumberSetting("Tracer Width", this, 1.5f, 0.5f, 4.0f, 1,
+            () -> !tracers.getValue());
+    private final ColorSetting tracerColor = new ColorSetting("Tracer Color", this, new Color(255, 255, 255),
+            () -> !tracers.getValue());
+    private final ModeSetting tracerTarget = new ModeSetting("Tracer Target", this, () -> !tracers.getValue())
+            .add(new SubMode("Bottom"))
+            .add(new SubMode("Center"))
+            .add(new SubMode("Top"))
+            .setDefault("Bottom");
 
     // Storage type toggles
     private final BooleanSetting chests     = new BooleanSetting("Chests",  this, true);
@@ -63,6 +73,16 @@ public class StorageESP extends Module {
             }
             if(!checkStorage(blockEntity)) {
                 continue;
+            }
+
+            // Draw tracers
+            if (tracers.getValue()) {
+                WorldRendererUtil.drawLine(
+                        event.getMatrixStack(),
+                        MathUtil.getInterpolatedEntityPosition(mc.player, event.getTickDelta()),
+                        getTracerTargetVec(blockEntity, event.getTickDelta()),
+                        this.tracerColor.getValue(),
+                        this.tracerWidth.getValue().floatValue());
             }
 
             Box chestbox = new Box(
@@ -114,7 +134,21 @@ public class StorageESP extends Module {
         }
     }
 
-
+    private Vec3d getTracerTargetVec(BlockEntity blockEntity, float tickDelta) {
+        Vec3d blockCenter = Vec3d.ofCenter(blockEntity.getPos());
+        switch (this.tracerTarget.getValue().getName()) {
+            case "Bottom" -> {
+                return new Vec3d(blockCenter.x, blockEntity.getPos().getY(), blockCenter.z);
+            }
+            case "Center" -> {
+                return blockCenter;
+            }
+            case "Top" -> {
+                return new Vec3d(blockCenter.x, blockEntity.getPos().getY() + 1.0, blockCenter.z);
+            }
+        }
+        return blockCenter;
+    }
 
     private boolean checkStorage(BlockEntity blockEntity) {
         if (blockEntity instanceof ChestBlockEntity && chests.getValue()) {

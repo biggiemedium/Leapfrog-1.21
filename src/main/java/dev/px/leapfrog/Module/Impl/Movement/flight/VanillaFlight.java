@@ -27,7 +27,7 @@ public class VanillaFlight extends Mode<Flight> {
     @Subscribe
     public void onStrafe(PlayerUpdateVelocityEvent event) {
         float speed = this.speed.getValue().floatValue();
-
+        event.cancel();
         event.setMovementInput(new Vec3d(
                 speed,
                 0,

@@ -13,8 +13,6 @@ public final class GlowMasterFrame implements IComponent, IScroll {
 
     }
 
-    private Animation launchAnimation = new Animation(300, false, Easing.SINE_IN_OUT);
-
     private Vec2d position, size;
 
     @Override

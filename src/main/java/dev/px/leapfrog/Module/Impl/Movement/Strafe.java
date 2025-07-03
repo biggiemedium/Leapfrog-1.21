@@ -27,7 +27,7 @@ public class Strafe extends Module {
         }
 
         final double yaw = MovementUtil.direction();
-        MovementUtil.setMotionXYZ(-MathHelper.sin((float) yaw) * speed, MathHelper.cos((float) yaw) * speed);
+        MovementUtil.setMotionXZ(-MathHelper.sin((float) yaw) * speed, MathHelper.cos((float) yaw) * speed);
     }
 
     public double speed() {

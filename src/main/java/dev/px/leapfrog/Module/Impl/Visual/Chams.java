@@ -87,7 +87,7 @@ public class Chams extends Module {
      * When enabled, uses SRC_ALPHA and ONE blend factors instead of the default.
      * @author ThunkderHack Recode
      */
-    private BooleanSetting alternativeBlend = new BooleanSetting("Alternative Blend", this, false);
+    private BooleanSetting alternativeBlend = new BooleanSetting("Alternative Blend", this, true);
     /**
      * Toggles between textured and untextured rendering.
      * When enabled, renders plain colored shapes without entity textures.

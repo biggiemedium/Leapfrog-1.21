@@ -1,5 +1,7 @@
 package dev.px.leapfrog.UI.GUI.GlowGUI;
 
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -9,6 +11,12 @@ public class GlowGUI extends Screen {
     protected GlowGUI() {
         super(Text.literal("Glow GUI"));
     }
+
+    /**
+     * scale pop in/out open closing animation
+     */
+    private Animation launchAnimation = new Animation(300, false, Easing.SINE_IN_OUT);
+
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
