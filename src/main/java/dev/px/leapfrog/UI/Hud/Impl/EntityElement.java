@@ -1,5 +1,6 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
+import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
@@ -18,7 +19,7 @@ import java.awt.Color;
 import java.util.*;
 
 @Element.ElementInterface(name = "Entities", description = "Display nearby entity counts", x = 5, y = 100)
-public class EntityElement extends Element {
+public class EntityElement extends Element implements DummyRenderer {
 
     private final NumberSetting range = new NumberSetting("Range", this, 32, 16, 64, 1);
     private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 16, 15, 24, 1);
@@ -131,7 +132,11 @@ public class EntityElement extends Element {
             }
         }
 
-        visibleCount = Math.max(visibleCount, 1);
+        // Only set minimum size if we have any entity types enabled
+        boolean hasEnabledTypes = showPlayers.getValue() || showHostiles.getValue() || showPassives.getValue();
+        if (hasEnabledTypes) {
+            visibleCount = Math.max(visibleCount, 1);
+        }
 
         float rowHeightValue = rowHeight.getValue().floatValue();
         float titleHeight = showTitle.getValue() ? getTextHeight(title) + titlePadding * 2 + 2 : 0;
@@ -210,9 +215,14 @@ public class EntityElement extends Element {
             }
         }
 
-        // Render "no entities" message
+        // Render "no entities" message when appropriate
         if (!hasVisibleEntities && !showTitle.getValue()) {
-            String noEntities = "No entities";
+            String noEntities;
+            if (!showPlayers.getValue() && !showHostiles.getValue() && !showPassives.getValue()) {
+                noEntities = "All types disabled";
+            } else {
+                noEntities = "No entities";
+            }
             float noEntitiesWidth = getTextWidth(noEntities);
             float noEntitiesX = x + (width - noEntitiesWidth) / 2;
             float noEntitiesY = y + (height - getTextHeight(noEntities)) / 2;
@@ -257,5 +267,34 @@ public class EntityElement extends Element {
 
             currentY += rowHeightValue;
         }
+    }
+
+    @Override
+    public void renderDummy(MatrixStack matrices, double mouseX, double mouseY, float delta) {
+        // Set dummy data for preview
+        if (showPlayers.getValue()) {
+            trackedEntityTypes.get(0).count = 3; // Players
+        }
+        if (showHostiles.getValue()) {
+            trackedEntityTypes.get(1).count = 5; // Hostiles
+        }
+        if (showPassives.getValue()) {
+            trackedEntityTypes.get(2).count = 2; // Passives
+        }
+
+        // Force animations to full visibility for dummy rendering
+        for (TrackedEntityType entityType : trackedEntityTypes) {
+            if (entityType.count > 0) {
+                entityType.slideAnimation.setState(true);
+            }
+        }
+
+        updateSize();
+        render(matrices, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean shouldRenderDummy() {
+        return true;
     }
 }
