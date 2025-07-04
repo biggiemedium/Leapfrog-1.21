@@ -23,6 +23,7 @@ public class ConfigManager {
         register(new ElementSettingsConfig());
         register(new SessionConfig());
         register(new AccountConfig());
+        register(new StashConfig());
 
         loadAll();
     }

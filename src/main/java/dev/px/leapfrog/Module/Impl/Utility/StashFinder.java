@@ -8,6 +8,7 @@ import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Util.File.Impl.StashConfig;
 import dev.px.leapfrog.Util.Render.ChatUtil;
 import dev.px.leapfrog.Util.Render.NotificationUtil;
 import net.minecraft.block.Block;
@@ -41,6 +42,7 @@ public class StashFinder extends Module {
 
     private final BooleanSetting logToChat = new BooleanSetting("Log to Chat", this, true);
     private final BooleanSetting logToFile = new BooleanSetting("Log to File", this, false);
+    private final BooleanSetting persistStashes = new BooleanSetting("Persist Stashes", this, true);
     private final BooleanSetting showCoordinates = new BooleanSetting("Show Coordinates", this, false);
     private final BooleanSetting showNotifications = new BooleanSetting("Show Notifications", this, true);
     private final BooleanSetting notifyOnImportantStash = new BooleanSetting("Notify Important Stash", this, true);
@@ -172,6 +174,11 @@ public class StashFinder extends Module {
                     timestamp, pos.getX(), pos.getY(), pos.getZ(), info.getCount(),
                     String.join(", ", info.getContainerTypes()));
             writeToFile(fileMessage);
+        }
+
+        // Save to encrypted config if persistence is enabled
+        if (persistStashes.getValue()) {
+            saveStashToConfig(pos, info);
         }
     }
 
@@ -312,14 +319,17 @@ public class StashFinder extends Module {
         processedChunks.clear();
 
         if (showNotifications.getValue()) {
+            String persistenceStatus = isPersistenceEnabled() ? " (with persistence)" : "";
             NotificationUtil.info()
                     .title("StashFinder")
-                    .text("Stash scanning enabled - monitoring chunk loads")
+                    .text("Stash scanning enabled - monitoring chunk loads" + persistenceStatus)
                     .displayTime(3000)
                     .send();
         }
 
-        ChatUtil.info("StashFinder enabled - Monitoring chunk loads for stashes...");
+        String persistenceInfo = isPersistenceEnabled() ? 
+            String.format(" [%d stashes saved]", getSavedStashCount()) : " [persistence disabled]";
+        ChatUtil.info("StashFinder enabled - Monitoring chunk loads for stashes..." + persistenceInfo);
     }
 
     @Override
@@ -344,6 +354,106 @@ public class StashFinder extends Module {
     @Subscribe
     public void onNotificationTick(PlayerTickEvent event) {
         NotificationUtil.tick();
+    }
+
+    // ===== STASH PERSISTENCE AND MANAGEMENT METHODS =====
+
+    /**
+     * Saves a discovered stash to the encrypted config
+     */
+    private void saveStashToConfig(BlockPos pos, StashInfo info) {
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                stashConfig.writeStash(pos, info.getCount(), info.getContainerTypes(), System.currentTimeMillis());
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to save stash to config: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Gets all saved stashes from the encrypted config
+     */
+    public List<StashConfig.StashData> getSavedStashes() {
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                return stashConfig.getStashes();
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to load stashes from config: " + e.getMessage());
+        }
+        return new ArrayList<>();
+    }
+
+    /**
+     * Gets stashes near the player within a specified distance
+     */
+    public List<StashConfig.StashData> getNearbyStashes(double maxDistance) {
+        if (mc.player == null) return new ArrayList<>();
+        
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                return stashConfig.getStashesNear(mc.player.getBlockPos(), maxDistance);
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to search nearby stashes: " + e.getMessage());
+        }
+        return new ArrayList<>();
+    }
+
+    /**
+     * Gets important stashes (above threshold)
+     */
+    public List<StashConfig.StashData> getImportantStashes() {
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                return stashConfig.getImportantStashes(importantStashThreshold.getValue().intValue());
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to load important stashes: " + e.getMessage());
+        }
+        return new ArrayList<>();
+    }
+
+    /**
+     * Clears all saved stashes
+     */
+    public void clearSavedStashes() {
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                stashConfig.clearStashes();
+                ChatUtil.info("All saved stashes have been cleared.");
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to clear stashes: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Gets the total count of saved stashes
+     */
+    public int getSavedStashCount() {
+        try {
+            StashConfig stashConfig = Leapfrog.CONFIG.getConfig(StashConfig.class);
+            if (stashConfig != null) {
+                return stashConfig.getStashCount();
+            }
+        } catch (Exception e) {
+            ChatUtil.error("Failed to get stash count: " + e.getMessage());
+        }
+        return 0;
+    }
+
+    /**
+     * Checks if stash persistence is enabled and working
+     */
+    public boolean isPersistenceEnabled() {
+        return persistStashes.getValue() && Leapfrog.CONFIG.getConfig(StashConfig.class) != null;
     }
 
     /**
