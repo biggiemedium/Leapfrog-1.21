@@ -36,6 +36,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new CrystalPVPElement());
         register(new CoordinateElement());
         //register(new DateTimeElement());
+        register(new EntityElement());
         register(new FPSElement());
         //register(new GreetingElement());
         register(new PingElement());
