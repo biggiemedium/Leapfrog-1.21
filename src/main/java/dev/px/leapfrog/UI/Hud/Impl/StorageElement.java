@@ -5,6 +5,7 @@ import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ColorSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog.Util.Render.RenderUtil;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -183,6 +184,17 @@ public class StorageElement extends Element {
             renderText(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
 
             float lineY = titleY + getTextHeight(title) + 1;
+            RenderUtil.drawLine(
+                    matrices,
+                    x + width * 0.2f, lineY,
+                    x + width * 0.8f, lineY,
+                    1f,
+                    new Color(titleColor.getValue().getRed(),
+                            titleColor.getValue().getGreen(),
+                            titleColor.getValue().getBlue(),
+                            titleColor.getValue().getAlpha() * 3/4).getRGB()
+            );
+
             currentY = lineY + 3;
         }
 
