@@ -20,11 +20,34 @@ import java.util.stream.Collectors;
  */
 public class SoundManager extends ArrayList<SoundEvent> {
 
-    public final Identifier ZELDA_GAME_OVER_SOUND = Identifier.of("leapfrog", "zeldagameover");
+    public final Identifier ZELDA_GAME_OVER_SOUND = Identifier.of("leapfrog", "zeldagameover"); // rainbowgameover
     public SoundEvent ZELDA_GAME_OVER_SOUND_EVENT = SoundEvent.of(ZELDA_GAME_OVER_SOUND);
+
+    public final Identifier RAINBOW_SIX_GAME_OVER_SOUND = Identifier.of("leapfrog", "rainbowgameover");
+    public SoundEvent RAINBOW_SIX_GAME_OVER_SOUND_EVENT = SoundEvent.of(RAINBOW_SIX_GAME_OVER_SOUND);
+
+    public final Identifier CONTAINER_FAIL_1_SOUND       = Identifier.of("leapfrog", "containerfail1");
+    public final Identifier CONTAINER_FAIL_2_SOUND       = Identifier.of("leapfrog", "containerfail2");
+    public final Identifier CONTAINER_FAIL_3_SOUND       = Identifier.of("leapfrog", "containerfail3");
+    public final Identifier CONTAINER_FAIL_4_SOUND       = Identifier.of("leapfrog", "containerfail4");
+    public final Identifier DEFUSE_FAIL_SOUND            = Identifier.of("leapfrog", "defusefail");
+
+    public SoundEvent CONTAINER_FAIL_1_SOUND_EVENT;
+    public SoundEvent CONTAINER_FAIL_2_SOUND_EVENT;
+    public SoundEvent CONTAINER_FAIL_3_SOUND_EVENT;
+    public SoundEvent CONTAINER_FAIL_4_SOUND_EVENT;
+    public SoundEvent DEFUSE_FAIL_SOUND_EVENT;
 
     public SoundManager() {
         ZELDA_GAME_OVER_SOUND_EVENT = register("zeldagameover");
+        RAINBOW_SIX_GAME_OVER_SOUND_EVENT = register("rainbowgameover");
+
+        CONTAINER_FAIL_1_SOUND_EVENT      = register("containerfail1");
+        CONTAINER_FAIL_2_SOUND_EVENT      = register("containerfail2");
+        CONTAINER_FAIL_3_SOUND_EVENT      = register("containerfail3");
+        CONTAINER_FAIL_4_SOUND_EVENT      = register("containerfail4");
+
+        DEFUSE_FAIL_SOUND_EVENT           = register("defusefail");
 
         // Alphabetical list (optional, but tidy)
         this.sort((s1, s2) ->

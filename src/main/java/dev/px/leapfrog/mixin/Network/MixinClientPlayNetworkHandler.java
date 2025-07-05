@@ -4,14 +4,14 @@ import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
 import dev.px.leapfrog.Event.World.WorldLoadChunkEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Utility.DeathAdjustments;
-import dev.px.leapfrog.UI.Game.ZeldaDeathScreen;
+import dev.px.leapfrog.UI.Game.DeathScreen.R6DeathScreen;
+import dev.px.leapfrog.UI.Game.DeathScreen.ZeldaDeathScreen;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
-import net.minecraft.network.packet.s2c.play.DeathMessageS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
 import net.minecraft.text.Text;
 import net.minecraft.world.chunk.WorldChunk;
@@ -65,11 +65,15 @@ public class MixinClientPlayNetworkHandler {
                     client.setScreen(new ZeldaDeathScreen());
                     return;
                 }
+            } else if (module != null && module.deathMode.getValue().getName().equalsIgnoreCase("R6")) {
+                if (screen instanceof DeathScreen vanillaDeathScreen) {
+                    client.setScreen(new R6DeathScreen());
+                    return;
+                }
             }
+
+            // Fallback -> proceed with original behavior
+            client.setScreen(screen);
         }
-
-        // Fallback -> proceed with original behavior
-        client.setScreen(screen);
     }
-
 }

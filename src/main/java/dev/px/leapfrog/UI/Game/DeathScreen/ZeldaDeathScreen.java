@@ -1,6 +1,5 @@
-package dev.px.leapfrog.UI.Game;
+package dev.px.leapfrog.UI.Game.DeathScreen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
@@ -9,19 +8,13 @@ import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Drawable;
 import net.minecraft.client.gui.screen.*;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.screen.ScreenTexts;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.*;
-import java.util.Iterator;
 import java.util.function.Supplier;
 
 /**

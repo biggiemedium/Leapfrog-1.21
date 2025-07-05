@@ -3,5 +3,35 @@
     "sounds": [
       "leapfrog:zeldagameover"
     ]
+  },
+  "rainbowgameover": {
+    "sounds": [
+      "leapfrog:rainbowgameover"
+    ]
+  },
+  "containerfail1": {
+    "sounds": [
+      "leapfrog:containerfail1"
+    ]
+  },
+  "containerfail2": {
+    "sounds": [
+      "leapfrog:containerfail2"
+    ]
+  },
+  "containerfail3": {
+    "sounds": [
+      "leapfrog:containerfail3"
+    ]
+  },
+  "containerfail4": {
+    "sounds": [
+      "leapfrog:containerfail4"
+    ]
+  },
+  "defusefail": {
+    "sounds": [
+      "leapfrog:defusefail"
+    ]
   }
 }
