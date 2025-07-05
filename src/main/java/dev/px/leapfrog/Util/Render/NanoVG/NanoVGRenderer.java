@@ -865,6 +865,62 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
+     * Draws a glowing rectangle outline that can pulsate based on animationFactor.
+     *
+     * @param x X position
+     * @param y Y position
+     * @param width Width
+     * @param height Height
+     * @param baseColor Base color of the glow (alpha will be modulated)
+     * @param baseStrokeWidth Stroke width of the innermost glow
+     * @param maxGlowSpread How far the glow expands outward (multiplier for outer strokes)
+     * @param animationFactor Float between 0 and 1 controlling glow brightness (0 for no glow, 1 full glow)
+     */
+    public static void drawGlowingRectOutline(float x, float y, float width, float height, Color baseColor, float baseStrokeWidth, float maxGlowSpread, float animationFactor) {
+        if (nvgContext == 0) return;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            NVGColor nvgColor = NVGColor.mallocStack(stack);
+
+            // Calculate stroke widths based on baseStrokeWidth and maxGlowSpread
+            float[] glowStrokeWidths = {
+                    baseStrokeWidth * maxGlowSpread,
+                    baseStrokeWidth * (maxGlowSpread * 0.68f),
+                    baseStrokeWidth
+            };
+
+            // Alpha multipliers for layers (outer to inner)
+            float[] baseAlphas = {0.1f, 0.3f, 0.6f};
+
+            for (int i = 0; i < glowStrokeWidths.length; i++) {
+                NanoVG.nvgBeginPath(nvgContext);
+                NanoVG.nvgRect(nvgContext, x, y, width, height);
+
+                // Alpha modulated by animationFactor for pulsating glow
+                float alpha = baseColor.getAlpha() / 255f * baseAlphas[i] * (0.5f + 0.5f * animationFactor);
+                alpha = Math.min(1.0f, Math.max(0f, alpha)); // clamp 0-1
+
+                nvgColor.r(baseColor.getRed() / 255f);
+                nvgColor.g(baseColor.getGreen() / 255f);
+                nvgColor.b(baseColor.getBlue() / 255f);
+                nvgColor.a(alpha);
+
+                NanoVG.nvgStrokeColor(nvgContext, nvgColor);
+                NanoVG.nvgStrokeWidth(nvgContext, glowStrokeWidths[i]);
+                NanoVG.nvgStroke(nvgContext);
+            }
+        }
+    }
+
+    /**
+     * Draws a static glowing rectangle outline without animation.
+     * Uses default maxGlowSpread = 2.5 and animationFactor = 0 (full glow).
+     */
+    public static void drawGlowingRectOutline(float x, float y, float width, float height, Color baseColor, float baseStrokeWidth, float glowSpread) {
+        drawGlowingRectOutline(x, y, width, height, baseColor, baseStrokeWidth, glowSpread, 0f);
+    }
+
+    /**
      * Draws a rounded rectangle with the specified parameters
      * @param x X position
      * @param y Y position

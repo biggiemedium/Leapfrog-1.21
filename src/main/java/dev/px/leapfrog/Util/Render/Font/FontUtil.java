@@ -25,6 +25,9 @@ public class FontUtil {
     public static FontRenderer regular_bold22;
     public static FontRenderer regular_bold24;
     public static FontRenderer regular_bold26;
+    public static FontRenderer regular_bold36;
+    public static FontRenderer regular_bold46;
+
 
 
     public static @NotNull FontRenderer create(float size, String name) throws IOException, FontFormatException {

@@ -77,7 +77,7 @@ public abstract class Element extends SettingHolder implements Global {
             render(matrices, mouseX, mouseY, delta);
         }
 
-        render(matrices, mouseX, mouseY, delta);
+   //     render(matrices, mouseX, mouseY, delta);
 
         matrices.pop();
     }

@@ -37,6 +37,8 @@ public class FontManager implements Global {
             FontUtil.regular_bold14 = FontUtil.create(14, "regular_bold");
             FontUtil.regular_bold12 = FontUtil.create(12, "regular_bold");
             FontUtil.regular_bold26 = FontUtil.create(26, "regular_bold");
+            FontUtil.regular_bold36 = FontUtil.create(36, "regular_bold");
+            FontUtil.regular_bold46 = FontUtil.create(46, "regular_bold");
 
         } catch (IOException | FontFormatException e) {
             throw new RuntimeException(e);

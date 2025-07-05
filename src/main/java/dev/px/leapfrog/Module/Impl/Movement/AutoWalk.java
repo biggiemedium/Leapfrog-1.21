@@ -2,16 +2,16 @@ package dev.px.leapfrog.Module.Impl.Movement;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
-import dev.px.leapfrog.Event.Input.InputMoveEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMoveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Impl.Visual.FreeCam;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Impl.SubMode;
 import dev.px.leapfrog.Util.Render.ChatUtil;
-import net.minecraft.client.option.KeyBinding;
 import net.minecraft.util.math.ChunkPos;
 
 @Module.ModuleInterface(name = "Auto Walk", type = Type.Movement, description = "Automatically walks for you")
@@ -22,6 +22,8 @@ public class AutoWalk extends Module {
             .setDefault("Forward");
 
     private BooleanSetting disableOnInput = new BooleanSetting("Disable on Input", this, false);
+    private BooleanSetting disableOnFreeCamInput = new BooleanSetting("Freecam Input", this, false,
+            () -> !disableOnInput.getValue());
     private BooleanSetting waitForChunk = new BooleanSetting("Wait For Chunk", this, false);
     private BooleanSetting disableOnY = new BooleanSetting("Disable on Y Change", this, false);
     private BooleanSetting sprint = new BooleanSetting("Sprint", this, false);
@@ -33,6 +35,7 @@ public class AutoWalk extends Module {
     @Subscribe
     public void onKeyPress(KeyPressEvent event) { // Toggle on input
         if (!disableOnInput.getValue()) return;
+        if(Leapfrog.MODULE.isModuleToggled(FreeCam.class) && !disableOnFreeCamInput.getValue()) return;
 
         if (isMovementKey(event.getKey())) {
             this.toggle();
@@ -73,7 +76,6 @@ public class AutoWalk extends Module {
     public void onPlayerMove(PlayerMoveEvent event) {
         if (isNullCheck()) return;
 
-        // Check chunk loading for movement prevention (similar to Meteor)
         if (waitForChunk.getValue()) {
             int chunkX = (int) ((mc.player.getX() + event.getMovement().x * 2) / 16);
             int chunkZ = (int) ((mc.player.getZ() + event.getMovement().z * 2) / 16);
@@ -87,11 +89,8 @@ public class AutoWalk extends Module {
 
     private void applyMovement() {
         if (mc.player == null || mc.world == null) return;
-
-        // Unpress all movement keys first
         unpressMovementKeys();
 
-        // Apply movement based on selected direction
         switch (direction.getValue().getName()) {
             case "Forward" -> mc.options.forwardKey.setPressed(true);
             case "Backward" -> mc.options.backKey.setPressed(true);
@@ -99,7 +98,6 @@ public class AutoWalk extends Module {
             case "Right" -> mc.options.rightKey.setPressed(true);
         }
 
-        // Handle optional features
         if (sprint.getValue()) {
             mc.options.sprintKey.setPressed(true);
         }

@@ -142,6 +142,9 @@ public class DiscordManager implements Global {
                 "Tadpole in godmode",
                 "Made with ChatGPT",
                 "Bug? Feature.",
+                "Your move, Grim",
+                "Undetectable. Probably",
+                "Optimized for amphibious environments",
         };
     }
 

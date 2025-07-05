@@ -271,37 +271,6 @@ public class NanoVGManager implements Global {
     }
 
     /**
-     * Draw text with a glow effect
-     * @param text Text content
-     * @param x X position
-     * @param y Y position
-     * @param fontSize Font size
-     * @param textColor Text color
-     * @param glowColor Glow color
-     * @param glowSize Glow size
-     */
-    public void drawTextWithGlow(String text, float x, float y, float fontSize, Color textColor, Color glowColor, float glowSize) {
-        if (!initialized) return;
-
-        long vg = NanoVGRenderer.getContext();
-
-        NanoVGRenderer.fontFace(vg, "default");
-        NanoVGRenderer.fontSize(vg, fontSize);
-
-        for (float i = glowSize; i > 0; i -= 0.5f) {
-            Color currentGlow = new Color(
-                    glowColor.getRed(),
-                    glowColor.getGreen(),
-                    glowColor.getBlue(),
-                    (int)(glowColor.getAlpha() * (i / glowSize) / 2)
-            );
-            drawText(text, x, y, fontSize, currentGlow);
-        }
-
-        drawText(text, x, y, fontSize, textColor);
-    }
-
-    /**
      * Draw a horizontal gradient rectangle
      * @param x X position
      * @param y Y position

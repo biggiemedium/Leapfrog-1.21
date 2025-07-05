@@ -2,7 +2,7 @@ package dev.px.leapfrog.mixin;
 
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.TickEvent;
-import dev.px.leapfrog.Event.Render.RenderScreenEvent;
+import dev.px.leapfrog.Event.Render.Screen.RenderScreenEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
 import net.minecraft.client.MinecraftClient;

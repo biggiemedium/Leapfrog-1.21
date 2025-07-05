@@ -1,10 +1,9 @@
 package dev.px.leapfrog.UI.Hud.Impl;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Render.RenderPotionOverlayEvent;
+import dev.px.leapfrog.Event.Render.Screen.RenderPotionOverlayEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;

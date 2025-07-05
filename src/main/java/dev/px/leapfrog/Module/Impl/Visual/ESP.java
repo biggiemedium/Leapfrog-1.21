@@ -74,7 +74,7 @@ public class ESP extends Module {
     private final ColorSetting neutralColor = new ColorSetting("Neutral Color", this, new Color(0xFFFF55), () -> !neutrals.getValue());
   //  private final ColorSetting portalColor = new ColorSetting("Portal Color", this, new Color(0x671EF3), () -> !neutrals.getValue());
 
-    private NumberSetting distance = new NumberSetting("Distance", this, 75, 0, 100, 0);
+    private NumberSetting distance = new NumberSetting("Distance", this, 75, 0, 300, 0);
 
     public ESP() {
 

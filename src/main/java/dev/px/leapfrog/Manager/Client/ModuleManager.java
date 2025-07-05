@@ -56,6 +56,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AntiAim());
         register(new AntiFall());
         register(new AutoWalk());
+        register(new BoatFly());
         register(new ElytraFly());
         register(new ElytraRecast());
         register(new Flight());
@@ -75,7 +76,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AntiAFK());
         register(new AutoFish());
         //register(new AutoGG());
-        register(new AutoRespawn());
+        register(new DeathAdjustments());
         register(new AutoTool());
         register(new ChestSwap());
         register(new FarmAdjustments());

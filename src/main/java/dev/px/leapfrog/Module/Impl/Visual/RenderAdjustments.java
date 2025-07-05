@@ -7,6 +7,7 @@ import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Render.*;
 import dev.px.leapfrog.Event.Render.Camera.RenderCameraDistanceEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderFireworkEvent;
+import dev.px.leapfrog.Event.Render.Screen.RenderPotionOverlayEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;

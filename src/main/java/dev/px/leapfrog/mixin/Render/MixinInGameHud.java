@@ -1,9 +1,8 @@
 package dev.px.leapfrog.mixin.Render;
 
 import dev.px.leapfrog.Event.Render.Render2DEvent;
-import dev.px.leapfrog.Event.Render.RenderPotionOverlayEvent;
+import dev.px.leapfrog.Event.Render.Screen.RenderPotionOverlayEvent;
 import dev.px.leapfrog.Leapfrog;
-import it.unimi.dsi.fastutil.booleans.BooleanObjectImmutablePair;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;

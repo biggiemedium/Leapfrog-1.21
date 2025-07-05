@@ -45,7 +45,7 @@ public class StorageESP extends Module {
     private final ColorSetting barrelColor       = new ColorSetting("Barrel Color", this, new Color(160, 100, 40, 120), () -> !barrels.getValue());
     private final ColorSetting shulkerColor      = new ColorSetting("Shulker Color", this, new Color(83, 177, 252, 120), () -> !shulkers.getValue());
 
-    private NumberSetting distance = new NumberSetting("Distance", this, 75, 0, 100, 0);
+    private NumberSetting distance = new NumberSetting("Distance", this, 75, 0, 350, 0);
 
     private ModeSetting renderMode = new ModeSetting("Mode", this)
             .add(new SubMode("Fill"), new SubMode("Outline"), new SubMode("Glow"))

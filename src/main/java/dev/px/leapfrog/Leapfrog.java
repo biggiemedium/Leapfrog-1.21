@@ -66,8 +66,12 @@ public class Leapfrog implements ClientModInitializer {
 	public static SessionManager SESSION;
 	public static KeybindingManager KEYBINDING;
 	public static AccountManager ACCOUNT;
+	public static SoundManager SOUND;
 
 	/**
+	 * This registers a little bit later than the actual fabric injection point
+	 * Anything that depends on fabric shouldn't be in here
+	 *
 	 * @see dev.px.leapfrog.mixin.MixinMinecraftClient#start(RunArgs, CallbackInfo)  
 	 */
 	public void initClient() {
@@ -174,7 +178,13 @@ public class Leapfrog implements ClientModInitializer {
 	// Should've used MCP...
 	@Override
 	public void onInitializeClient() {
+		// THESE ENTRY POINTS RELY ON FABRIC AND NEED TO GO IN AT THE FABRIC ENTRY POINT
+
 		KEYBINDING = new KeybindingManager();
+		LOGGER.info("KeybindingManager initialized successfully.");
+
+		SOUND = new SoundManager();
+		LOGGER.info("SoundManager initialized successfully.");
 	}
 
 }

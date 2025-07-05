@@ -34,6 +34,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new ArrayListElement());
         register(new CompassElement());
         register(new CrystalPVPElement());
+        register(new EntityElement());
         register(new CoordinateElement());
         //register(new DateTimeElement());
         register(new FPSElement());
@@ -43,6 +44,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new ServerElement());
         register(new SpeedElement());
         //register(new TargetHudElement());
+        register(new StorageElement());
         register(new WatermarkElement());
     }
 
