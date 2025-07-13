@@ -38,7 +38,7 @@ public class StorageElement extends Element {
             () -> displayMode.getValue().getName().equals("Icon Only"));
     private final NumberSetting iconSize = new NumberSetting("Icon Size", this, 16, 12, 24, 1);
     private final NumberSetting iconSpacing = new NumberSetting("Icon Spacing", this, 2, 0, 8, 1);
-    private final NumberSetting scanRadius = new NumberSetting("Scan Radius", this, 75, 10, 150, 5);
+    private final NumberSetting scanRadius = new NumberSetting("Scan Radius", this, 75, 10, 350, 5);
     private final BooleanSetting showCount = new BooleanSetting("Show Count", this, true,
             () -> displayMode.getValue().getName().equals("Icon Only"));
     private final BooleanSetting showTitle = new BooleanSetting("Show Title", this, true);

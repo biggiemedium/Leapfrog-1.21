@@ -79,6 +79,11 @@ public class AutoTrap extends BlockPlacementModule implements TargetProvider {
         prevY = mc.player.getY();
     }
 
+    @Override
+    protected void onDisable() {
+        Leapfrog.INVENTORY.syncToClient();
+    }
+
     @Subscribe
     public void onEntityRemove(WorldRemoveEntityEvent event) {
         if(event.getEntity() == mc.player) { // on death

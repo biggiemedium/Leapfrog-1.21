@@ -62,6 +62,7 @@ public class Surround extends BlockPlacementModule {
     private BooleanSetting jumpDisable = new BooleanSetting("Jump Disable", this, true);
     private NumberSetting shiftDelaySetting = new NumberSetting("Shift Delay", this, 1, 0, 5, 0);
     private NumberSetting fadeTime = new NumberSetting("Fade Time (MS)", this, 250, 0, 1000, 0);
+    private BooleanSetting syncSlot = new BooleanSetting("Sync Slot", this, true);
 
     private List<BlockPos> surround = new ArrayList<>();
     private List<BlockPos> placements = new ArrayList<>();
@@ -81,6 +82,14 @@ public class Surround extends BlockPlacementModule {
             mc.player.setVelocity((x - mc.player.getX()) / 2.0, mc.player.getVelocity().y, (z - mc.player.getZ()) / 2.0);
         }
         prevY = mc.player.getY();
+    }
+
+    @Override
+    protected void onDisable() {
+        if(syncSlot.getValue()) {
+            // If client is desynced -> sync
+            Leapfrog.INVENTORY.syncToClient();
+        }
     }
 
     @Subscribe

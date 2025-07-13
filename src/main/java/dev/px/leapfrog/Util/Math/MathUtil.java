@@ -9,6 +9,7 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class MathUtil implements Global {
 
@@ -131,5 +132,23 @@ public class MathUtil implements Global {
 
     public static double cubed(double value) {
         return value * value * value;
+    }
+
+    /**
+     * Method which returns a double between two input numbers
+     *
+     * @param min minimal number
+     * @param max maximal number
+     * @return random between both numbers
+     */
+    public static double getRandom(double min, double max) {
+        if (min == max) {
+            return min;
+        } else if (min > max) {
+            final double d = min;
+            min = max;
+            max = d;
+        }
+        return ThreadLocalRandom.current().nextDouble(min, max);
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -21,10 +22,10 @@ public class MovementUtil implements Global {
     public static final double WALK_SPEED = 0.221;
     public static final double BUNNY_SLOPE = 0.66;
     public static final double MOD_SPRINTING = 1.3F;
-    public static final double MOD_SNEAK = 0.3F;
+    public static final double MOD_SNEAK = 0.3F; /// {@link net.minecraft.entity.attribute.EntityAttributes#PLAYER_SNEAKING_SPEED}
     public static final double MOD_ICE = 2.5F;
     public static final double MOD_WEB = 0.105 / WALK_SPEED;
-    public static final double JUMP_HEIGHT = 0.42F;
+    public static final double JUMP_HEIGHT = 0.41999998688697815F; /// {@link net.minecraft.entity.attribute.EntityAttributes#GENERIC_JUMP_STRENGTH}
     public static final double BUNNY_FRICTION = 159.9F;
     public static final double Y_ON_GROUND_MIN = 0.00001;
     public static final double Y_ON_GROUND_MAX = 0.0626;

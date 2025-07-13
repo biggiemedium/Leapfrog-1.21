@@ -43,6 +43,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new PotionsElement());
         register(new ServerElement());
         register(new SpeedElement());
+        register(new SpotifyElement());
         //register(new TargetHudElement());
         register(new StorageElement());
         register(new WatermarkElement());

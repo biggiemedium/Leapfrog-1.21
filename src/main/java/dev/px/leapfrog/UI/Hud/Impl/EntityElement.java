@@ -33,7 +33,7 @@ public class EntityElement extends Element {
             .setDefault("Compact");
 
     private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 16, 15, 24, 1);
-    private final NumberSetting scanRadius = new NumberSetting("Scan Radius", this, 75, 10, 150, 5);
+    private final NumberSetting scanRadius = new NumberSetting("Scan Radius", this, 75, 10, 350, 5);
     private final BooleanSetting showCount = new BooleanSetting("Show Count", this, true);
     private final BooleanSetting showTitle = new BooleanSetting("Show Title", this, true);
 

@@ -67,9 +67,17 @@ public class R6DeathScreen extends Screen {
         this.applyBlur(delta);
 
         FontUtil.regular_bold46.drawString(context.getMatrices(),"You Died",
-                (this.width / 2) - (FontUtil.regular_bold46.getStringWidth("GAME OVER") / 2),
-                ((height / 4) + 10) / 2 - (FontUtil.regular_bold46.getStringHeight("GAME OVER") / 2),
+                (this.width / 2) - (FontUtil.regular_bold46.getStringWidth("You Died") / 2),
+                ((height / 4) + 10) / 2 - (FontUtil.regular_bold46.getStringHeight("You Died") / 2),
                 1f, 1f, 1f, 1f);
+
+        context.drawText(MinecraftClient.getInstance().textRenderer,
+                "Press any key to continue...",
+                (int) (this.width / 2) - (MinecraftClient.getInstance().textRenderer.getWidth("Press any key to continue...") / 2),
+                (int) height - 25,
+                new Color(255, 255, 255).getRGB(),
+                true
+        );
     }
 
     @Override

@@ -2,6 +2,7 @@ package dev.px.leapfrog.Util.Game.Entity;
 
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.MovementUtil;
+import net.minecraft.block.AirBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
@@ -113,5 +114,26 @@ public class PlayerUtil implements Global {
 
     public static Block blockAheadOfPlayer(final int offsetXZ, final int offsetY) {
         return blockRelativeToPlayer((int) -Math.sin(MovementUtil.direction()) * offsetXZ, offsetY, (int) Math.cos(MovementUtil.direction()) * offsetXZ);
+    }
+
+    /**
+     * Checks if the player is near a block
+     *
+     * @return block near
+     */
+    public static boolean blockNear(final int range) {
+        for (int x = -range; x <= range; ++x) {
+            for (int y = -range; y <= range; ++y) {
+                for (int z = -range; z <= range; ++z) {
+                    final Block block = blockRelativeToPlayer(x, y, z);
+
+                    if (!(block instanceof AirBlock)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 }

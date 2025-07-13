@@ -43,6 +43,7 @@ public class StashFinder extends Module {
 
     private final NumberSetting minimumStorageCount = new NumberSetting("Min Storage Count", this, 4, 1, 50, 0);
     private final NumberSetting minimumDistance = new NumberSetting("Min Distance from Spawn", this, 0, 0, 10000, 0);
+    private final BooleanSetting logRare = new BooleanSetting("Log rare Containers", this, false);
 
     private final BooleanSetting playSound = new BooleanSetting("Play Sound", this, true);
     private final BooleanSetting logToChat = new BooleanSetting("Log to Chat", this, true);
@@ -96,6 +97,10 @@ public class StashFinder extends Module {
     public void onChunkData(WorldLoadChunkEvent event) {
         WorldChunk worldChunk = event.getChunk();
 
+        if(logRare.getValue()) {
+            checkForRareContainers(worldChunk);
+        }
+
         // Check the distance from spawn
         double chunkXAbs = Math.abs(worldChunk.getPos().x * 16);
         double chunkZAbs = Math.abs(worldChunk.getPos().z * 16);
@@ -141,6 +146,46 @@ public class StashFinder extends Module {
             // Send notifications only if chunk is new or counts changed
             if ((!chunk.equals(prevChunk) || !chunk.countsEqual(prevChunk))) {
                 logStash(chunk, prevChunk == null);
+            }
+        }
+    }
+
+    private void checkForRareContainers(WorldChunk worldChunk) {
+        // Only proceed if we're in the Overworld
+        if (isNullCheck() || !mc.world.getRegistryKey().getValue().toString().equals("minecraft:overworld")) return;
+
+        for (BlockEntity blockEntity : worldChunk.getBlockEntities().values()) {
+            if ((shulkers.getValue() && blockEntity instanceof ShulkerBoxBlockEntity) ||
+                    (enderChests.getValue() && blockEntity instanceof EnderChestBlockEntity)) {
+
+                String blockType = blockEntity instanceof ShulkerBoxBlockEntity ? "Shulker Box" : "Ender Chest";
+                net.minecraft.util.math.BlockPos pos = blockEntity.getPos();
+
+                // Log to chat
+                ChatUtil.message()
+                        .prefix("StashFinder")
+                        .text(blockType + " found in Overworld at ", Formatting.GOLD)
+                        .text("(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")", Formatting.YELLOW)
+                        .send();
+
+                if (logToFile.getValue()) {
+                    String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+                    writeToFile("[" + timestamp + "] " + blockType + " found in Overworld at " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
+                }
+                if (playSound.getValue()) {
+                    mc.world.playSound(
+                            mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                            SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                            SoundCategory.PLAYERS, 1.0F, 1.0F, false
+                    );
+                }
+                if (showNotifications.getValue()) {
+                    NotificationUtil.warn()
+                            .title("StashFinder")
+                            .text(blockType + " found in Overworld at (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")")
+                            .displayTime(5000)
+                            .send();
+                }
             }
         }
     }
