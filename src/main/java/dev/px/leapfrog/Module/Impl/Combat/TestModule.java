@@ -42,33 +42,21 @@ import java.util.Queue;
 @Module.ModuleInterface(name = "Test Module", type = Type.Combat, description = "Test Module", keyBind = 71)
 public class TestModule extends Module {
 
-    private final NumberSetting extendDuration = new NumberSetting("Extend Duration", this, 10, 1, 60, 1);
-
-    private final NumberSetting fadeTime = new NumberSetting("Fade (Sec)", this, 1.5, 0.5, 5, 2);
-    private final BooleanSetting stayTrail = new BooleanSetting("Persistent While Still", this, true);
-    private final BooleanSetting groundTraceWhileJumping = new BooleanSetting("Render Jump Ground", this, true);
-
-    private Queue<BlockPos> visitedPositions;
+    BooleanSetting settingA = new BooleanSetting("Setting A", this, true);
+    BooleanSetting settingB = new BooleanSetting("Setting B", this, false,
+            () -> !settingA.getValue()); // Hide If -> SettingA = false
+    BooleanSetting settingC = new BooleanSetting("Setting C", this, false,
+            () -> !settingA.getValue()); // Hide If -> SettingA = false
 
     @Override
     protected void onEnable() {
         super.onEnable();
         // Initialize the queue with the latest size value
-        visitedPositions = new CircularQueue<>(extendDuration.getValue().intValue());
     }
 
     @Subscribe
     public void onTick(PlayerTickEvent event) {
         if(isNullCheck()) return;
-
-        BlockPos currentPos = mc.player.getBlockPos().down();
-
-        if (!(mc.world.getBlockState(currentPos).getBlock() instanceof AirBlock)) {
-            if (visitedPositions.isEmpty() || !visitedPositions.peek().equals(currentPos)) {
-                visitedPositions.add(currentPos);
-                Leapfrog.RENDERER.addPlacement(currentPos, (int) (fadeTime.getValue().intValue() * 1000));
-            }
-        }
 
     }
 

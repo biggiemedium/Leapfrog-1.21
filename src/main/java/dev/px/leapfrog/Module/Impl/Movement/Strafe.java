@@ -12,13 +12,12 @@ import net.minecraft.util.math.MathHelper;
 @Module.ModuleInterface(name = "Strafe", type = Type.Movement, description = "Lets you have better control over movement")
 public class Strafe extends Module {
 
-    private NumberSetting slowdownMultiplier = new NumberSetting("Multiplier", this, 1, 0.8, 1.1, 2);
 
     @Subscribe
     public void onVelocityUpdate(PlayerUpdateVelocityEvent event) {
         if(isNullCheck()) return;
         if(Leapfrog.MODULE.isModuleToggled(Speed.class)) return;
-        this.strafe(this.speed() * slowdownMultiplier.getValue().floatValue());
+        this.strafe(this.speed());
     }
 
     public void strafe(final double speed) {
