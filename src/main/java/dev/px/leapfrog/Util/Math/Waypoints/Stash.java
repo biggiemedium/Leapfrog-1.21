@@ -1,6 +1,5 @@
 package dev.px.leapfrog.Util.Math.Waypoints;
 
-import dev.px.leapfrog.Manager.Client.StashManager;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.HashMap;

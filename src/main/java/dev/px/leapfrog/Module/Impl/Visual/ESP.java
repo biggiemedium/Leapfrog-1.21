@@ -1,8 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Visual;
 
 import com.google.common.eventbus.Subscribe;
-import com.mojang.blaze3d.systems.RenderSystem;
-import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Visual.esp.BoxESP;
@@ -11,40 +9,21 @@ import dev.px.leapfrog.Module.Impl.Visual.esp.SimsESP;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.Util.Game.Block.BlockUtil;
 import dev.px.leapfrog.Util.Math.MathUtil;
-import dev.px.leapfrog.Util.Release.Beta;
 import dev.px.leapfrog.Util.Render.WorldRenderer.WorldRendererUtil;
-import net.minecraft.block.NetherPortalBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.*;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.*;
-import net.minecraft.world.chunk.WorldChunk;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.awt.*;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.Queue;
-import java.util.Set;
 
 @Module.ModuleInterface(name = "ESP", type = Type.Visual, description = "Allows you to see entities through walls")
 public class ESP extends Module {
 
     private final ModeSetting mode = new ModeSetting("Mode", this)
             .add(new BoxESP("Box", this))
-          //  .add(new R6ESP("R6", this)) // TODO: Fix
+            .add(new R6ESP("R6", this)) // TODO: Fix
             .add(new SimsESP("Sims", this))
             .setDefault("Box");
 
@@ -105,113 +84,7 @@ public class ESP extends Module {
             }
         }
 
-        // TODO: MOVE TO THREAD THIS SHIT IS SO LAGGY
-       // if(portals.getValue()) {
-       //     renderPortals(event); // GREEDY ASS LOGIC BREAKS THE GAME
-       // } // We will move this to multi threading system -> Multi thread and mark/exclude dirty chunks
-    }
 
-    private void renderPortals(Render3DEvent event) {
-        Set<BlockPos> processedPortalBlocks = new HashSet<>();
-
-        // Scan all loaded chunks for portal blocks
-        for (WorldChunk chunk : BlockUtil.getLoadedChunks()) {
-            if (chunk == null) continue;
-
-            // Iterate through all block positions in the chunk
-            BlockPos.Mutable mutablePos = new BlockPos.Mutable();
-
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y = chunk.getBottomY(); y < chunk.getTopY(); y++) {
-                        mutablePos.set(chunk.getPos().getStartX() + x, y, chunk.getPos().getStartZ() + z);
-
-                        // Skip if we've already processed this block as part of another portal
-                        if (processedPortalBlocks.contains(mutablePos)) continue;
-
-                        // Check if this is a portal block
-                        if (chunk.getBlockState(mutablePos).getBlock() instanceof NetherPortalBlock) {
-                            BlockPos portalPos = mutablePos.toImmutable();
-
-                            // Check distance to player
-                            double distanceToPlayer = mc.player.getPos().distanceTo(Vec3d.ofCenter(portalPos));
-                            if (distanceToPlayer > distance.getValue().intValue()) {
-                                continue;
-                            }
-
-                            // Find all connected portal blocks
-                            Set<BlockPos> portalBlocks = findConnectedPortalBlocks(portalPos);
-                            processedPortalBlocks.addAll(portalBlocks);
-
-                            // Create and render bounding box
-                            Box portalBox = createBoundingBoxFromBlocks(portalBlocks);
-                            WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), portalBox, new Color(112, 0, 194), 1.5f, true);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private Set<BlockPos> findConnectedPortalBlocks(BlockPos startPos) {
-        Set<BlockPos> portalBlocks = new HashSet<>();
-        Queue<BlockPos> toVisit = new LinkedList<>();
-
-        toVisit.add(startPos);
-        portalBlocks.add(startPos);
-
-        // Directions to check (6 directions: up, down, north, south, east, west)
-        BlockPos[] directions = {
-                new BlockPos(0, 1, 0),   // Up
-                new BlockPos(0, -1, 0),  // Down
-                new BlockPos(1, 0, 0),   // East
-                new BlockPos(-1, 0, 0),  // West
-                new BlockPos(0, 0, 1),   // South
-                new BlockPos(0, 0, -1)   // North
-        };
-
-        while (!toVisit.isEmpty()) {
-            BlockPos current = toVisit.poll();
-
-            // Check all 6 adjacent positions
-            for (BlockPos dir : directions) {
-                BlockPos adjacent = current.add(dir);
-
-                // Skip if already visited
-                if (portalBlocks.contains(adjacent)) continue;
-
-                // Check if this position is also a portal block
-                if (mc.world.getBlockState(adjacent).getBlock() instanceof NetherPortalBlock) {
-                    portalBlocks.add(adjacent);
-                    toVisit.add(adjacent);
-                }
-            }
-        }
-
-        return portalBlocks;
-    }
-
-    // Method to create a bounding box from a set of block positions
-    private Box createBoundingBoxFromBlocks(Set<BlockPos> blocks) {
-        if (blocks.isEmpty()) {
-            return new Box(0, 0, 0, 0, 0, 0);
-        }
-
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-
-        for (BlockPos pos : blocks) {
-            minX = Math.min(minX, pos.getX());
-            minY = Math.min(minY, pos.getY());
-            minZ = Math.min(minZ, pos.getZ());
-
-            maxX = Math.max(maxX, pos.getX());
-            maxY = Math.max(maxY, pos.getY());
-            maxZ = Math.max(maxZ, pos.getZ());
-        }
-
-        // Create box with proper bounds (add 1 to max coordinates since blocks are 1x1x1)
-        return new Box(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
     }
 
     private Vec3d getTracerTargetVec(Entity entity, float tickDelta) {

@@ -21,7 +21,6 @@ public class BlockRendererManager implements Global {
     private final Map<BlockPos, Animation> fadeLines = new ConcurrentHashMap<>();
     private final Set<BlockPos> pendingPlacements = Collections.synchronizedSet(new HashSet<>());
     private final Map<BlockPos, Long> animationStartTimes = new ConcurrentHashMap<>();
-    private final Set<BlockPos> permanentPlacements = Collections.synchronizedSet(new HashSet<>());
 
     private final int DEFAULT_BOX_ALPHA = 130;
     private final int DEFAULT_LINE_ALPHA = 250;
@@ -61,52 +60,13 @@ public class BlockRendererManager implements Global {
     }
 
     /**
-     * Adds a permanent placement that will remain until explicitly removed
-     * @param pos The position to render
-     */
-    public void addPermanentPlacement(BlockPos pos) {
-        if (isPositionRegistered(pos)) {
-            return;
-        }
-
-        permanentPlacements.add(pos);
-
-        Animation boxAnimation = new Animation(DEFAULT_FADE_TIME, true, Easing.LINEAR);
-        Animation lineAnimation = new Animation(DEFAULT_FADE_TIME, true, Easing.LINEAR);
-
-        fadeBoxes.put(pos, boxAnimation);
-        fadeLines.put(pos, lineAnimation);
-    }
-
-    /**
-     * Removes a specific permanent placement and animates its removal
-     * @param pos The position to remove
-     */
-    public void removePermanentPlacement(BlockPos pos) {
-        if (permanentPlacements.contains(pos)) {
-            permanentPlacements.remove(pos);
-
-            Animation boxAnimation = fadeBoxes.get(pos);
-            Animation lineAnimation = fadeLines.get(pos);
-
-            if (boxAnimation != null) {
-                boxAnimation.setState(false);
-            }
-
-            if (lineAnimation != null) {
-                lineAnimation.setState(false);
-            }
-        }
-    }
-
-    /**
      * Checks if a position is already registered for rendering
      * @param pos The position to check
      * @return True if the position is already registered
      */
     private boolean isPositionRegistered(BlockPos pos) {
         return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) ||
-                pendingPlacements.contains(pos) || permanentPlacements.contains(pos);
+                pendingPlacements.contains(pos);
     }
 
     /**
@@ -117,20 +77,8 @@ public class BlockRendererManager implements Global {
         fadeLines.clear();
         pendingPlacements.clear();
         animationStartTimes.clear();
-        permanentPlacements.clear();
     }
 
-    /**
-     * Clears only temporary placements, keeps permanent ones
-     */
-    public void clearTemporaryPlacements() {
-        Set<BlockPos> toKeep = new HashSet<>(permanentPlacements);
-
-        fadeBoxes.keySet().removeIf(pos -> !toKeep.contains(pos));
-        fadeLines.keySet().removeIf(pos -> !toKeep.contains(pos));
-        pendingPlacements.removeIf(pos -> !toKeep.contains(pos));
-        animationStartTimes.keySet().removeIf(pos -> !toKeep.contains(pos));
-    }
 
     @Subscribe
     public void onRender(Render3DEvent event) {
@@ -144,16 +92,14 @@ public class BlockRendererManager implements Global {
             Animation animation = entry.getValue();
 
             // Determine if this box should start fading
-            boolean isPermanent = permanentPlacements.contains(pos);
-            boolean shouldFade = !isPermanent &&
-                    currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
 
             if (shouldFade) {
                 animation.setState(false);
             }
 
             double factor = animation.getAnimationFactor() * DEFAULT_BOX_ALPHA;
-            if (factor <= 0 && !isPermanent) {
+            if (factor <= 0) {
                 // Animation finished for non-permanent placement
                 Animation lineAnimation = fadeLines.get(pos);
                 if (lineAnimation == null || lineAnimation.getAnimationFactor() * DEFAULT_LINE_ALPHA <= 0) {
@@ -174,16 +120,14 @@ public class BlockRendererManager implements Global {
             Animation animation = entry.getValue();
 
             // Determine if this line should start fading
-            boolean isPermanent = permanentPlacements.contains(pos);
-            boolean shouldFade = !isPermanent &&
-                    currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
+            boolean shouldFade = currentTime - animationStartTimes.getOrDefault(pos, 0L) > DISPLAY_TIME;
 
             if (shouldFade) {
                 animation.setState(false);
             }
 
             double factor = animation.getAnimationFactor() * DEFAULT_LINE_ALPHA;
-            if (factor <= 0 && !isPermanent) {
+            if (factor <= 0) {
                 // Animation finished for non-permanent placement
                 Animation boxAnimation = fadeBoxes.get(pos);
                 if (boxAnimation == null || boxAnimation.getAnimationFactor() * DEFAULT_BOX_ALPHA <= 0) {
@@ -206,15 +150,7 @@ public class BlockRendererManager implements Global {
      */
     public boolean isRendering(BlockPos pos) {
         return fadeBoxes.containsKey(pos) || fadeLines.containsKey(pos) ||
-                pendingPlacements.contains(pos) || permanentPlacements.contains(pos);
+                pendingPlacements.contains(pos);
     }
 
-    /**
-     * Checks if a block position is a permanent placement
-     * @param pos The position to check
-     * @return True if the position is a permanent placement
-     */
-    public boolean isPermanent(BlockPos pos) {
-        return permanentPlacements.contains(pos);
-    }
 }

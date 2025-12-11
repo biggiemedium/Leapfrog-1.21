@@ -37,14 +37,15 @@ public class ArmorElement extends Element implements DummyRenderer {
 
     // Item settings
     private final BooleanSetting showDurabilityText = new BooleanSetting("Durability Text", this, true);
+    private final BooleanSetting dynamicColors = new BooleanSetting("Dynamic Colors", this, true);
+    private final ColorSetting textColor = new ColorSetting("Text Color", this, Color.WHITE, () -> dynamicColors.getValue());
+
+
     private final BooleanSetting showDurabilityBar = new BooleanSetting("Durability Bar", this, true);
     private final BooleanSetting showEmptySlots = new BooleanSetting("Empty Slots", this, false);
     private final BooleanSetting reverseOrder = new BooleanSetting("Reverse Order", this, false);
     private final NumberSetting itemSpacing = new NumberSetting("Item Spacing", this, 20, 16, 32, 1);
 
-    // Color settings
-    private final ColorSetting textColor = new ColorSetting("Text Color", this, Color.WHITE);
-    private final BooleanSetting dynamicColors = new BooleanSetting("Dynamic Colors", this, true);
 
     // Layout constants
     private static final float PADDING = 2.0f;

@@ -24,29 +24,25 @@ public class SpotifyElement extends TextElement {
 
     @Override
     protected String getText() {
-        if (!Leapfrog.SPOTIFY.getAPI().isInitialized() || !Leapfrog.SPOTIFY.getAPI().hasTrack()) {
+        if (! Leapfrog. SPOTIFY. getAPI().isInitialized() || !Leapfrog. SPOTIFY.getAPI().hasTrack()) {
             return "No song playing";
         }
 
-        SpotifyAPI api = Leapfrog.SPOTIFY.getAPI();
+        SpotifyAPI api = Leapfrog. SPOTIFY.getAPI();
         Track currentTrack = api.getTrack();
 
-        if(!api.isConnected()) {
-            return "No Connection...";
+        if(! api.isConnected()) {
+            return "No Connection... ";
         }
 
-        if (currentTrack == null || !api.hasTrack()) {
+        if (currentTrack == null || ! api.hasTrack()) {
             return "No song playing";
         }
 
         StringBuilder text = new StringBuilder();
 
-        if(this.showPrefix.getValue()) {
+        if(this.showPrefix. getValue()) {
             text.append("[SPOTIFY] ");
-        }
-        // Add track name if enabled
-        if (track.getValue()) {
-            text.append(currentTrack.getName());
         }
 
         // Add track name if enabled
@@ -57,11 +53,29 @@ public class SpotifyElement extends TextElement {
 
         // Add artist if enabled
         if (artist.getValue()) {
-            if (text.length() > 0) {
-                text.append(" - ");
+            if (text.length() > 0 && track.getValue()) {
+                text. append(" - ");
             }
             String artistName = currentTrack.getArtist();
             text.append(truncateText(artistName, this.artistCharLimit.getValue().intValue()));
+        }
+
+        // Add time if enabled AND position is available
+        if (time.getValue() && api.hasPosition()) {
+            if (text.length() > 0) {
+                text.append(" ");
+            }
+            try {
+                int currentPosition = api.getPosition();
+                int totalLength = currentTrack.getLength();
+                text.append("(")
+                        .append(formatTime(currentPosition))
+                        .append("/")
+                        .append(formatTime(totalLength))
+                        .append(")");
+            } catch (IllegalStateException e) {
+                // Position not available yet, skip showing time
+            }
         }
 
         // Return "No song playing" if all settings are disabled
@@ -69,7 +83,7 @@ public class SpotifyElement extends TextElement {
             return "No song playing";
         }
 
-        return text.toString();
+        return text. toString();
     }
 
     /**

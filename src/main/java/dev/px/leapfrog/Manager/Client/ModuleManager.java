@@ -29,6 +29,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AutoTrap());
         register(new TestModule());
         register(new AutoXP());
+        register(new BedAura());
         register(new Burrow());
         register(new Criticals());
         register(new CrystalAura());

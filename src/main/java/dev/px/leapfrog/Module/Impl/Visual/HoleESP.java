@@ -27,14 +27,21 @@ import java.util.HashSet;
 @Module.ModuleInterface(name = "HoleESP", type = Type.Visual)
 public class HoleESP extends Module {
 
-    private final BooleanSetting renderBedrock = new BooleanSetting("RenderBedrock", this, true);
-    private final BooleanSetting renderObsidian = new BooleanSetting("RenderObsidian", this, true);
-    private final BooleanSetting renderMixed = new BooleanSetting("RenderMixed", this, true);
-    private final BooleanSetting showESP = new BooleanSetting("ShowESP", this, true);
 
-    private final ColorSetting bedrockColor = new ColorSetting("BedrockColor", this, new Color(61, 229, 42, 255), () -> !showESP.getValue());
-    private final ColorSetting obsidianColor = new ColorSetting("ObsidianColor", this, new Color(165, 72, 215, 255), () -> !showESP.getValue());
-    private final ColorSetting mixedColor = new ColorSetting("MixedColor", this, new Color(34, 133, 241, 255), () -> !showESP.getValue());
+    private final BooleanSetting showESP = new BooleanSetting("ShowESP", this, true);
+    private final BooleanSetting renderBedrock = new BooleanSetting("RenderBedrock", this, true,
+            () -> !showESP.getValue());
+    private final BooleanSetting renderObsidian = new BooleanSetting("RenderObsidian", this, true,
+            () -> !showESP.getValue());
+    private final BooleanSetting renderMixed = new BooleanSetting("RenderMixed", this, true,
+            () -> !showESP.getValue());
+
+    private final ColorSetting bedrockColor = new ColorSetting("BedrockColor", this, new Color(61, 229, 42, 255),
+            () -> !showESP.getValue() || !renderBedrock.getValue());
+    private final ColorSetting obsidianColor = new ColorSetting("ObsidianColor", this, new Color(165, 72, 215, 255),
+            () -> !showESP.getValue() || !renderObsidian.getValue());
+    private final ColorSetting mixedColor = new ColorSetting("MixedColor", this, new Color(34, 133, 241, 255),
+            () -> !showESP.getValue() || !renderMixed.getValue());
 
     private final ModeSetting renderMode = new ModeSetting("RenderMode", this, () -> !showESP.getValue())
             .add(new SubMode("Glow"))
@@ -43,10 +50,11 @@ public class HoleESP extends Module {
             .add(new SubMode("Fill"))
             .setDefault("Glow");
 
-    private final NumberSetting lineWidth = new NumberSetting("LineWidth", this, 1.5f, 0.5f, 5.0f, 1, () -> !showESP.getValue());
+    private final NumberSetting lineWidth = new NumberSetting("LineWidth", this, 1.5f, 0.5f, 5.0f, 1,
+            () -> !showESP.getValue() || renderMode.getValue().getName().equalsIgnoreCase("Glow"));
     private final NumberSetting height = new NumberSetting("Height", this, 1.0f, 0.3f, 2.0f, 1, () -> !showESP.getValue());
     private final NumberSetting glowHeight = new NumberSetting("GlowHeight", this, 0.5f, 0.1f, 1.0f, 1,
-            () -> !showESP.getValue() && renderMode.getValue().getName().equalsIgnoreCase("Glow"));
+            () -> !showESP.getValue() || !renderMode.getValue().getName().equalsIgnoreCase("Glow"));
     private final NumberSetting range = new NumberSetting("RenderRange", this, 10f, 5f, 30f, 0);
     private final BooleanSetting showDouble = new BooleanSetting("ShowDoubleHoles", this, true);
     private final BooleanSetting fadeWithDistance = new BooleanSetting("FadeWithDistance", this, true);
