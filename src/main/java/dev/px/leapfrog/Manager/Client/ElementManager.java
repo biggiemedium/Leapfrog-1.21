@@ -40,6 +40,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new FPSElement());
         //register(new GreetingElement());
         register(new PingElement());
+        register(new PlayerListElement());
         register(new PotionsElement());
         register(new ServerElement());
         register(new SpeedElement());

@@ -41,12 +41,10 @@ public class EntityElement extends Element {
     private final ColorSetting textColor = new ColorSetting("Text Color", this, new Color(255, 255, 255, 255));
 
     // Entity type settings
-    private final BooleanSetting showPlayers = new BooleanSetting("Players", this, true);
     private final BooleanSetting showMonsters = new BooleanSetting("Monsters", this, true);
     private final BooleanSetting showAnimals = new BooleanSetting("Animals", this, false);
     private final BooleanSetting showNeutrals = new BooleanSetting("Neutrals", this, false);
     private final BooleanSetting showInvisibles = new BooleanSetting("Invisibles", this, true);
-    private final BooleanSetting showFriends = new BooleanSetting("Friends", this, true);
 
     private final String title = "Entities";
     private final float titlePadding = 2f;
@@ -90,7 +88,6 @@ public class EntityElement extends Element {
     }
 
     private final List<TrackedEntity> trackedEntities = Arrays.asList(
-            new TrackedEntity(Items.PLAYER_HEAD, "Players", "Players", showPlayers),
             new TrackedEntity(Items.ZOMBIE_HEAD, "Monsters", "Monsters", showMonsters),
             new TrackedEntity(Items.COW_SPAWN_EGG, "Animals", "Animals", showAnimals),
             new TrackedEntity(Items.VILLAGER_SPAWN_EGG, "Neutrals", "Neutrals", showNeutrals)
@@ -123,12 +120,7 @@ public class EntityElement extends Element {
             if (entity.isInvisible() && !showInvisibles.getValue()) continue;
 
             if (entity instanceof PlayerEntity) {
-                if (showPlayers.getValue()) {
-                    boolean isFriend = Leapfrog.SOCIAL.isFriend(entity.getName().getString());
-                    if ((isFriend && showFriends.getValue()) || !isFriend) {
-                        trackedEntities.get(0).count++;
-                    }
-                }
+
             } else {
                 switch (entity.getType().getSpawnGroup()) {
                     case MONSTER -> {
