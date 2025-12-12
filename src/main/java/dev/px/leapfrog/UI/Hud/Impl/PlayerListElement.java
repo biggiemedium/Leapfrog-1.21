@@ -1,23 +1,23 @@
-package dev.px.leapfrog. UI. Hud. Impl;
+package dev.px.leapfrog.UI. Hud. Impl;
 
 import dev.px.leapfrog. Leapfrog;
-import dev. px.leapfrog.Setting. Impl.BooleanSetting;
-import dev.px.leapfrog.Setting. Impl.ColorSetting;
-import dev.px.leapfrog.Setting. Impl.NumberSetting;
+import dev.px.leapfrog.Setting. Impl.BooleanSetting;
+import dev.px.leapfrog. Setting.Impl.ColorSetting;
+import dev.px.leapfrog.Setting.Impl.NumberSetting;
 import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev. px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog. Util.Math.Vector. Immutable.Vec2d;
 import dev.px.leapfrog.Util. Render.RenderUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft. client.gui.DrawContext;
-import net.minecraft. client.render.GameRenderer;
-import net. minecraft.client.texture.PlayerSkinProvider;
+import net. minecraft.client.gui.DrawContext;
+import net. minecraft.client.render.GameRenderer;
+import net.minecraft.client.texture.PlayerSkinProvider;
 import net. minecraft.client.util.SkinTextures;
 import net. minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity. EquipmentSlot;
-import net.minecraft.entity.player. PlayerEntity;
-import net.minecraft.item.ArmorItem;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft. item.ArmorItem;
 import net.minecraft.item.ArmorMaterial;
 import net.minecraft.item.ArmorMaterials;
 import net.minecraft.item.ItemStack;
@@ -30,11 +30,12 @@ import java.util. ArrayList;
 import java.util. Comparator;
 import java.util.List;
 
-@Element. ElementInterface(name = "Player List", x = 2, y = 70, description = "Displays all nearby players")
+@Element.ElementInterface(name = "Player List", x = 2, y = 70, description = "Displays all nearby players")
 public class PlayerListElement extends Element implements DummyRenderer {
 
     private final NumberSetting scanRadius = new NumberSetting("Scan Radius", this, 75, 10, 350, 5);
-    private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 18, 16, 24, 1);
+    private final NumberSetting rowHeight = new NumberSetting("Row Height", this, 14, 12, 20, 1);
+    private final NumberSetting maxPlayers = new NumberSetting("Max Players", this, 10, 3, 25, 0);
 
     private final BooleanSetting showFriends = new BooleanSetting("Show Friends", this, true);
     private final BooleanSetting showTitle = new BooleanSetting("Show Title", this, true);
@@ -50,7 +51,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
     private final ColorSetting bomberColor = new ColorSetting("Bomber Color", this, new Color(255, 255, 255, 255));
 
     private final String title = "Players";
-    private final float titlePadding = 2f;
+    private final float titlePadding = 1f;
 
     private List<PlayerEntity> nearbyPlayers = new ArrayList<>();
     private long lastUpdateTime = 0;
@@ -64,14 +65,14 @@ public class PlayerListElement extends Element implements DummyRenderer {
         if (mc.player == null || mc. world == null) return;
 
         nearbyPlayers.clear();
-        double maxDistSq = scanRadius.getValue().doubleValue() * scanRadius.getValue().doubleValue();
+        double maxDistSq = scanRadius. getValue().doubleValue() * scanRadius.getValue().doubleValue();
 
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (PlayerEntity player :  mc.world.getPlayers()) {
             if (player == mc.player) continue;
             if (player.squaredDistanceTo(mc.player) > maxDistSq) continue;
 
             // Filter friends if showFriends is disabled
-            if (!showFriends.getValue() && Leapfrog.SOCIAL.isFriend(player.getName().getString())) {
+            if (!showFriends. getValue() && Leapfrog.SOCIAL.isFriend(player.getName().getString())) {
                 continue;
             }
 
@@ -80,24 +81,30 @@ public class PlayerListElement extends Element implements DummyRenderer {
 
         // Sort by distance
         nearbyPlayers.sort(Comparator.comparingDouble(p -> p.squaredDistanceTo(mc.player)));
+
+        // Cap the list to prevent overflow
+        int maxPlayerCount = maxPlayers.getValue().intValue();
+        if (nearbyPlayers.size() > maxPlayerCount) {
+            nearbyPlayers = nearbyPlayers. subList(0, maxPlayerCount);
+        }
     }
 
     private void updateSize() {
-        int visibleCount = Math.max(nearbyPlayers.size(), 1);
+        int visibleCount = Math. max(nearbyPlayers.size(), 1);
 
-        float rowHeightValue = rowHeight.getValue().floatValue();
-        float titleHeight = showTitle. getValue() ? getTextHeight(title) + titlePadding * 2 + 2 : 0;
+        float rowHeightValue = rowHeight. getValue().floatValue();
+        float titleHeight = showTitle.getValue() ? getTextHeight(title) + titlePadding * 2 + 1 : 0;
         float contentHeight = visibleCount * rowHeightValue;
-        float height = titleHeight + contentHeight + 6;
-        float width = 100;
+        float height = titleHeight + contentHeight + 4;
+        float width = 80;
 
-        if (showTitle.getValue()) {
-            width = Math.max(width, getTextWidth(title) + 16);
+        if (showTitle. getValue()) {
+            width = Math.max(width, getTextWidth(title) + 12);
         }
 
         // Slightly increase width if showing metadata
         if (showMetadata.getValue()) {
-            width = Math.max(width, 140);
+            width = Math.max(width, 110);
         }
 
         setSize(new Vec2d(width, height));
@@ -105,7 +112,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
 
     private Identifier getPlayerSkinTexture(PlayerEntity player) {
         PlayerSkinProvider provider = MinecraftClient.getInstance().getSkinProvider();
-        SkinTextures textures = provider.getSkinTextures(player.getGameProfile());
+        SkinTextures textures = provider. getSkinTextures(player.getGameProfile());
         return textures. texture();
     }
 
@@ -129,7 +136,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
     private boolean hasNetheriteArmor(PlayerEntity player) {
         for (ItemStack armorStack : player.getArmorItems()) {
             if (armorStack.getItem() instanceof ArmorItem armorItem) {
-                if (armorItem.getMaterial().value() == ArmorMaterials.NETHERITE. value()) {
+                if (armorItem.getMaterial().value() == ArmorMaterials.NETHERITE.value()) {
                     return true;
                 }
             }
@@ -138,9 +145,9 @@ public class PlayerListElement extends Element implements DummyRenderer {
     }
 
     private boolean hasDiamondArmor(PlayerEntity player) {
-        for (ItemStack armorStack : player. getArmorItems()) {
+        for (ItemStack armorStack : player.getArmorItems()) {
             if (armorStack.getItem() instanceof ArmorItem armorItem) {
-                if (armorItem.getMaterial().value() == ArmorMaterials.DIAMOND.value()) {
+                if (armorItem.getMaterial().value() == ArmorMaterials. DIAMOND.value()) {
                     return true;
                 }
             }
@@ -158,12 +165,12 @@ public class PlayerListElement extends Element implements DummyRenderer {
     }
 
     private boolean isWearingElytra(PlayerEntity player) {
-        ItemStack chestplate = player.getEquippedStack(EquipmentSlot. CHEST);
+        ItemStack chestplate = player.getEquippedStack(EquipmentSlot.CHEST);
         return chestplate.getItem() == Items.ELYTRA;
     }
 
     private boolean isHoldingBed(PlayerEntity player) {
-        ItemStack mainHand = player. getMainHandStack();
+        ItemStack mainHand = player.getMainHandStack();
         ItemStack offHand = player.getOffHandStack();
 
         return mainHand.getItem().toString().contains("bed") ||
@@ -174,16 +181,16 @@ public class PlayerListElement extends Element implements DummyRenderer {
         ItemStack mainHand = player.getMainHandStack();
         ItemStack offHand = player.getOffHandStack();
 
-        return mainHand.getItem() == Items.END_CRYSTAL ||
+        return mainHand. getItem() == Items.END_CRYSTAL ||
                 offHand.getItem() == Items.END_CRYSTAL;
     }
 
     private boolean isInNether(PlayerEntity player) {
-        return player. getWorld().getRegistryKey() == World.NETHER;
+        return player.getWorld().getRegistryKey() == World.NETHER;
     }
 
     private boolean isFriend(PlayerEntity player) {
-        return Leapfrog.SOCIAL.isFriend(player.getName().getString());
+        return Leapfrog. SOCIAL.isFriend(player. getName().getString());
     }
 
     private String getPlayerLabel(PlayerEntity player) {
@@ -219,11 +226,11 @@ public class PlayerListElement extends Element implements DummyRenderer {
         if (label == null) return textColor.getValue();
 
         return switch (label) {
-            case "FRIEND" -> friendColor.getValue();
+            case "FRIEND" -> friendColor. getValue();
             case "THREAT" -> threatColor.getValue();
             case "WASP" -> waspColor.getValue();
             case "NEW FRIEND" -> newFriendColor.getValue();
-            case "BOMBER" -> bomberColor. getValue();
+            case "BOMBER" -> bomberColor.getValue();
             default -> textColor.getValue();
         };
     }
@@ -244,7 +251,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
 
         renderBackground(matrices, x, y, width, height);
 
-        float currentY = y + 3;
+        float currentY = y + 2;
 
         // Render title
         if (showTitle.getValue()) {
@@ -254,12 +261,12 @@ public class PlayerListElement extends Element implements DummyRenderer {
 
             renderText(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
 
-            float lineY = titleY + getTextHeight(title) + 1;
+            float lineY = titleY + getTextHeight(title) + 0.5f;
             RenderUtil.drawLine(matrices, x + width * 0.2f, lineY, x + width * 0.8f, lineY, 1f,
                     new Color(titleColor.getValue().getRed(), titleColor.getValue().getGreen(),
                             titleColor.getValue().getBlue(), titleColor.getValue().getAlpha() * 3/4).getRGB());
 
-            currentY = lineY + 3;
+            currentY = lineY + 2;
         }
 
         // Check for nearby players
@@ -267,38 +274,43 @@ public class PlayerListElement extends Element implements DummyRenderer {
             String noPlayers = "No nearby players";
             float noPlayersWidth = getTextWidth(noPlayers);
             float noPlayersX = x + (width - noPlayersWidth) / 2;
-            renderText(matrices, noPlayers, noPlayersX, currentY,
+            renderText(matrices, noPlayers, noPlayersX, currentY + 3,
                     new Color(textColor.getValue().getRed(), textColor.getValue().getGreen(),
-                            textColor. getValue().getBlue(), textColor.getValue().getAlpha() / 2).getRGB());
+                            textColor.getValue().getBlue(), textColor.getValue().getAlpha() / 2).getRGB());
             return;
         }
 
         // Render players
-        float rowHeightValue = rowHeight. getValue().floatValue();
-        float faceSize = 16;
+        float rowHeightValue = rowHeight.getValue().floatValue();
+        float faceSize = 12;
 
         for (PlayerEntity player : nearbyPlayers) {
             // Render player face using skin texture
             Identifier skinTexture = getPlayerSkinTexture(player);
-            drawPlayerFace(matrices, skinTexture, x + 4, currentY, faceSize);
+            drawPlayerFace(matrices, skinTexture, x + 3, currentY, faceSize);
 
             // Build player info string
             String playerName = player.getName().getString();
             String label = showMetadata.getValue() ? getPlayerLabel(player) : null;
-            Color nameColor = getLabelColor(label);
+
+            float textY = currentY + (rowHeightValue - getTextHeight(playerName)) / 2;
+            float currentX = x + 18;
+
+            renderText(matrices, playerName, currentX, textY, textColor.getValue().getRGB());
+            currentX += getTextWidth(playerName);
 
             if (showDistance.getValue()) {
                 int distance = (int) Math.sqrt(player.squaredDistanceTo(mc.player));
-                playerName += " (" + distance + "m)";
+                String distanceText = " (" + distance + "m)";
+                renderText(matrices, distanceText, currentX, textY, textColor.getValue().getRGB());
+                currentX += getTextWidth(distanceText);
             }
 
             if (showMetadata.getValue() && label != null) {
-                playerName += " [" + label + "]";
+                String labelText = " [" + label + "]";
+                Color labelColor = getLabelColor(label);
+                renderText(matrices, labelText, currentX, textY, labelColor.getRGB());
             }
-
-            renderText(matrices, playerName, x + 24,
-                    currentY + (rowHeightValue - getTextHeight(playerName)) / 2,
-                    nameColor. getRGB());
 
             currentY += rowHeightValue;
         }
@@ -312,18 +324,18 @@ public class PlayerListElement extends Element implements DummyRenderer {
         // Calculate proper dummy height
         int dummyPlayerCount = 2;
         float rowHeightValue = rowHeight.getValue().floatValue();
-        float titleHeight = showTitle.getValue() ? getTextHeight(title) + titlePadding * 2 + 2 : 0;
+        float titleHeight = showTitle.getValue() ? getTextHeight(title) + titlePadding * 2 + 1 : 0;
         float contentHeight = dummyPlayerCount * rowHeightValue;
-        float height = titleHeight + contentHeight + 6;
-        float width = showMetadata.getValue() ? 140 : 100;
+        float height = titleHeight + contentHeight + 4;
+        float width = showMetadata.getValue() ? 110 : 80;
 
         if (showTitle.getValue()) {
-            width = Math.max(width, getTextWidth(title) + 16);
+            width = Math.max(width, getTextWidth(title) + 12);
         }
 
         renderBackground(matrices, x, y, width, height);
 
-        float currentY = y + 3;
+        float currentY = y + 2;
 
         if (showTitle.getValue()) {
             float titleWidth = getTextWidth(title);
@@ -332,11 +344,11 @@ public class PlayerListElement extends Element implements DummyRenderer {
 
             renderText(matrices, title, titleX, titleY, titleColor.getValue().getRGB());
 
-            float lineY = titleY + getTextHeight(title) + 1;
+            float lineY = titleY + getTextHeight(title) + 0.5f;
             RenderUtil.drawLine(matrices, x + width * 0.2f, lineY, x + width * 0.8f, lineY, 1f,
                     titleColor.getValue().getRGB());
 
-            currentY = lineY + 3;
+            currentY = lineY + 2;
         }
 
         // Render dummy player entries
@@ -352,7 +364,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
             };
 
             for (int i = 0; i < dummyTexts.length; i++) {
-                renderText(matrices, dummyTexts[i], x + 24,
+                renderText(matrices, dummyTexts[i], x + 18,
                         currentY + (rowHeightValue - getTextHeight(dummyTexts[i])) / 2,
                         dummyColors[i].getRGB());
                 currentY += rowHeightValue;
@@ -365,7 +377,7 @@ public class PlayerListElement extends Element implements DummyRenderer {
             };
 
             for (String text : dummyTexts) {
-                renderText(matrices, text, x + 24,
+                renderText(matrices, text, x + 18,
                         currentY + (rowHeightValue - getTextHeight(text)) / 2,
                         textColor.getValue().getRGB());
                 currentY += rowHeightValue;

@@ -27,11 +27,11 @@ public class ESP extends Module {
             .add(new SimsESP("Sims", this))
             .setDefault("Box");
 
-    public final BooleanSetting tracers = new BooleanSetting("Tracers", this, false, () -> mode.getValue().getName().equalsIgnoreCase("R6"));
+    public final BooleanSetting tracers = new BooleanSetting("Tracers", this, false);
     private final NumberSetting tracerWidth = new NumberSetting("Tracer Width", this, 1.5f, 0.5f, 4.0f, 1,
-            () -> !tracers.getValue() || mode.getValue().getName().equalsIgnoreCase("R6"));
+            () -> !tracers.getValue());
     private final ColorSetting tracerColor = new ColorSetting("Tracer Color", this, new Color(255, 255, 255),
-            () -> !tracers.getValue() || mode.getValue().getName().equalsIgnoreCase("R6"));
+            () -> !tracers.getValue());
     private final ModeSetting tracerTarget = new ModeSetting("Tracer Target", this, () -> !tracers.getValue() || mode.getValue().getName().equalsIgnoreCase("R6"))
             .add(new SubMode("Feet"))
             .add(new SubMode("Torso"))

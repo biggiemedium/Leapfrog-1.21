@@ -67,7 +67,7 @@ public class KillAura extends RotationModule implements TargetProvider {
     private final NumberSetting FOV = new NumberSetting("FOV Check", this, 180, 0, 180, 0);
 
     private final BooleanSetting walls = new BooleanSetting("Walls", this, true);
-    private final NumberSetting wallRange = new NumberSetting("Wall Range", this, 1f, 4.5f, 6f, 1,
+    private final NumberSetting wallRange = new NumberSetting("Wall Range", this, 4.5f, 4.5f, 6f, 1,
             () -> !walls.getValue());
 
     private final BooleanSetting sword = new BooleanSetting("Sword", this, true);

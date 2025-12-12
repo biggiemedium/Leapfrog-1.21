@@ -28,6 +28,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.EnchantmentTags;
 import net.minecraft.text.Text;
 import net.minecraft.util.Colors;
 import net.minecraft.util.math.RotationAxis;
@@ -66,7 +67,6 @@ public class NameTags extends Module {
     private BooleanSetting ping = new BooleanSetting("Show Ping", this, true);
     private BooleanSetting health = new BooleanSetting("Show health", this, true);
     private BooleanSetting gameMode = new BooleanSetting("Show GameMode", this, false);
-    private BooleanSetting items = new BooleanSetting("Show Items", this, true);
 
     private BooleanSetting showArmor = new BooleanSetting("Show Armor", this, true);
     private BooleanSetting showDurability = new BooleanSetting("Show Durability", this, true,
@@ -374,7 +374,10 @@ public class NameTags extends Module {
                 enchantString.append(lvl);
             }
 
-            FontUtil.regular12.drawString(matrixStack, enchantString.toString(), x, y + yOffset, -1);
+            boolean isCursed = entry.isIn(EnchantmentTags.CURSE);
+            int color = isCursed ? 0xFFFF0000 : 0xFFFFFFFF;
+
+            FontUtil.regular12.drawString(matrixStack, enchantString.toString(), x, y + yOffset, color);
             yOffset += 7.0f;
         }
     }

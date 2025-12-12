@@ -37,7 +37,7 @@ public class ElytraFly extends Module {
             .add(new ElytraBounce("Bounce", this))
             .add(new ElytraControl("Control", this))
             .add(new ElytraPacket("Packet", this))
-            .setDefault("Bounce");
+            .setDefault("Control");
 
 
 
