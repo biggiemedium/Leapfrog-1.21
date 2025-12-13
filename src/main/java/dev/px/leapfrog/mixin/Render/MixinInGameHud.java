@@ -1,12 +1,14 @@
 package dev.px.leapfrog.mixin.Render;
 
 import dev.px.leapfrog.Event.Render.Render2DEvent;
+import dev.px.leapfrog.Event.Render.RenderPortalOverlayEvent;
 import dev.px.leapfrog.Event.Render.Screen.RenderPotionOverlayEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.render.RenderTickCounter;
+import org.checkerframework.checker.units.qual.A;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,5 +37,14 @@ public class MixinInGameHud {
             ci.cancel();
         }
 
+    }
+
+    @Inject(method = "renderPortalOverlay", at = @At("HEAD"), cancellable = true)
+    public void onPortalRenderOverlay(DrawContext context, float nauseaStrength, CallbackInfo ci) {
+        RenderPortalOverlayEvent event = new RenderPortalOverlayEvent();
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
     }
 }

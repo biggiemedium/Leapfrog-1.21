@@ -30,6 +30,8 @@ public class RenderAdjustments extends Module {
     private final BooleanSetting explosions = new BooleanSetting("No render Explosions", this, true);
     private final BooleanSetting fireworks = new BooleanSetting("No render Fireworks", this, false);
     private final BooleanSetting potionsToast = new BooleanSetting("No render Toast", this, false);
+    private final BooleanSetting portals = new BooleanSetting("No render Portals", this, true);
+    private final BooleanSetting nausea = new BooleanSetting("No Render Nausea", this, true);
     private final BooleanSetting fog = new BooleanSetting("No render Fog", this, false);
 
     private final BooleanSetting viewClip = new BooleanSetting("View Clip", this, true);
@@ -76,6 +78,20 @@ public class RenderAdjustments extends Module {
             event.cancel();
         }
 
+    }
+
+    @Subscribe
+    public void onNauseaRender(RenderNauseaEvent event) {
+        if(nausea.getValue()) {
+            event.cancel();
+        }
+    }
+
+    @Subscribe
+    public void onPortalRender(RenderPortalOverlayEvent event) {
+        if(portals.getValue()) {
+            event.cancel();
+        }
     }
 
     @Subscribe

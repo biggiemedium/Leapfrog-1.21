@@ -22,8 +22,8 @@ public class StandardVelocity extends Mode<Velocity> {
         super(name, parent);
     }
 
-    private final NumberSetting horizontal = new NumberSetting("Horizontal", this, 0, 0, 100, 1);
-    private final NumberSetting vertical = new NumberSetting("Vertical", this, 0, 0, 100, 1);
+    private final NumberSetting horizontal = new NumberSetting("Horizontal", this, 0, 0, 100, 0);
+    private final NumberSetting vertical = new NumberSetting("Vertical", this, 0, 0, 100, 0);
 
     @Subscribe
     public void onPacket(PacketReceiveEvent event) {

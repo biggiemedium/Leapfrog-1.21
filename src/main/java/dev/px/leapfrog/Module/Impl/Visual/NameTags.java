@@ -81,14 +81,14 @@ public class NameTags extends Module {
         for(Entity entity : mc.world.getEntities()) {
             if(!(entity instanceof PlayerEntity player)) continue;
             if(entity == mc.player) continue;
-            if(!player.isAlive() || mc.player.distanceTo(player) > distance.getValue().floatValue()) {
+            if(! player.isAlive() || mc.player.distanceTo(player) > distance.getValue().floatValue()) {
                 continue;
             }
 
             Vec3d pos = player.getPos();
             Vec3d interpolatedPos = new Vec3d(
-                    MathUtil.interpolate(player.prevX, pos.x, event.getTickDelta()),
-                    MathUtil.interpolate(player.prevY, pos.y, event.getTickDelta()),
+                    MathUtil.interpolate(player.prevX, pos.x, event. getTickDelta()),
+                    MathUtil.interpolate(player. prevY, pos.y, event.getTickDelta()),
                     MathUtil.interpolate(player.prevZ, pos.z, event.getTickDelta())
             );
 
@@ -96,7 +96,7 @@ public class NameTags extends Module {
             Vec3d cameraPos = camera.getPos();
             double playerDistance = cameraPos.distanceTo(interpolatedPos);
 
-            MatrixStack matrices = event.getMatrixStack();
+            MatrixStack matrices = event. getMatrixStack();
             matrices.push();
             RenderSystem.disableCull();
             RenderSystem.disableDepthTest();
@@ -108,8 +108,8 @@ public class NameTags extends Module {
             y += player.getHeight() + 0.5f;
             matrices.translate(x, y, z);
 
-            float yaw = (float) Math.toDegrees(Math.atan2(z, x)) - 90f;
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+            float yaw = (float) Math.toDegrees(Math. atan2(z, x)) - 90f;
+            matrices.multiply(RotationAxis. POSITIVE_Y.rotationDegrees(-yaw));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
 
             float scaleFactor = scale.getValue().floatValue() * 0.025f;
@@ -117,11 +117,11 @@ public class NameTags extends Module {
             matrices.scale(-scaleFactor, -scaleFactor, scaleFactor);
 
             String nametagInfo = buildNametagInfo(player);
-            float width = FontUtil.regular16.getStringWidth(nametagInfo);
+            float width = FontUtil. regular16.getStringWidth(nametagInfo);
             FontUtil.regular16.drawString(matrices, nametagInfo, -width / 2, 0, getNameColor(player));
 
             if (showArmor.getValue()) {
-                float textHeight = FontUtil.regular16.getFontHeight(nametagInfo);
+                float textHeight = FontUtil. regular16.getFontHeight(nametagInfo);
                 float yOffset = textHeight - 2;
                 matrices.translate(0, yOffset, 0);
                 renderItems(matrices, player);
@@ -131,10 +131,6 @@ public class NameTags extends Module {
             RenderSystem.enableDepthTest();
             matrices.pop();
         }
-    }
-
-    @Subscribe
-    public void onRender2D(Render2DEvent event) {
     }
 
     @Subscribe
@@ -200,21 +196,6 @@ public class NameTags extends Module {
     }
 
     /**
-     * Gets the color for health display based on health percentage
-     */
-    private int getHealthColor(float health, float maxHealth) {
-        float percentage = health / maxHealth;
-
-        if (percentage > 0.6f) {
-            return 0xFF00FF00;
-        } else if (percentage > 0.3f) {
-            return 0xFFFFFF00;
-        } else {
-            return 0xFFFF0000;
-        }
-    }
-
-    /**
      * Renders items (armor and held items) for a player with smaller scale
      */
     private void renderItems(MatrixStack matrixStack, PlayerEntity player) {
@@ -257,32 +238,33 @@ public class NameTags extends Module {
     private void renderItemAndInfo(MatrixStack matrixStack, ItemStack stack, float x, float y) {
         matrixStack.push();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableDepthTest();
-
         matrixStack.translate(x, y, 0.0f);
         matrixStack.translate(6.0f, 6.0f, 0.0f);
         matrixStack.scale(12.0f, 12.0f, 12.0f);
         matrixStack.multiplyPositionMatrix(new Matrix4f().scaling(1.0f, -1.0f, 1.0f));
 
-        VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
-
-        /**
-         * Use bright lighting for nametag items without affecting global lighting state
-         * Pack sky light (15) and block light (15) for maximum brightness
-         */
         int lightCoords = LightmapTextureManager.pack(15, 15);
 
+        // Save depth test state
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        // Create a wrapper that ensures depth test stays off
+        VertexConsumerProvider.Immediate immediate = mc. getBufferBuilders().getEntityVertexConsumers();
+
         renderItem(stack, ModelTransformationMode.FIXED, false, matrixStack, immediate, lightCoords,
-                OverlayTexture.DEFAULT_UV, mc.world, 0);
+                OverlayTexture.DEFAULT_UV, mc. world, 0);
 
+        RenderSystem.disableDepthTest(); // Force before draw
         immediate.draw();
-
-        RenderSystem.enableDepthTest(); // Restore depth test
-        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest(); // Force after draw
 
         matrixStack.pop();
+
+        // Ensure depth test is still off for overlays
+        RenderSystem.disableDepthTest();
 
         renderItemOverlay(matrixStack, stack, (int) x, (int) y);
 
@@ -293,7 +275,7 @@ public class NameTags extends Module {
         if (showEnchants.getValue()) {
             renderEnchants(matrixStack, stack, x * 2.5f + 7.5f, y * 2.5f + enchantOffset);
         }
-        if (showDurability.getValue()) {
+        if (showDurability. getValue()) {
             renderDurability(matrixStack, stack, x * 2.5f + 7.5f, y * 2.5f + 22.5f);
         }
         matrixStack.scale(2.5f, 2.5f, 2.5f);

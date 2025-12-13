@@ -6,6 +6,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Visual.esp.BoxESP;
 import dev.px.leapfrog.Module.Impl.Visual.esp.R6ESP;
 import dev.px.leapfrog.Module.Impl.Visual.esp.SimsESP;
+import dev.px.leapfrog.Module.Impl.Visual.esp.WireFrameESP;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
@@ -25,6 +26,7 @@ public class ESP extends Module {
             .add(new BoxESP("Box", this))
             .add(new R6ESP("R6", this)) // TODO: Fix
             .add(new SimsESP("Sims", this))
+            .add(new WireFrameESP("WireFrame", this))
             .setDefault("Box");
 
     public final BooleanSetting tracers = new BooleanSetting("Tracers", this, false);

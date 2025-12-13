@@ -6,8 +6,10 @@ import dev.px.leapfrog.Event.Player.Reach.PlayerReachEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Event.Render.RenderBlockOutlineEvent;
 import dev.px.leapfrog.Event.Render.RenderHurtCamEvent;
+import dev.px.leapfrog.Event.Render.RenderNauseaEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
@@ -116,6 +118,16 @@ public class MixinGameRenderer {
             cir.cancel();
         }
     }
+
+    @Inject(method = "renderNausea", at = @At("HEAD"), cancellable = true)
+    public void hookRenderNausea(DrawContext context, float distortionStrength, CallbackInfo ci) {
+        RenderNauseaEvent event = new RenderNauseaEvent();
+        Leapfrog.EVENT_BUS.post(event);
+        if(event.isCancelled()) {
+            ci.cancel();
+        }
+    }
+
 // breakingg state
 //    @Inject(method = "render", at = @At("HEAD"))
 //    private void onRenderStart(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
