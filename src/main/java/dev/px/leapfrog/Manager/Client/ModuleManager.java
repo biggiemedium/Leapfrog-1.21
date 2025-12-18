@@ -95,6 +95,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new BreakOverlay());
         register(new Chams());
         register(new ChatAdjustments());
+        register(new CityESP());
         register(new ESP());
         register(new FakePlayer());
         register(new FreeCam());
