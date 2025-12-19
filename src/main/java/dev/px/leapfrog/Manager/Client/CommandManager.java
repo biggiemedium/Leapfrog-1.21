@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Command.Command;
 import dev.px.leapfrog.Command.impl.BindCommand;
 import dev.px.leapfrog.Command.impl.HelpCommand;
+import dev.px.leapfrog.Command.impl.SocialCommand;
 import dev.px.leapfrog.Command.impl.ToggleCommand;
 import dev.px.leapfrog.Event.Game.Chat.ChatSendEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -24,6 +25,7 @@ public class CommandManager {
         Leapfrog.EVENT_BUS.register(this);
 
         register(new HelpCommand(this));
+        register(new SocialCommand());
         register(new ToggleCommand());
         register(new BindCommand());
     }

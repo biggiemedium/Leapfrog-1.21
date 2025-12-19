@@ -93,6 +93,10 @@ public class WireFrameESP extends Mode<ESP> {
                 return NoopVertexConsumer.INSTANCE;
             }
 
+            if (isTextLayer(layer)) {
+                return NoopVertexConsumer.INSTANCE;
+            }
+
             WireframeVertexConsumer vertexConsumer = buffers.get(layer);
 
             if (vertexConsumer == null) {
@@ -101,6 +105,12 @@ public class WireFrameESP extends Mode<ESP> {
             }
 
             return vertexConsumer;
+        }
+
+        private boolean isTextLayer(RenderLayer layer) {
+            // Check against all text-related render layers
+            return layer == RenderLayer.getTextBackground() ||
+                    layer == RenderLayer.getTextBackgroundSeeThrough();
         }
     }
 
