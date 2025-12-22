@@ -21,24 +21,24 @@ public class KeybindingManager implements Global {
      */
     public KeybindingManager() {
         CSGOGUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.leapfrog.csgogui",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "leapfrog"
+                "CSGO GUI",
+                InputUtil.Type. KEYSYM,
+                GLFW. GLFW_KEY_RIGHT,
+                "LeapFrog"
         ));
 
         DROPDOWNGUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.leapfrog.dropdowngui",
+                "Dropdown GUI",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_COMMA,
-                "leapfrog"
+                "LeapFrog"
         ));
 
         GLOWGUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.leapfrog.glowgui",
+                "Glow GUI",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_ALT,
-                "leapfrog"
+                GLFW.GLFW_KEY_LEFT,
+                "LeapFrog"
         ));
     }
 

@@ -23,6 +23,7 @@ public class ConfigFactory {
         constructors.put(ElementSettingsConfig.class, (name, dir) -> new ElementSettingsConfig());
         constructors.put(SessionConfig.class, (name, dir) -> new SessionConfig());
         constructors.put(AccountConfig.class, (name, dir) -> new AccountConfig());
+        constructors.put(SocialConfig.class, (name, dir) -> new SocialConfig());
     }
 
     /**

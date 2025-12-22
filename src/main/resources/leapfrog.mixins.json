@@ -40,6 +40,7 @@
 		"GUI.MixinTitleScreen",
 		"GUI.MixinScreenHandler",
 		"GUI.MixinMultiplayerScreen",
+        "GUI.MixinOptionsScreen",
 		"GUI.Chat.MixinChatHUD",
 		"GUI.Chat.MixinChatScreen",
 		"GUI.Chat.MixinChatInputSuggestor",

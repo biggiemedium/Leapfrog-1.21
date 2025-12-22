@@ -16,7 +16,6 @@ import dev.px.leapfrog.Util.Release.Beta;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 
-@Beta
 @Module.ModuleInterface(name = "Flight", type = Type.Movement, description = "Lets you fly")
 public class Flight extends Module {
 
@@ -55,14 +54,6 @@ public class Flight extends Module {
             entityDragon = null;
         }
 
-       // mc.timer.timerSpeed = 1.0F;
-    }
-
-    @Subscribe
-    public void onMotion(PlayerMotionEvent event) {
-        if(event.getStage() == Event.Stage.Pre) {
-
-        }
     }
 
     @Subscribe

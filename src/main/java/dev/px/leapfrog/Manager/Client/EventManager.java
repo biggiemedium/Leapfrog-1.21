@@ -108,7 +108,4 @@ public class EventManager implements Global {
             });
         }
     }
-
-
-
 }
