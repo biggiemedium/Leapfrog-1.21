@@ -1,16 +1,16 @@
-package dev.px.leapfrog.UI.Hud.Impl;
+package dev.px.leapfrog. UI. Hud. Impl;
 
-import dev.px.leapfrog.Setting.Impl.*;
-import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
+import dev.px.leapfrog.Setting. Impl.*;
+import dev.px.leapfrog.UI.Hud.API. DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
+import dev.px.leapfrog. Util.Math. Vector. Immutable. Vec2d;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft. item.Items;
 
-import java.awt.Color;
+import java.awt. Color;
 
 /**
  * HUD Element that displays the player's armor with durability information
@@ -44,7 +44,7 @@ public class ArmorElement extends Element implements DummyRenderer {
     private final BooleanSetting showDurabilityBar = new BooleanSetting("Durability Bar", this, true);
     private final BooleanSetting showEmptySlots = new BooleanSetting("Empty Slots", this, false);
     private final BooleanSetting reverseOrder = new BooleanSetting("Reverse Order", this, false);
-    private final NumberSetting itemSpacing = new NumberSetting("Item Spacing", this, 20, 16, 32, 1);
+    private final NumberSetting itemSpacing = new NumberSetting("Item Spacing", this, 18, 15, 20, 1);
 
 
     // Layout constants
@@ -85,12 +85,12 @@ public class ArmorElement extends Element implements DummyRenderer {
      * Update the element size based on current settings
      */
     private void updateSize() {
-        if (!sizeNeedsUpdate && lastCalculatedSize.x > 0) {
+        if (! sizeNeedsUpdate && lastCalculatedSize.x > 0) {
             return;
         }
 
         float spacingValue = Math.max(16, Math.min(32, itemSpacing.getValue().floatValue()));
-        boolean isHorizontal = "Horizontal".equals(displayMode.getValue().getName());
+        boolean isHorizontal = "Horizontal".equals(displayMode. getValue().getName());
 
         float width, height;
         int visibleSlots = getVisibleSlotCount();
@@ -100,26 +100,26 @@ public class ArmorElement extends Element implements DummyRenderer {
         } else if (isHorizontal) {
             // Horizontal layout: items side by side
             width = (spacingValue * visibleSlots) - (spacingValue - ITEM_SIZE); // Last item doesn't need extra spacing
-            height = ITEM_SIZE;
 
-            // Add space for durability text
-            if (showDurabilityText.getValue()) {
-                height += getTextHeight("100%") + TEXT_OFFSET;
-            }
+            // FIX 1: Height should only be ITEM_SIZE in horizontal mode
+            // Don't add extra height for durability text - it overlaps the item
+            height = ITEM_SIZE;
         } else {
             // Vertical layout: items stacked
-            width = ITEM_SIZE;
             height = (spacingValue * visibleSlots) - (spacingValue - ITEM_SIZE); // Last item doesn't need extra spacing
 
+            // FIX 2: Width calculation for vertical mode
+            width = ITEM_SIZE;
+
             // Add space for durability text (extends width in vertical mode)
-            if (showDurabilityText.getValue()) {
+            if (showDurabilityText. getValue()) {
                 float textWidth = getTextWidth("100%");
-                width = Math.max(width, ITEM_SIZE + textWidth + TEXT_OFFSET);
+                width += textWidth + TEXT_OFFSET;
             }
         }
 
         // Add padding only if background is enabled
-        if (!noBackground.getValue()) {
+        if (! noBackground.getValue()) {
             width += PADDING * 2;
             height += PADDING * 2;
         }
@@ -142,7 +142,7 @@ public class ArmorElement extends Element implements DummyRenderer {
 
         int count = 0;
         for (int i = 0; i < 4; i++) {
-            if (!mc.player.getInventory().getArmorStack(i).isEmpty()) {
+            if (! mc.player.getInventory().getArmorStack(i).isEmpty()) {
                 count++;
             }
         }
@@ -211,7 +211,7 @@ public class ArmorElement extends Element implements DummyRenderer {
         ItemStack[] armor = new ItemStack[4];
 
         // Get armor in the order: helmet, chestplate, leggings, boots
-        // This matches how ThunderHack does it with .reversed()
+        // This matches how ThunderHack does it with . reversed()
         for (int i = 0; i < 4; i++) {
             try {
                 armor[i] = mc.player.getInventory().getArmorStack(3 - i); // Reverse the order
@@ -219,7 +219,7 @@ public class ArmorElement extends Element implements DummyRenderer {
                     armor[i] = ItemStack.EMPTY;
                 }
             } catch (Exception e) {
-                armor[i] = ItemStack.EMPTY;
+                armor[i] = ItemStack. EMPTY;
             }
         }
         return armor;
@@ -232,10 +232,10 @@ public class ArmorElement extends Element implements DummyRenderer {
         ItemStack[] dummyArmor = new ItemStack[4];
 
         for (int i = 0; i < 4; i++) {
-            dummyArmor[i] = DUMMY_ARMOR[i].copy();
+            dummyArmor[i] = DUMMY_ARMOR[i]. copy();
 
             // Apply dummy durability
-            if (dummyArmor[i].isDamageable()) {
+            if (dummyArmor[i]. isDamageable()) {
                 int maxDamage = dummyArmor[i].getMaxDamage();
                 int damage = (int)(maxDamage * (1.0f - DUMMY_DURABILITY[i]));
                 dummyArmor[i].setDamage(Math.max(0, Math.min(maxDamage - 1, damage)));
@@ -262,7 +262,7 @@ public class ArmorElement extends Element implements DummyRenderer {
             ItemStack armorItem = armorItems[armorIndex];
 
             // Skip empty slots if not showing them
-            if (armorItem.isEmpty() && !showEmptySlots.getValue()) {
+            if (armorItem.isEmpty() && !showEmptySlots. getValue()) {
                 continue;
             }
 
@@ -290,7 +290,7 @@ public class ArmorElement extends Element implements DummyRenderer {
                                  float itemX, float itemY, boolean isHorizontal) {
 
         // Draw the item icon
-        if (!item.isEmpty()) {
+        if (! item.isEmpty()) {
             // Draw the item using DrawContext like ThunderHack does
             context.drawItem(item, (int)itemX, (int)itemY);
 
@@ -333,9 +333,9 @@ public class ArmorElement extends Element implements DummyRenderer {
         float textX, textY;
 
         if (isHorizontal) {
-            // Center text below item
+            // Center text below item (overlapping within the item bounds)
             textX = itemX + (ITEM_SIZE - textWidth) / 2;
-            textY = itemY + ITEM_SIZE + TEXT_OFFSET;
+            textY = itemY + ITEM_SIZE - textHeight; // Position at bottom of item
         } else {
             // Place text to the right of item
             textX = itemX + ITEM_SIZE + TEXT_OFFSET;
@@ -345,7 +345,7 @@ public class ArmorElement extends Element implements DummyRenderer {
         // Draw text with shadow for better readability
         renderText(matrices, durabilityText, textX + 0.5f, textY + 0.5f,
                 new Color(0, 0, 0, 128).getRGB());
-        renderText(matrices, durabilityText, textX, textY, textColorValue.getRGB());
+        renderText(matrices, durabilityText, textX, textY, textColorValue. getRGB());
     }
 
     /**

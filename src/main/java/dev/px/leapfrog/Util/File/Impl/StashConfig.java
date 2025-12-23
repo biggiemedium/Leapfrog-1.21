@@ -1,243 +1,186 @@
-package dev.px.leapfrog.Util.File.Impl;
+package dev.px.leapfrog. Util. File. Impl;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.px.leapfrog. Leapfrog;
+import dev. px.leapfrog. Util.ADT.Stash;
 import dev.px.leapfrog.Util.File.File;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.util. Identifier;
+import net.minecraft. util.math.BlockPos;
+import net. minecraft.world.World;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-
+/**
+ * Stash configuration manager for saving and loading stash locations
+ *
+ * @author PX
+ */
 public class StashConfig extends File {
 
-    private final Map<String, StashEntry> stashes = new HashMap<>();
-    private final Set<String> importantStashes = new HashSet<>();
-
+    /**
+     * Creates a new stash configuration
+     */
     public StashConfig() {
-        super("stashes", "stashes", true); // encrypted config in stashes folder
+        super("Stashes", "data");
     }
 
     @Override
     public void save() {
-        JsonArray stashArray = new JsonArray();
+        JsonArray stashesArray = new JsonArray();
 
-        for (Map.Entry<String, StashEntry> entry : stashes.entrySet()) {
-            JsonObject stashObj = new JsonObject();
-            StashEntry stash = entry.getValue();
+        for (Stash stash :  Leapfrog.STASH) {
+            JsonObject stashJson = new JsonObject();
 
-            stashObj.addProperty("id", entry.getKey());
-            stashObj.addProperty("x", stash.pos.getX());
-            stashObj.addProperty("y", stash.pos.getY());
-            stashObj.addProperty("z", stash.pos.getZ());
-            stashObj.addProperty("containerCount", stash.containerCount);
-            stashObj.addProperty("timestamp", stash.timestamp);
-            stashObj.addProperty("isImportant", stash.isImportant);
+            // Position
+            JsonObject posJson = new JsonObject();
+            posJson.addProperty("x", stash.getPos().getX());
+            posJson.addProperty("y", stash.getPos().getY());
+            posJson.addProperty("z", stash.getPos().getZ());
+            stashJson. add("pos", posJson);
 
-            JsonArray containerTypesArray = new JsonArray();
-            for (String type : stash.containerTypes) {
-                containerTypesArray.add(type);
-            }
-            stashObj.add("containerTypes", containerTypesArray);
+            // Dimension
+            stashJson.addProperty("dimension", stash.getDimension().getValue().toString());
 
-            stashArray.add(stashObj);
+            // Metadata
+            stashJson.addProperty("chestCount", stash.getChestCount());
+            stashJson.addProperty("tag", stash.getTag());
+            stashJson.addProperty("note", stash.getNote());
+            stashJson.addProperty("burned", stash.isBurned());
+            stashJson.addProperty("createdAt", stash.getCreatedAt());
+
+            stashesArray.add(stashJson);
         }
 
-        config.add("stashes", stashArray);
-
-        JsonArray importantArray = new JsonArray();
-        for (String id : importantStashes) {
-            importantArray.add(id);
-        }
-        config.add("importantStashes", importantArray);
-
-        config.addProperty("lastSaved", LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        config.add("stashes", stashesArray);
         write();
     }
 
     @Override
     public void load() {
-        stashes.clear();
-        importantStashes.clear();
+        if (config == null || !config.has("stashes")) {
+            return;
+        }
 
-        if (config.has("stashes")) {
-            JsonArray stashArray = config.getAsJsonArray("stashes");
+        // Clear existing stashes
+        Leapfrog.STASH.clearAll();
 
-            for (JsonElement element : stashArray) {
-                JsonObject stashObj = element.getAsJsonObject();
+        JsonArray stashesArray = config.getAsJsonArray("stashes");
 
-                String id = stashObj.get("id").getAsString();
-                int x = stashObj.get("x").getAsInt();
-                int y = stashObj.get("y").getAsInt();
-                int z = stashObj.get("z").getAsInt();
-                int containerCount = stashObj.get("containerCount").getAsInt();
-                String timestamp = stashObj.get("timestamp").getAsString();
-                boolean isImportant = stashObj.has("isImportant") ? stashObj.get("isImportant").getAsBoolean() : false;
+        for (JsonElement element : stashesArray) {
+            try {
+                JsonObject stashJson = element.getAsJsonObject();
 
-                Set<String> containerTypes = new HashSet<>();
-                if (stashObj.has("containerTypes")) {
-                    JsonArray typesArray = stashObj.getAsJsonArray("containerTypes");
-                    for (JsonElement typeElement : typesArray) {
-                        containerTypes.add(typeElement.getAsString());
-                    }
+                // Parse position
+                JsonObject posJson = stashJson.getAsJsonObject("pos");
+                BlockPos pos = new BlockPos(
+                        posJson.get("x").getAsInt(),
+                        posJson.get("y").getAsInt(),
+                        posJson.get("z").getAsInt()
+                );
+
+                // Parse dimension
+                String dimensionString = stashJson.get("dimension").getAsString();
+                RegistryKey<World> dimension = RegistryKey.of(
+                        RegistryKeys. WORLD,
+                         Identifier.of(dimensionString)
+                );
+
+                // Parse metadata
+                int chestCount = stashJson. get("chestCount").getAsInt();
+                String tag = stashJson.get("tag").getAsString();
+                String note = stashJson.get("note").getAsString();
+                boolean burned = stashJson.get("burned").getAsBoolean();
+                long createdAt = stashJson.get("createdAt").getAsLong();
+
+                // Create and register stash
+                Stash stash = new Stash(pos, dimension, chestCount, tag, note);
+
+                // Restore burned state and creation time using reflection or setters
+                // (You'll need to add setters to Stash class for these)
+                if (burned) {
+                    stash.markBurned();
                 }
 
-                BlockPos pos = new BlockPos(x, y, z);
-                StashEntry entry = new StashEntry(pos, containerCount, containerTypes, timestamp, isImportant);
-                stashes.put(id, entry);
-            }
-        }
+                Leapfrog.STASH.register(stash);
 
-        if (config.has("importantStashes")) {
-            JsonArray importantArray = config.getAsJsonArray("importantStashes");
-            for (JsonElement element : importantArray) {
-                importantStashes.add(element.getAsString());
+            } catch (Exception e) {
+                // Skip invalid stash entries
+                e.printStackTrace();
             }
         }
     }
 
     /**
-     * Adds a new stash entry
+     * Exports stashes to a human-readable format
      */
-    public String addStash(BlockPos pos, int containerCount, Set<String> containerTypes, boolean isImportant) {
-        String id = generateStashId(pos);
-        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    public void exportToText(String fileName) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== STASH LOG ===\n");
+            sb.append("Total Stashes: ").append(Leapfrog.STASH.size()).append("\n\n");
 
-        StashEntry entry = new StashEntry(pos, containerCount, containerTypes, timestamp, isImportant);
-        stashes.put(id, entry);
-
-        if (isImportant) {
-            importantStashes.add(id);
-        }
-
-        save();
-        return id;
-    }
-
-    /**
-     * Checks if a stash already exists at the given position
-     */
-    public boolean hasStashAt(BlockPos pos) {
-        String id = generateStashId(pos);
-        return stashes.containsKey(id);
-    }
-
-    /**
-     * Gets a stash by position
-     */
-    public StashEntry getStashAt(BlockPos pos) {
-        String id = generateStashId(pos);
-        return stashes.get(id);
-    }
-
-    /**
-     * Gets all stashes
-     */
-    public Map<String, StashEntry> getAllStashes() {
-        return new HashMap<>(stashes);
-    }
-
-    /**
-     * Gets stashes within a certain distance of a position
-     */
-    public List<StashEntry> getStashesNear(BlockPos center, double maxDistance) {
-        List<StashEntry> nearbyStashes = new ArrayList<>();
-
-        for (StashEntry stash : stashes.values()) {
-            if (stash.pos.isWithinDistance(center, maxDistance)) {
-                nearbyStashes.add(stash);
+            for (Stash stash : Leapfrog.STASH) {
+                sb.append("Position: ").append(stash.getPos().toShortString()).append("\n");
+                sb.append("Dimension: ").append(stash.getDimension().getValue().toString()).append("\n");
+                sb.append("Tag: ").append(stash.getTag()).append("\n");
+                sb.append("Chests: ").append(stash.getChestCount()).append("\n");
+                sb.append("Note: ").append(stash.getNote()).append("\n");
+                sb.append("Burned: ").append(stash.isBurned() ? "YES" : "NO").append("\n");
+                sb.append("Created: ").append(new java.util.Date(stash.getCreatedAt())).append("\n");
+                sb.append("---\n\n");
             }
-        }
 
-        return nearbyStashes;
+            java.nio.file.Files.write(
+                    java.nio.file.Paths. get(Leapfrog.NAME, "exports", fileName + ".txt"),
+                    sb. toString().getBytes()
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     /**
-     * Gets only important stashes
+     * Imports stashes from another config file (for backup/restore)
      */
-    public List<StashEntry> getImportantStashes() {
-        List<StashEntry> important = new ArrayList<>();
+    public void importFrom(String backupFileName) {
+        try {
+            java.nio.file.Path backupPath = java.nio. file.Paths.get(
+                    Leapfrog. NAME, "backups", backupFileName + ".json"
+            );
 
-        for (Map.Entry<String, StashEntry> entry : stashes.entrySet()) {
-            if (importantStashes.contains(entry.getKey())) {
-                important.add(entry.getValue());
+            if (java.nio.file.Files. exists(backupPath)) {
+                String content = new String(java.nio.file. Files.readAllBytes(backupPath));
+                this.config = com.google.gson.JsonParser.parseString(content).getAsJsonObject();
+                load();
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-
-        return important;
     }
 
     /**
-     * Removes a stash
+     * Creates a backup of current stashes
      */
-    public boolean removeStash(BlockPos pos) {
-        String id = generateStashId(pos);
-        StashEntry removed = stashes.remove(id);
+    public void backup() {
+        try {
+            java.nio.file.Path backupDir = java.nio.file. Paths.get(Leapfrog.NAME, "backups");
+            java.nio.file.Files.createDirectories(backupDir);
 
-        if (removed != null) {
-            importantStashes.remove(id);
+            String timestamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")
+                    .format(new java.util.Date());
+
+            java.nio.file.Path backupFile = backupDir.resolve("stashes_" + timestamp + ".json");
+
             save();
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Clears all stashes
-     */
-    public void clearAllStashes() {
-        stashes.clear();
-        importantStashes.clear();
-        save();
-    }
-
-    /**
-     * Gets stash count
-     */
-    public int getStashCount() {
-        return stashes.size();
-    }
-
-    /**
-     * Gets important stash count
-     */
-    public int getImportantStashCount() {
-        return importantStashes.size();
-    }
-
-    /**
-     * Generates a unique ID for a stash based on its position
-     */
-    private String generateStashId(BlockPos pos) {
-        return String.format("stash_%d_%d_%d", pos.getX(), pos.getY(), pos.getZ());
-    }
-
-    /**
-     * Stash entry class to hold stash information
-     */
-    public static class StashEntry {
-        public final BlockPos pos;
-        public final int containerCount;
-        public final Set<String> containerTypes;
-        public final String timestamp;
-        public final boolean isImportant;
-
-        public StashEntry(BlockPos pos, int containerCount, Set<String> containerTypes, String timestamp, boolean isImportant) {
-            this.pos = pos;
-            this.containerCount = containerCount;
-            this.containerTypes = new HashSet<>(containerTypes);
-            this.timestamp = timestamp;
-            this.isImportant = isImportant;
-        }
-
-        public String getContainerTypesString() {
-            return String.join(", ", containerTypes);
-        }
-
-        public String getCoordinatesString() {
-            return String.format("%d, %d, %d", pos.getX(), pos.getY(), pos.getZ());
+            java.nio.file.Files.copy(
+                    java.nio.file.Paths. get(Leapfrog. NAME, "data", "Stashes.json"),
+                    backupFile,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }

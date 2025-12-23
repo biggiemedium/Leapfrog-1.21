@@ -49,7 +49,7 @@ public class StorageESP extends Module {
 
     private ModeSetting renderMode = new ModeSetting("Mode", this)
             .add(new SubMode("Fill"), new SubMode("Outline"), new SubMode("Glow"))
-            .setDefault("Glow");
+            .setDefault("Fill");
 
     private NumberSetting outlineAmount = new NumberSetting("Outline Amount", this, 2f, 0.8, 2.5f, 1,
             () -> !renderMode.getValue().getName().equalsIgnoreCase("Outline"));

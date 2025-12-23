@@ -75,6 +75,7 @@ public class ModuleManager extends ArrayList<Module> {
 
         // Utility
         register(new AntiAFK());
+        register(new AntiSound());
         register(new AutoFish());
         //register(new AutoGG());
         register(new DeathAdjustments());

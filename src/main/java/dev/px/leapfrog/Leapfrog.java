@@ -9,6 +9,7 @@ import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Release.ReleaseHandler;
+import dev.px.leapfrog.Util.Render.NotificationUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
@@ -67,6 +68,8 @@ public class Leapfrog implements ClientModInitializer {
 	public static KeybindingManager KEYBINDING;
 	public static AccountManager ACCOUNT;
 	public static SoundManager SOUND;
+    public static StashManager STASH;
+
 
 	/**
 	 * This registers a little bit later than the actual fabric injection point
@@ -110,6 +113,9 @@ public class Leapfrog implements ClientModInitializer {
 
 		COMMAND = new CommandManager();
 		LOGGER.info("CommandManager initialized successfully.");
+
+        STASH = new StashManager();
+        LOGGER.info("StashManager initialized successfully.");
 
 		//NANOVG = new NanoVGManager(); We don't need this here
 
@@ -155,6 +161,8 @@ public class Leapfrog implements ClientModInitializer {
 		SESSION = new SessionManager();
 		LOGGER.info("SessionManager initialized successfully.");
 
+
+        NotificationUtil.initialize();
 		RenderUtil.initShaders();
 		LOGGER.info("Shaders initialized successfully.");
 		onShutdownHook();

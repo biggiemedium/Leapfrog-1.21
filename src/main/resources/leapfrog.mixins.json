@@ -73,7 +73,8 @@
 		"Render.Entity.MixinLivingEntityRenderer",
 		"Render.Entity.MixinPlayerEntityRenderer",
 		"Render.MixinBackgroundRenderer",
-		"World.MixinClientWorld"
+		"World.MixinClientWorld",
+        "Sound.MixinSoundSystem"
 	],
 	"injectors": {
 		"defaultRequire": 1
