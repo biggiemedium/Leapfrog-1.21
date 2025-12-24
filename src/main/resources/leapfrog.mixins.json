@@ -59,6 +59,7 @@
 		"Network.MixinClientConnection",
 		"Network.MixinClientPlayNetworkHandler",
 		"Network.MixinPlayerListEntry",
+        "Network.MixinServerPlayerEntity",
 		"Network.Packet.MixinPlayerInteractEntityC2SPacket",
 		"Render.MixinCamera",
 		"Render.MixinGameRenderer",

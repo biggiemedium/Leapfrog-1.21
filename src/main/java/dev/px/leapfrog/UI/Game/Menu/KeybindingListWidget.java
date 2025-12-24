@@ -1,12 +1,12 @@
-package dev.px.leapfrog.UI. Game. Menu;
+package dev.px.leapfrog.UI.Game.Menu;
 
 import net.minecraft.client.MinecraftClient;
-import net. minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget;
-import net.minecraft. client.gui.widget.ButtonWidget;
-import net.minecraft. client.option.KeyBinding;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client. gui.widget.AlwaysSelectedEntryListWidget;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.option.KeyBinding;
 import net. minecraft.text.Text;
-import net.minecraft.util. Formatting;
+import net.minecraft.util.Formatting;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -20,13 +20,13 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
     }
 
     public void addKeybinding(KeyBinding keyBinding) {
-        KeybindingEntry entry = new KeybindingEntry(keyBinding, this. client, this);
+        KeybindingEntry entry = new KeybindingEntry(keyBinding, this.client, this);
         this.entries.add(entry);
         this.addEntry(entry);
     }
 
     public void update() {
-        for (KeybindingEntry entry : this.entries) {
+        for (KeybindingEntry entry :  this.entries) {
             entry.update();
         }
     }
@@ -39,6 +39,11 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
     @Override
     protected int getScrollbarX() {
         return this.width / 2 + 210;
+    }
+
+    @Override
+    protected void drawMenuListBackground(DrawContext context) {
+        // don't draw background
     }
 
     public static class KeybindingEntry extends AlwaysSelectedEntryListWidget. Entry<KeybindingEntry> {
@@ -66,13 +71,13 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
                     }
             ).dimensions(0, 0, 75, 20).build();
 
-            this.resetButton = ButtonWidget.builder(
+            this.resetButton = ButtonWidget. builder(
                     Text.translatable("controls.reset"),
                     (button) -> {
                         this.keyBinding.setBoundKey(this.keyBinding.getDefaultKey());
                         this.update();
                         net.minecraft.client.option.KeyBinding.updateKeysByCode();
-                        this.client.options. write();
+                        this.client. options.write();
                     }
             ).dimensions(0, 0, 50, 20).build();
 
@@ -80,13 +85,13 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
         }
 
         public void update() {
-            this. keyButton.setMessage(this. getKeyText());
+            this. keyButton.setMessage(this.getKeyText());
             this.resetButton.active = ! this.keyBinding.isDefault();
         }
 
         private Text getKeyText() {
             if (this.keyBinding.isUnbound()) {
-                return Text. literal("NONE").formatted(Formatting.WHITE);
+                return Text.literal("NONE").formatted(Formatting.WHITE);
             }
 
             // Check for conflicts
@@ -118,25 +123,25 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
             );
 
             // Position and render key button
-            this. keyButton. setX(x + 105);
-            this.keyButton.setY(y);
+            this.keyButton. setX(x + 105);
+            this.keyButton. setY(y);
             this.keyButton.render(context, mouseX, mouseY, tickDelta);
 
             // Position and render reset button
             this.resetButton.setX(x + 185);
-            this.resetButton.setY(y);
+            this.resetButton. setY(y);
             this.resetButton.render(context, mouseX, mouseY, tickDelta);
         }
 
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (this. resetButton.mouseClicked(mouseX, mouseY, button)) {
+            if (this.resetButton.mouseClicked(mouseX, mouseY, button)) {
                 return true;
             }
-            if (this.keyButton. mouseClicked(mouseX, mouseY, button)) {
+            if (this.keyButton.mouseClicked(mouseX, mouseY, button)) {
                 // Disable other listening buttons
-                for (KeybindingEntry entry :  this.parent.entries) {
-                    if (entry != this && entry. isListening) {
+                for (KeybindingEntry entry : this.parent.entries) {
+                    if (entry != this && entry.isListening) {
                         entry.isListening = false;
                         entry.update();
                     }
@@ -156,10 +161,10 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
         public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
             if (this.isListening) {
                 // Check for Backspace or Delete to unbind the key
-                if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) {
-                    this.keyBinding.setBoundKey(net.minecraft.client.util. InputUtil.UNKNOWN_KEY);
-                    this.isListening = false;
-                    this. parent.update();
+                if (keyCode == GLFW. GLFW_KEY_BACKSPACE || keyCode == GLFW. GLFW_KEY_DELETE) {
+                    this.keyBinding.setBoundKey(net.minecraft.client.util.InputUtil. UNKNOWN_KEY);
+                    this. isListening = false;
+                    this.parent.update();
                     net.minecraft.client.option.KeyBinding.updateKeysByCode();
                     this.client.options. write();
                     return true;
@@ -173,7 +178,7 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
                     this.keyBinding.setBoundKey(net.minecraft.client.util.InputUtil.fromKeyCode(keyCode, scanCode));
                     this.isListening = false;
                     this.parent. update();
-                    net.minecraft. client. option.KeyBinding.updateKeysByCode();
+                    net.minecraft.client.option.KeyBinding. updateKeysByCode();
                     this.client.options.write();
                     return true;
                 }
@@ -183,9 +188,9 @@ public class KeybindingListWidget extends AlwaysSelectedEntryListWidget<Keybindi
 
         @Override
         public Text getNarration() {
-            return Text.translatable(this. keyBinding.getTranslationKey())
+            return Text.translatable(this.keyBinding.getTranslationKey())
                     .append(":  ")
-                    .append(this.keyBinding.getBoundKeyLocalizedText());
+                    .append(this. keyBinding.getBoundKeyLocalizedText());
         }
     }
 }

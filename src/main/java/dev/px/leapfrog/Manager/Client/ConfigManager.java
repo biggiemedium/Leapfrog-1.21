@@ -25,6 +25,7 @@ public class ConfigManager {
         register(new AccountConfig());
         register(new StashConfig());
         register(new SocialConfig());
+        register(new NotificationConfig());
 
         loadAll();
     }

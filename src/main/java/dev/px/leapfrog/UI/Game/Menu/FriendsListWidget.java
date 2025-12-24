@@ -1,17 +1,17 @@
-package dev.px. leapfrog.UI.Game.Menu;
+package dev.px.leapfrog. UI.Game.Menu;
 
-import dev.px.leapfrog. Manager.  Game.  SocialManager;
-import dev.px.leapfrog.  Util.ADT.  EntityTracker.  Social.  Relationship;
-import dev.px.  leapfrog.Util.  ADT. EntityTracker.Social.SocialProfile;
+import dev.px.leapfrog. Manager. Game.SocialManager;
+import dev.px.leapfrog. Util.ADT. EntityTracker. Social. Relationship;
+import dev.px.leapfrog.Util.ADT.EntityTracker.Social. SocialProfile;
 import net.minecraft.client.MinecraftClient;
-import net.  minecraft.client.gui.DrawContext;
-import net.minecraft.  client. gui.  Drawable;
-import net.minecraft. client.gui.Element;
-import net.minecraft.client.gui.  Selectable;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.  client.gui.widget.ButtonWidget;
+import net.minecraft. client.gui.DrawContext;
+import net.minecraft. client.gui. Drawable;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui. Selectable;
+import net.minecraft. client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft. client.gui.widget.ButtonWidget;
 import net.minecraft. text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.util. Formatting;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,25 +40,24 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
     public void refresh() {
         this.cards.clear();
         for (SocialProfile profile : this.socialManager.getAllProfiles()) {
-            this.  cards.add(new ProfileCard(profile, this.client, this));
+            this.cards.add(new ProfileCard(profile, this.client, this));
         }
-        this.scrollAmount = 0.0; // Reset scroll when refreshing
+        this.scrollAmount = 0.0;
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Render background (same as keybinding list)
-        context.fillGradient(0, this.top, this.width, this.top + this.height, 0xC0101010, 0xD0101010);
+        // Render background - NO BACKGROUND HERE, rendered by parent screen
 
         // Check if empty
-        if (this.cards.  isEmpty()) {
-            Text emptyText = Text.literal("No Relationships yet").formatted(Formatting.  GRAY, Formatting.ITALIC);
+        if (this.cards. isEmpty()) {
+            Text emptyText = Text.literal("No Relationships yet").formatted(Formatting.GRAY, Formatting.ITALIC);
             int textWidth = this.client.textRenderer. getWidth(emptyText);
             context.drawText(
                     this.client.textRenderer,
                     emptyText,
                     this.width / 2 - textWidth / 2,
-                    this.top + this.height / 2 - 4,
+                    this.top + this. height / 2 - 4,
                     0x808080,
                     false
             );
@@ -74,7 +73,7 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
 
         int yPos = this.top + 10 - (int) this.scrollAmount;
 
-        for (ProfileCard card : this. cards) {
+        for (ProfileCard card : this.cards) {
             if (yPos + CARD_HEIGHT >= this.top && yPos <= bottom) {
                 card.render(context, left, yPos, mouseX, mouseY, delta);
             }
@@ -127,7 +126,7 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
         int yPos = this.top + 10 - (int) this.scrollAmount;
         int left = this.width / 2 - CARD_WIDTH / 2;
 
-        for (ProfileCard card :   this.cards) {
+        for (ProfileCard card :  this.cards) {
             if (mouseY >= yPos && mouseY <= yPos + CARD_HEIGHT) {
                 card.mouseReleased(mouseX, mouseY, left, yPos, button);
             }
@@ -179,9 +178,9 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
         private final ButtonWidget removeButton;
 
         public ProfileCard(SocialProfile profile, MinecraftClient client, FriendsListWidget parent) {
-            this.  profile = profile;
-            this.  client = client;
-            this.  parent = parent;
+            this. profile = profile;
+            this. client = client;
+            this. parent = parent;
 
             // Dropdown-style button to cycle through relationships
             this.relationshipButton = ButtonWidget.builder(
@@ -197,8 +196,8 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
             this.removeButton = ButtonWidget.builder(
                     Text.literal("Remove").formatted(Formatting.RED),
                     (button) -> {
-                        this.parent. socialManager.removeProfile(this.profile.  getName());
-                        this.parent.  refresh();
+                        this.parent.socialManager.removeProfile(this.profile. getName());
+                        this.parent. refresh();
                     }
             ).dimensions(0, 0, 70, 20).build();
         }
@@ -217,14 +216,14 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
             return switch (this.profile.getRelation()) {
                 case FRIEND -> Text. literal("⭐ Friend").formatted(Formatting.GREEN);
                 case COOL -> Text.literal("😎 Cool").formatted(Formatting.AQUA);
-                case NEUTRAL -> Text.literal("⚪ Neutral").formatted(Formatting.GRAY);
-                case AVOID -> Text.literal("⚠ Avoid").formatted(Formatting.  YELLOW);
+                case NEUTRAL -> Text.literal("⚪ Neutral").formatted(Formatting. GRAY);
+                case AVOID -> Text.literal("⚠ Avoid").formatted(Formatting. YELLOW);
                 case HOSTILE -> Text.literal("⚔ Hostile").formatted(Formatting.RED);
             };
         }
 
         private int getRelationshipColor() {
-            return switch (this.profile. getRelation()) {
+            return switch (this.profile.getRelation()) {
                 case FRIEND -> 0xFF55FF55;
                 case COOL -> 0xFF55FFFF;
                 case NEUTRAL -> 0xFFAAAAAA;
@@ -244,7 +243,7 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
             context.fill(x, y, x + CARD_WIDTH, y + CARD_HEIGHT, 0xFF2D2D2D);
 
             // Draw player name (larger)
-            Text nameText = Text. literal(this.  profile.getName()).formatted(Formatting.WHITE, Formatting.BOLD);
+            Text nameText = Text.literal(this. profile.getName()).formatted(Formatting.WHITE, Formatting.BOLD);
             context.drawText(
                     this.client.textRenderer,
                     nameText,
@@ -266,18 +265,17 @@ public class FriendsListWidget implements Drawable, Element, Selectable {
             );
 
             // Position and render relationship button
-            this. relationshipButton. setX(x + 60);
-            this.relationshipButton. setY(y + 26);
+            this. relationshipButton.setX(x + 60);
+            this.relationshipButton.setY(y + 26);
             this.relationshipButton.render(context, mouseX, mouseY, delta);
 
             // Position and render remove button
             this.removeButton.setX(x + 275);
-            this.removeButton.  setY(y + 20);
-            this.removeButton.  render(context, mouseX, mouseY, delta);
+            this.removeButton. setY(y + 20);
+            this.removeButton. render(context, mouseX, mouseY, delta);
         }
 
         public boolean mouseClicked(double mouseX, double mouseY, int cardX, int cardY, int button) {
-            // Adjust coordinates relative to card position
             return this.relationshipButton.mouseClicked(mouseX, mouseY, button)
                     || this.removeButton.mouseClicked(mouseX, mouseY, button);
         }

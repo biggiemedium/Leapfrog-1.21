@@ -5,6 +5,7 @@ import dev.px.leapfrog.Manager.Client.*;
 import dev.px.leapfrog.Manager.Game.*;
 import dev.px.leapfrog.Manager.Game.Entity.CrystalManager;
 import dev.px.leapfrog.Manager.Game.Entity.TargetManager;
+import dev.px.leapfrog.Manager.Notification.NotificationManager;
 import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;

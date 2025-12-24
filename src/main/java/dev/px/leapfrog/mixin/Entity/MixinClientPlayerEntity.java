@@ -7,12 +7,15 @@ import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerPushEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerSlowDownEvent;
 import dev.px.leapfrog.Event.Player.PlayerCancelInventoryPortalEvent;
+import dev.px.leapfrog.Event.Player.PlayerRespawnEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Event.Player.NoSlow.PlayerUsingItemEvent;
 import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Game.RotationManager;
+import dev.px.leapfrog.Manager.Notification.NotificationRegisterManager;
 import dev.px.leapfrog.Util.Interfaces.MixinHooks.IClientEntityPlayer;
+import dev.px.leapfrog.mixin.Network.MixinClientPlayNetworkHandler;
 import net.minecraft.block.Portal;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
@@ -21,11 +24,14 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.JumpingMount;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerAbilities;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ElytraItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -120,6 +126,27 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
     public MixinClientPlayerEntity(ClientWorld world, GameProfile profile) {
         super(world, profile);
+    }
+
+    @Inject(method = "requestRespawn", at = @At("HEAD"))
+    public void onRequestRespawn(CallbackInfo ci) {
+        DamageSource source = NotificationRegisterManager.DeathContext.consume();
+        if (source == null) return;
+
+        String message;
+
+        Entity attacker = source.getAttacker();
+        if (attacker instanceof PlayerEntity player) {
+            message = player.getName().getString() + " killed you";
+        } else if (attacker != null) {
+            message = attacker.getType().getName().getString() + " killed you";
+        } else {
+            message = source.getType().msgId(); // fallback
+        }
+
+        if(Leapfrog.NOTIFICATION.getRegisterManager().onDeath.getValue()) {
+            Leapfrog.NOTIFICATION.dropdown("Death", message, 5);
+        }
     }
 
     @Inject(method = "tickNausea", at = @At("HEAD"), cancellable = true)

@@ -7,6 +7,4 @@ import org.spongepowered.asm.mixin.injection.Inject;
 @Mixin(ClientCommonNetworkHandler.class)
 public class MixinClientCommonNetworkHandler {
 
-
-
 }

@@ -58,13 +58,6 @@ public class StashFinder extends Module {
 
     @Override
     public void onEnable() {
-        if (showNotifications.getValue()) {
-            NotificationUtil.info()
-                    .title("StashFinder")
-                    . text("Stash scanning enabled - monitoring chunk loads")
-                    .displayTime(3000)
-                    . send();
-        }
 
         ChatUtil.info("StashFinder enabled - Found " + chunks.size() + " existing stashes");
     }
@@ -176,11 +169,9 @@ public class StashFinder extends Module {
             Leapfrog.STASH.register(stash);
 
             if (showNotifications.getValue()) {
-                NotificationUtil.success()
-                        .title("StashFinder")
-                        . text("Registered stash to manager:  " + tag)
-                        .displayTime(3000)
-                        .send();
+                if(Leapfrog.NOTIFICATION != null) {
+                    Leapfrog.NOTIFICATION.side("Stash Found", "Dupe stash has been found!", 5);
+                }
             }
 
             ChatUtil.message()
@@ -291,11 +282,9 @@ public class StashFinder extends Module {
                     );
                 }
                 if (showNotifications.getValue()) {
-                    NotificationUtil.warn()
-                            .title("StashFinder")
-                            .text(blockType + " found in Overworld at (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")")
-                            . displayTime(5000)
-                            .send();
+                    if(Leapfrog.NOTIFICATION != null) {
+                        Leapfrog.NOTIFICATION.side("Rare Container", blockType + " found in Overworld", 5);
+                    }
                 }
             }
         }

@@ -1,14 +1,18 @@
 package dev.px.leapfrog.Manager.Game;
 
-import dev.px.leapfrog. Util.ADT.EntityTracker.Social. Relationship;
+import dev.px.leapfrog.Event.Client.AddSocialProfileEvent;
+import dev.px.leapfrog.Event.Client.RemoveSocialProfileEvent;
+import dev.px.leapfrog.Event.Client.UpdateSocialProfileEvent;
+import dev.px. leapfrog.Leapfrog;
+import dev. px.leapfrog. Util.ADT.EntityTracker.Social. Relationship;
 import dev.px. leapfrog.Util. ADT.EntityTracker.Social.SocialProfile;
 import dev.px.leapfrog. Util.Global;
 
-import java.util. ArrayList;
-import java.util. Collection;
-import java.util. Optional;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.function.Supplier;
-import java. util.stream.Collectors;
+import java.util.stream. Collectors;
 
 /**
  * Manager responsible for tracking player social relationships
@@ -30,10 +34,13 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
         }
 
         if (this.stream().anyMatch(p -> p.getName().equalsIgnoreCase(profile.getName()))) {
-            throw new IllegalArgumentException("Profile already registered: " + profile.getName());
+            throw new IllegalArgumentException("Profile already registered:  " + profile.getName());
         }
 
         this.add(profile);
+
+        // Post event
+        Leapfrog.EVENT_BUS.post(new AddSocialProfileEvent(profile));
     }
 
     /**
@@ -44,9 +51,18 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
     public void setRelation(String name, Relationship relation) {
         Optional<SocialProfile> existing = getProfile(name);
         if (existing.isPresent()) {
-            existing. get().setRelation(relation);
+            SocialProfile profile = existing.get();
+            Relationship oldRelation = profile.getRelation();
+
+            // Only update and post event if the relationship actually changed
+            if (oldRelation != relation) {
+                profile.setRelation(relation);
+                Leapfrog.EVENT_BUS.post(new UpdateSocialProfileEvent(profile, oldRelation, relation));
+            }
         } else {
-            this.add(new SocialProfile(name, relation));
+            SocialProfile newProfile = new SocialProfile(name, relation);
+            this.add(newProfile);
+            Leapfrog.EVENT_BUS.post(new AddSocialProfileEvent(newProfile));
         }
     }
 
@@ -72,7 +88,15 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      * @param name The player's name
      */
     public void removeProfile(String name) {
-        this.removeIf(p -> p. getName().equalsIgnoreCase(name));
+        Optional<SocialProfile> profile = getProfile(name);
+
+        if (profile.isPresent()) {
+            SocialProfile removed = profile.get();
+            this.removeIf(p -> p.getName().equalsIgnoreCase(name));
+
+            // Post event with the removed profile's data
+            Leapfrog. EVENT_BUS.post(new RemoveSocialProfileEvent(removed));
+        }
     }
 
     /**
@@ -104,7 +128,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
 
     /**
      * Gets a player's social profile by name supplier
-     * use by LeapFrog. SOCIAL.getProfile(() -> "PlayerName")
+     * use by LeapFrog.SOCIAL.getProfile(() -> "PlayerName")
      *
      * @param name Supplier of the player's name
      * @return Optional containing the profile if found
@@ -123,7 +147,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
     public Relationship getRelation(String name) {
         return getProfile(name)
                 .map(SocialProfile::getRelation)
-                .orElse(Relationship.NEUTRAL);
+                .orElse(Relationship. NEUTRAL);
     }
 
     /**
@@ -142,8 +166,8 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      */
     public ArrayList<SocialProfile> getProfilesByRelation(Relationship relation) {
         return this.stream()
-                .filter(p -> p.getRelation() == relation)
-                .collect(Collectors. toCollection(ArrayList::new));
+                .filter(p -> p. getRelation() == relation)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -153,7 +177,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      */
     public ArrayList<SocialProfile> getProfilesByRelation(Supplier<Relationship> relation) {
         return this.stream()
-                .filter(p -> p. getRelation() == relation.get())
+                .filter(p -> p.getRelation() == relation.get())
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
@@ -282,7 +306,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      * @return A list of all hostile profiles
      */
     public ArrayList<SocialProfile> getHostiles() {
-        return getProfilesByRelation(Relationship.HOSTILE);
+        return getProfilesByRelation(Relationship. HOSTILE);
     }
 
     /**
@@ -298,7 +322,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      * @return A list of all avoid profiles
      */
     public ArrayList<SocialProfile> getAvoidPlayers() {
-        return getProfilesByRelation(Relationship.AVOID);
+        return getProfilesByRelation(Relationship. AVOID);
     }
 
     /**
@@ -332,7 +356,7 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
      * @param name Supplier of the player's name
      */
     public void resetToNeutral(Supplier<String> name) {
-        resetToNeutral(name. get());
+        resetToNeutral(name.get());
     }
 
     /**
@@ -351,4 +375,15 @@ public class SocialManager extends ArrayList<SocialProfile> implements Global {
         return this.size();
     }
 
+    /**
+     * Clears all profiles and posts remove events for each
+     */
+    @Override
+    public void clear() {
+        // Post remove events for all profiles before clearing
+        new ArrayList<>(this).forEach(profile ->
+                Leapfrog. EVENT_BUS.post(new RemoveSocialProfileEvent(profile))
+        );
+        super.clear();
+    }
 }

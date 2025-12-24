@@ -1,9 +1,10 @@
-package dev.px.leapfrog. Manager. Visuals;
+package dev.px.leapfrog.Manager.Notification;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Game. TickEvent;
 import dev.px.leapfrog.Event. Render. Render2DEvent;
 import dev.px.leapfrog. Leapfrog;
+import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
 import dev. px.leapfrog. Util. Constructors. Notificiation. Notification;
 import dev.px. leapfrog.Util. Constructors.Notificiation. Impl.*;
 import dev.px.leapfrog.Util.Render. Notification.NotificationRenderer;
@@ -42,7 +43,11 @@ public class NotificationManager extends ArrayList<Notification> {
     private static final int TRAY_ICON_SIZE = 24;
     private static final int TRAY_PADDING = 5;
 
+    private NotificationRegisterManager registerManager;
+
     public NotificationManager() {
+        registerManager = new NotificationRegisterManager();
+
         Leapfrog.EVENT_BUS.register(this);
         initRenderer(Leapfrog.NANOVG);
     }
@@ -55,7 +60,6 @@ public class NotificationManager extends ArrayList<Notification> {
         this.renderer = new NotificationRenderer(nvgManager);
         Leapfrog.LOGGER.info("NotificationRenderer initialized");
     }
-
 
     @Subscribe
     public void onRender(Render2DEvent event) {
@@ -398,5 +402,13 @@ public class NotificationManager extends ArrayList<Notification> {
 
     public int getTrayPadding() {
         return TRAY_PADDING;
+    }
+
+    public NotificationRegisterManager getRegisterManager() {
+        return registerManager;
+    }
+
+    public NotificationRenderer getRenderer() {
+        return renderer;
     }
 }
