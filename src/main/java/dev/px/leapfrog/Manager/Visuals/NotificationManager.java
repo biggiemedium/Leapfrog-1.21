@@ -28,8 +28,8 @@ public class NotificationManager extends ArrayList<Notification> {
     private static final int DROPDOWN_HEIGHT = 21;
     private static final int DROPDOWN_WIDTH = 160;
 
-    private static final int SIDE_HEIGHT = 34;  
-    private static final int SIDE_WIDTH = 144;  
+    private static final int SIDE_HEIGHT = 34;
+    private static final int SIDE_WIDTH = 144;
 
     private static final int PADDING = 5;
     private static final int DROPDOWN_PADDING = 5;

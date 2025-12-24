@@ -83,13 +83,6 @@ public class EventManager implements Global {
             }
         });
 
-        if(event.getKey() == GLFW.GLFW_KEY_U) {
-            Leapfrog.NOTIFICATION.dropdown("Welcome", "Welcome to leapfrog client", 3);
-        }
-        if(event.getKey() == GLFW.GLFW_KEY_O) {
-            Leapfrog.NOTIFICATION.side("Welcome", "Welcome to leapfrog client", 5);
-        }
-
         if (event.getKey() == Leapfrog.KEYBINDING.CSGOGUI_KEY.getDefaultKey().getCode()) {
             mc.setScreen(CSGOGUI);
         } else if (event.getKey() == Leapfrog.KEYBINDING.DROPDOWNGUI_KEY.getDefaultKey().getCode()) {
