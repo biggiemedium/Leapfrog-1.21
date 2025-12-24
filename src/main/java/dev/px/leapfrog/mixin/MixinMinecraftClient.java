@@ -59,6 +59,7 @@ public abstract class MixinMinecraftClient {
                 Leapfrog.LOGGER.info("Initializing NanoVG fonts in FontManager");
                 Leapfrog.FONT.initializeNanoVGFonts();
             }
+
         } catch (Exception e) {
             Leapfrog.LOGGER.error("Failed to initialize NanoVG in mixin: " + e.getMessage());
             e.printStackTrace();

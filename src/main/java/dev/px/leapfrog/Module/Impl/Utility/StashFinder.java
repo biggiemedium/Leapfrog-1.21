@@ -1,19 +1,15 @@
 package dev.px.leapfrog.Module.Impl.Utility;
 
 import com.google.common.eventbus.Subscribe;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import dev.px.leapfrog.Event.World.WorldLoadChunkEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
-import dev.px.leapfrog.Util.ADT.Stash;
-import dev.px.leapfrog.Util.File.Impl.StashConfig;
+import dev.px.leapfrog.Util.Constructors.Stash;
 import dev.px.leapfrog.Util.Render.ChatUtil;
-import dev.px.leapfrog.Util.Render.NotificationUtil;
+import dev.px.leapfrog.Util.Render.Notification.NotificationUtil;
 import net.minecraft.block.entity.*;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -26,8 +22,6 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 // TODO: should be immediately logged if found -> Shulkers, ender chest, double chests
@@ -175,7 +169,8 @@ public class StashFinder extends Module {
                     mc.world.getRegistryKey(),
                     chunk.getTotal(),
                     tag,
-                    note
+                    note,
+                    getCurrentServerIp()
             );
 
             Leapfrog.STASH.register(stash);
@@ -249,6 +244,26 @@ public class StashFinder extends Module {
 
         return note.toString();
     }
+
+    /**
+     * Gets the current server IP address
+     */
+    private String getCurrentServerIp() {
+        if (isNullCheck()) return "localhost";
+
+        // Try to get server IP from current server info
+        if (mc.getCurrentServerEntry() != null) {
+            return mc.getCurrentServerEntry().address;
+        }
+
+        // Fallback to integrated server or localhost
+        if (mc.isIntegratedServerRunning()) {
+            return "localhost";
+        }
+
+        return "unknown";
+    }
+
 
     private void checkForRareContainers(WorldChunk worldChunk) {
         // Only proceed if we're in the Overworld

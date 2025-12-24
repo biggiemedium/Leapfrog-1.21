@@ -1,14 +1,13 @@
-package dev.px.leapfrog.Manager.Client;
+package dev.px.leapfrog.Manager. Client;
 
-import dev.px.leapfrog.Util.ADT.Stash;
-import dev.px.leapfrog.Util.Math.Vector.Mutable.Vec3D;
+import dev.px.leapfrog.Util. Constructors.Stash;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
+import java.util. Comparator;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
+import java.util.stream. Collectors;
 
 /**
  * Manager responsible for registering and accessing stash locations
@@ -67,7 +66,19 @@ public class StashManager extends ArrayList<Stash> {
      * @return List of matching stashes
      */
     public ArrayList<Stash> getStashesByTag(Supplier<String> tag) {
-        return getStashesByTag(tag.get());
+        return getStashesByTag(tag. get());
+    }
+
+    /**
+     * Gets all stashes on a specific server
+     *
+     * @param serverIp The server IP
+     * @return List of matching stashes
+     */
+    public ArrayList<Stash> getStashesByServer(String serverIp) {
+        return this.stream()
+                .filter(stash -> stash.getServerIp().equalsIgnoreCase(serverIp))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -78,7 +89,7 @@ public class StashManager extends ArrayList<Stash> {
     public ArrayList<Stash> getBurnedStashes() {
         return this.stream()
                 .filter(Stash::isBurned)
-                .collect(Collectors.toCollection(ArrayList::new));
+                .collect(Collectors. toCollection(ArrayList::new));
     }
 
     /**
@@ -87,9 +98,9 @@ public class StashManager extends ArrayList<Stash> {
      * @return List of safe stashes
      */
     public ArrayList<Stash> getSafeStashes() {
-        return this.stream()
+        return this. stream()
                 .filter(stash -> !stash.isBurned())
-                .collect(Collectors.toCollection(ArrayList::new));
+                .collect(Collectors.toCollection(ArrayList:: new));
     }
 
     /**
@@ -138,7 +149,7 @@ public class StashManager extends ArrayList<Stash> {
      * Internal distance helper
      */
     private double distanceSq(BlockPos from, Stash stash) {
-        return stash.getPos().getSquaredDistance(
+        return stash. getPos().getSquaredDistance(
                 from.getX(),
                 from.getY(),
                 from.getZ()

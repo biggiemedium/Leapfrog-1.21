@@ -48,14 +48,11 @@ public class StorageESP extends Module {
     private NumberSetting distance = new NumberSetting("Distance", this, 75, 0, 350, 0);
 
     private ModeSetting renderMode = new ModeSetting("Mode", this)
-            .add(new SubMode("Fill"), new SubMode("Outline"), new SubMode("Glow"))
+            .add(new SubMode("Fill"), new SubMode("Outline"))
             .setDefault("Fill");
 
     private NumberSetting outlineAmount = new NumberSetting("Outline Amount", this, 2f, 0.8, 2.5f, 1,
             () -> !renderMode.getValue().getName().equalsIgnoreCase("Outline"));
-    private NumberSetting glowHeight = new NumberSetting("Glow Height", this, 1.0f, 0.1, 1.0f, 1,
-            () -> !renderMode.getValue().getName().equalsIgnoreCase("Glow"));
-
     public StorageESP() {
 
     }
@@ -118,17 +115,7 @@ public class StorageESP extends Module {
                         WorldRendererUtil.drawBoxOutline(event.getMatrixStack(), new Box(shulker.getPos()), shulkerColor.getValue(), outlineAmount.getValue().floatValue(), true);
                     }
                 }
-                case "Glow" -> {
-                    if (blockEntity instanceof ChestBlockEntity) {
-                        WorldRendererUtil.drawBlockGlow(event.getMatrixStack(), chestbox, glowHeight.getValue().floatValue(), chestColor.getValue());
-                    } else if (blockEntity instanceof EnderChestBlockEntity) {
-                        WorldRendererUtil.drawBlockGlow(event.getMatrixStack(), chestbox, glowHeight.getValue().floatValue(), enderChestColor.getValue());
-                    } else if (blockEntity instanceof BarrelBlockEntity barrel) {
-                        WorldRendererUtil.drawBlockGlow(event.getMatrixStack(), new Box(barrel.getPos()), glowHeight.getValue().floatValue(), barrelColor.getValue());
-                    } else if (blockEntity instanceof ShulkerBoxBlockEntity shulker) {
-                        WorldRendererUtil.drawBlockGlow(event.getMatrixStack(), new Box(shulker.getPos()), glowHeight.getValue().floatValue(), shulkerColor.getValue());
-                    }
-                }
+
             }
 
         }

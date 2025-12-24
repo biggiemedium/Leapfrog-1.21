@@ -1,14 +1,14 @@
-package dev.px.leapfrog. UI. Hud. Impl;
+package dev.px.leapfrog.UI. Hud. Impl;
 
 import dev.px.leapfrog.Setting. Impl.*;
-import dev.px.leapfrog.UI.Hud.API. DummyRenderer;
+import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
 import dev.px.leapfrog. Util.Math. Vector. Immutable. Vec2d;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-import net.minecraft. item.Items;
+import net. minecraft.item.Items;
 
 import java.awt. Color;
 
@@ -19,7 +19,7 @@ import java.awt. Color;
  * @author PX
  * @since 2025-06-27
  */
-@Element.ElementInterface(
+@Element. ElementInterface(
         name = "Armor",
         description = "Displays armor items and durability",
         x = 5,
@@ -36,26 +36,24 @@ public class ArmorElement extends Element implements DummyRenderer {
             .setDefault("Horizontal");
 
     // Item settings
-    private final BooleanSetting showDurabilityText = new BooleanSetting("Durability Text", this, true);
-    private final BooleanSetting dynamicColors = new BooleanSetting("Dynamic Colors", this, true);
-    private final ColorSetting textColor = new ColorSetting("Text Color", this, Color.WHITE, () -> dynamicColors.getValue());
-
-
     private final BooleanSetting showDurabilityBar = new BooleanSetting("Durability Bar", this, true);
     private final BooleanSetting showEmptySlots = new BooleanSetting("Empty Slots", this, false);
     private final BooleanSetting reverseOrder = new BooleanSetting("Reverse Order", this, false);
     private final NumberSetting itemSpacing = new NumberSetting("Item Spacing", this, 18, 15, 20, 1);
 
-
     // Layout constants
     private static final float PADDING = 2.0f;
-    private static final float TEXT_OFFSET = 1.0f;
     private static final int ITEM_SIZE = 16; // Standard Minecraft item size
 
     // Cached values for performance
     private Vec2d lastCalculatedSize = new Vec2d(0, 0);
     private boolean sizeNeedsUpdate = true;
     private boolean isCurrentlyRenderingDummy = false; // Track rendering state
+
+    // Track previous settings to detect changes
+    private String previousDisplayMode = null;
+    private Boolean previousNoBackground = null;
+    private Number previousItemSpacing = null;
 
     // Dummy armor items for GUI preview
     private static final ItemStack[] DUMMY_ARMOR = {
@@ -70,7 +68,6 @@ public class ArmorElement extends Element implements DummyRenderer {
 
     public ArmorElement() {
         super();
-
         updateSize();
     }
 
@@ -82,40 +79,55 @@ public class ArmorElement extends Element implements DummyRenderer {
     }
 
     /**
+     * Check if any settings that affect size have changed
+     */
+    private boolean settingsChanged() {
+        String currentMode = displayMode.getValue().getName();
+        Boolean currentNoBackground = noBackground.getValue();
+        Number currentSpacing = itemSpacing.getValue();
+
+        boolean changed = !currentMode.equals(previousDisplayMode) ||
+                !currentNoBackground.equals(previousNoBackground) ||
+                ! currentSpacing.equals(previousItemSpacing);
+
+        if (changed) {
+            previousDisplayMode = currentMode;
+            previousNoBackground = currentNoBackground;
+            previousItemSpacing = currentSpacing;
+            markSizeForUpdate();
+        }
+
+        return changed;
+    }
+
+    /**
      * Update the element size based on current settings
      */
     private void updateSize() {
-        if (! sizeNeedsUpdate && lastCalculatedSize.x > 0) {
+        // Always check if settings changed
+        settingsChanged();
+
+        if (!sizeNeedsUpdate && lastCalculatedSize.x > 0) {
             return;
         }
 
-        float spacingValue = Math.max(16, Math.min(32, itemSpacing.getValue().floatValue()));
+        float spacingValue = itemSpacing.getValue().floatValue();
         boolean isHorizontal = "Horizontal".equals(displayMode. getValue().getName());
 
         float width, height;
         int visibleSlots = getVisibleSlotCount();
 
         if (visibleSlots == 0) {
-            width = height = ITEM_SIZE; // Just item size when no armor
+            width = height = ITEM_SIZE;
         } else if (isHorizontal) {
-            // Horizontal layout: items side by side
-            width = (spacingValue * visibleSlots) - (spacingValue - ITEM_SIZE); // Last item doesn't need extra spacing
-
-            // FIX 1: Height should only be ITEM_SIZE in horizontal mode
-            // Don't add extra height for durability text - it overlaps the item
+            // Width = (slots - 1) * spacing + ITEM_SIZE
+            width = ((visibleSlots - 1) * spacingValue) + ITEM_SIZE;
             height = ITEM_SIZE;
         } else {
-            // Vertical layout: items stacked
-            height = (spacingValue * visibleSlots) - (spacingValue - ITEM_SIZE); // Last item doesn't need extra spacing
-
-            // FIX 2: Width calculation for vertical mode
+            // Vertical layout
+            // Height = (slots - 1) * spacing + ITEM_SIZE
+            height = ((visibleSlots - 1) * spacingValue) + ITEM_SIZE;
             width = ITEM_SIZE;
-
-            // Add space for durability text (extends width in vertical mode)
-            if (showDurabilityText. getValue()) {
-                float textWidth = getTextWidth("100%");
-                width += textWidth + TEXT_OFFSET;
-            }
         }
 
         // Add padding only if background is enabled
@@ -185,7 +197,7 @@ public class ArmorElement extends Element implements DummyRenderer {
         float height = (float) getSize().y;
 
         // Only render background if not disabled
-        if (!noBackground.getValue()) {
+        if (!noBackground. getValue()) {
             renderBackground(matrices, x, y, width, height);
         }
 
@@ -210,8 +222,7 @@ public class ArmorElement extends Element implements DummyRenderer {
 
         ItemStack[] armor = new ItemStack[4];
 
-        // Get armor in the order: helmet, chestplate, leggings, boots
-        // This matches how ThunderHack does it with . reversed()
+        // Get armor in the order:  helmet, chestplate, leggings, boots
         for (int i = 0; i < 4; i++) {
             try {
                 armor[i] = mc.player.getInventory().getArmorStack(3 - i); // Reverse the order
@@ -238,7 +249,7 @@ public class ArmorElement extends Element implements DummyRenderer {
             if (dummyArmor[i]. isDamageable()) {
                 int maxDamage = dummyArmor[i].getMaxDamage();
                 int damage = (int)(maxDamage * (1.0f - DUMMY_DURABILITY[i]));
-                dummyArmor[i].setDamage(Math.max(0, Math.min(maxDamage - 1, damage)));
+                dummyArmor[i]. setDamage(Math.max(0, Math.min(maxDamage - 1, damage)));
             }
         }
         return dummyArmor;
@@ -277,21 +288,21 @@ public class ArmorElement extends Element implements DummyRenderer {
             }
 
             // Render the item itself
-            renderArmorItem(matrices, context, armorItem, itemX, itemY, isHorizontal);
+            renderArmorItem(matrices, context, armorItem, itemX, itemY);
 
             visibleIndex++;
         }
     }
 
     /**
-     * Render a single armor item with durability information
+     * Render a single armor item with durability bar
      */
     private void renderArmorItem(MatrixStack matrices, DrawContext context, ItemStack item,
-                                 float itemX, float itemY, boolean isHorizontal) {
+                                 float itemX, float itemY) {
 
         // Draw the item icon
         if (! item.isEmpty()) {
-            // Draw the item using DrawContext like ThunderHack does
+            // Draw the item using DrawContext
             context.drawItem(item, (int)itemX, (int)itemY);
 
             // Draw vanilla durability bar if enabled
@@ -303,65 +314,6 @@ public class ArmorElement extends Element implements DummyRenderer {
             if (noBackground.getValue()) {
                 renderTextBackground(matrices, itemX - 1, itemY - 1, ITEM_SIZE + 2, ITEM_SIZE + 2);
             }
-        }
-
-        // Draw durability text if enabled
-        if (showDurabilityText.getValue() && !item.isEmpty() && item.isDamageable()) {
-            renderDurabilityText(matrices, item, itemX, itemY, isHorizontal);
-        }
-    }
-
-    /**
-     * Render durability text with appropriate coloring and positioning
-     */
-    private void renderDurabilityText(MatrixStack matrices, ItemStack item,
-                                      float itemX, float itemY, boolean isHorizontal) {
-
-        int maxDurability = item.getMaxDamage();
-        int damage = item.getDamage();
-        int durability = maxDurability - damage;
-        float durabilityPercent = Math.max(0, Math.min(1, (float) durability / maxDurability));
-
-        // Get appropriate text color
-        Color textColorValue = dynamicColors.getValue() ?
-                getDurabilityColor(durabilityPercent) : textColor.getValue();
-
-        String durabilityText = Math.round(durabilityPercent * 100) + "%";
-
-        float textWidth = getTextWidth(durabilityText);
-        float textHeight = getTextHeight(durabilityText);
-        float textX, textY;
-
-        if (isHorizontal) {
-            // Center text below item (overlapping within the item bounds)
-            textX = itemX + (ITEM_SIZE - textWidth) / 2;
-            textY = itemY + ITEM_SIZE - textHeight; // Position at bottom of item
-        } else {
-            // Place text to the right of item
-            textX = itemX + ITEM_SIZE + TEXT_OFFSET;
-            textY = itemY + (ITEM_SIZE - textHeight) / 2;
-        }
-
-        // Draw text with shadow for better readability
-        renderText(matrices, durabilityText, textX + 0.5f, textY + 0.5f,
-                new Color(0, 0, 0, 128).getRGB());
-        renderText(matrices, durabilityText, textX, textY, textColorValue. getRGB());
-    }
-
-    /**
-     * Get appropriate color based on durability percentage
-     */
-    private Color getDurabilityColor(float durabilityPercent) {
-        if (durabilityPercent <= 0.1f) {
-            return new Color(255, 32, 32); // Bright red for critical durability
-        } else if (durabilityPercent <= 0.25f) {
-            return new Color(255, 64, 64); // Red for very low durability
-        } else if (durabilityPercent <= 0.5f) {
-            return new Color(255, 165, 0); // Orange for low durability
-        } else if (durabilityPercent <= 0.75f) {
-            return new Color(255, 255, 64); // Yellow for medium durability
-        } else {
-            return new Color(64, 255, 64); // Green for good durability
         }
     }
 }

@@ -1,7 +1,7 @@
-package dev.px.leapfrog.UI.Game. Menu;
+package dev.px.leapfrog.UI.Game.Menu;
 
-import dev.px.leapfrog.Manager.Client. StashManager;
-import dev. px.leapfrog. Util.ADT.Stash;
+import dev.px.leapfrog. Manager. Client. StashManager;
+import dev.px.leapfrog.Util. Constructors. Stash;
 import net.minecraft.client.MinecraftClient;
 import net. minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui. Drawable;
@@ -9,10 +9,9 @@ import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui. Selectable;
 import net.minecraft. client.gui.screen.narration.NarrationMessageBuilder;
 import net.minecraft. client.gui.widget.ButtonWidget;
-import net.minecraft. client.gui.widget.TextFieldWidget;
 import net.minecraft. text.Text;
-import net.minecraft.util.Formatting;
-import net. minecraft.util.math.BlockPos;
+import net.minecraft.util. Formatting;
+import net.minecraft. util.math.BlockPos;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -27,9 +26,14 @@ public class StashListWidget implements Drawable, Element, Selectable {
     private final StashManager stashManager;
     private final List<StashCard> cards = new ArrayList<>();
     private double scrollAmount = 0.0;
-    private static final int CARD_HEIGHT = 95;
+    private static final int CARD_HEIGHT = 110; // Increased from 95 to accommodate server info
     private static final int CARD_WIDTH = 420;
     private static final int CARD_SPACING = 10;
+
+    private ButtonWidget filterAllButton;
+    private ButtonWidget filterServerButton;
+    private boolean filterByCurrentServer = false;
+    private String currentServerIp = "";
 
     public StashListWidget(MinecraftClient client, int width, int height, int top, StashManager stashManager) {
         this.client = client;
@@ -37,25 +41,86 @@ public class StashListWidget implements Drawable, Element, Selectable {
         this.height = height;
         this.top = top;
         this.stashManager = stashManager;
+
+        // Initialize filter buttons
+        this.filterAllButton = ButtonWidget.builder(
+                Text.literal("All Servers").formatted(Formatting.WHITE, Formatting.UNDERLINE),
+                (button) -> this.setFilter(false)
+        ).dimensions(this.width / 2 - 210, this.top - 25, 100, 20).build();
+
+        this.filterServerButton = ButtonWidget. builder(
+                Text.literal("This Server").formatted(Formatting.WHITE),
+                (button) -> this.setFilter(true)
+        ).dimensions(this.width / 2 - 105, this.top - 25, 100, 20).build();
+
+        this.updateCurrentServer();
+        this.refresh();
+    }
+
+    private void updateCurrentServer() {
+        if (this.client.getCurrentServerEntry() != null) {
+            this.currentServerIp = this. client.getCurrentServerEntry().address;
+        } else if (this.client.isInSingleplayer()) {
+            this.currentServerIp = "singleplayer";
+        } else {
+            this.currentServerIp = "";
+        }
+    }
+
+    private void setFilter(boolean filterByServer) {
+        this.filterByCurrentServer = filterByServer;
+        this.updateCurrentServer();
+
+        if (filterByServer) {
+            this.filterAllButton.setMessage(Text.literal("All Servers").formatted(Formatting.WHITE));
+            this.filterServerButton. setMessage(Text.literal("This Server").formatted(Formatting.WHITE, Formatting.UNDERLINE));
+        } else {
+            this. filterAllButton.setMessage(Text.literal("All Servers").formatted(Formatting.WHITE, Formatting.UNDERLINE));
+            this.filterServerButton.setMessage(Text.literal("This Server").formatted(Formatting.WHITE));
+        }
+
         this.refresh();
     }
 
     public void refresh() {
         this.cards.clear();
-        for (Stash stash : this.stashManager.getAllStashes()) {
+        List<Stash> stashesToDisplay;
+
+        if (this.filterByCurrentServer && !this.currentServerIp. isEmpty()) {
+            stashesToDisplay = this.stashManager. getStashesByServer(this.currentServerIp);
+        } else {
+            stashesToDisplay = new ArrayList<>(this.stashManager.getAllStashes());
+        }
+
+        for (Stash stash : stashesToDisplay) {
             this.cards.add(new StashCard(stash, this.client, this));
         }
         this.scrollAmount = 0.0;
     }
 
+    public ButtonWidget getFilterAllButton() {
+        return this.filterAllButton;
+    }
+
+    public ButtonWidget getFilterServerButton() {
+        return this.filterServerButton;
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Render filter buttons
+        this.filterAllButton.render(context, mouseX, mouseY, delta);
+        this.filterServerButton.render(context, mouseX, mouseY, delta);
+
         // Render background
         context.fillGradient(0, this.top, this.width, this.top + this.height, 0xC0101010, 0xD0101010);
 
         // Check if empty
         if (this.cards. isEmpty()) {
-            Text emptyText = Text.literal("No stashes registered yet").formatted(Formatting.GRAY, Formatting.ITALIC);
+            String emptyMessage = this.filterByCurrentServer
+                    ?  "No stashes on this server"
+                    : "No stashes registered yet";
+            Text emptyText = Text.literal(emptyMessage).formatted(Formatting. GRAY, Formatting.ITALIC);
             int textWidth = this.client.textRenderer.getWidth(emptyText);
             context.drawText(
                     this.client.textRenderer,
@@ -66,7 +131,10 @@ public class StashListWidget implements Drawable, Element, Selectable {
                     false
             );
 
-            Text helpText = Text.literal("Create stashes in-game to track your bases").formatted(Formatting.DARK_GRAY);
+            String helpMessage = this.filterByCurrentServer
+                    ? "Try viewing all servers or create stashes on this server"
+                    : "Create stashes in-game to track your bases";
+            Text helpText = Text.literal(helpMessage).formatted(Formatting.DARK_GRAY);
             int helpWidth = this.client.textRenderer. getWidth(helpText);
             context.drawText(
                     this.client.textRenderer,
@@ -100,7 +168,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
         // Draw scrollbar if needed
         int totalContentHeight = (CARD_HEIGHT + CARD_SPACING) * this.cards.size() + 10;
         if (totalContentHeight > this.height) {
-            this. renderScrollbar(context);
+            this.renderScrollbar(context);
         }
     }
 
@@ -120,6 +188,14 @@ public class StashListWidget implements Drawable, Element, Selectable {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Check filter buttons first
+        if (this. filterAllButton.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (this.filterServerButton.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+
         if (mouseY < this.top || mouseY > this.top + this.height) {
             return false;
         }
@@ -127,7 +203,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
         int yPos = this.top + 10 - (int) this.scrollAmount;
         int left = this.width / 2 - CARD_WIDTH / 2;
 
-        for (StashCard card : this.cards) {
+        for (StashCard card :  this.cards) {
             if (mouseY >= yPos && mouseY <= yPos + CARD_HEIGHT) {
                 return card.mouseClicked(mouseX, mouseY, left, yPos, button);
             }
@@ -138,6 +214,9 @@ public class StashListWidget implements Drawable, Element, Selectable {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        this.filterAllButton.mouseReleased(mouseX, mouseY, button);
+        this.filterServerButton. mouseReleased(mouseX, mouseY, button);
+
         int yPos = this.top + 10 - (int) this.scrollAmount;
         int left = this.width / 2 - CARD_WIDTH / 2;
 
@@ -177,7 +256,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
     }
 
     public void tick() {
-        for (StashCard card : this.cards) {
+        for (StashCard card : this. cards) {
             card.tick();
         }
     }
@@ -216,17 +295,18 @@ public class StashListWidget implements Drawable, Element, Selectable {
             this.burnButton = ButtonWidget.builder(
                     this.getBurnButtonText(),
                     (button) -> {
-                        if (! this.stash.isBurned()) {
-                            this. stash.markBurned();
-                            button.setMessage(this.getBurnButtonText());
+                        if (this.stash.isBurned()) {
+                            this.stash.unburn();
+                        } else {
+                            this.stash.markBurned();
                         }
-                        // Note: You may want to add an unburn method to Stash class
+                        button.setMessage(this.getBurnButtonText());
                     }
             ).dimensions(0, 0, 90, 20).build();
 
             // Copy position button
             this.copyPosButton = ButtonWidget.builder(
-                    Text.literal("📋 Copy Pos").formatted(Formatting.AQUA),
+                    Text.literal("📋 Copy Pos").formatted(Formatting. AQUA),
                     (button) -> {
                         BlockPos pos = this.stash. getPos();
                         String coords = pos.getX() + " " + pos.getY() + " " + pos.getZ();
@@ -235,7 +315,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
                         if (this.client.player != null) {
                             this.client.player.sendMessage(
                                     Text.literal("Copied to clipboard: ").formatted(Formatting.GRAY)
-                                            .append(Text.literal(coords).formatted(Formatting.WHITE)),
+                                            . append(Text.literal(coords).formatted(Formatting.WHITE)),
                                     false
                             );
                         }
@@ -261,7 +341,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
         }
 
         private int getBorderColor() {
-            if (this. stash.isBurned()) {
+            if (this.stash.isBurned()) {
                 return 0xFFFF0000; // Red
             }
 
@@ -283,6 +363,21 @@ public class StashListWidget implements Drawable, Element, Selectable {
             if (dimKey.contains("the_nether")) return "Nether";
             if (dimKey.contains("the_end")) return "End";
             return dimKey;
+        }
+
+        private String getServerDisplayName() {
+            String serverIp = this.stash.getServerIp();
+            if (serverIp == null || serverIp.isEmpty()) {
+                return "Unknown Server";
+            }
+            if (serverIp.equals("singleplayer")) {
+                return "Singleplayer";
+            }
+            // Truncate long server addresses
+            if (serverIp.length() > 30) {
+                return serverIp.substring(0, 27) + "...";
+            }
+            return serverIp;
         }
 
         public void render(DrawContext context, int x, int y, int mouseX, int mouseY, float delta) {
@@ -323,14 +418,26 @@ public class StashListWidget implements Drawable, Element, Selectable {
                     false
             );
 
-            // === ROW 2: Tag & Chest Count ===
-            Text tagLabel = Text.literal("Tag: ").formatted(Formatting.GRAY);
-            Text tagValue = Text.literal(this.stash.getTag()).formatted(Formatting. YELLOW, Formatting.BOLD);
+            // === ROW 2: Server Info ===
+            Text serverLabel = Text.literal("Server: ").formatted(Formatting. GRAY);
+            Text serverValue = Text.literal(this.getServerDisplayName()).formatted(Formatting. LIGHT_PURPLE, Formatting.BOLD);
             context.drawText(
                     this.client.textRenderer,
-                    tagLabel. copy().append(tagValue),
+                    serverLabel. copy().append(serverValue),
                     x + 10,
-                    y + 38,
+                    y + 36,
+                    0xFFFFFF,
+                    false
+            );
+
+            // === ROW 3: Tag & Chest Count ===
+            Text tagLabel = Text.literal("Tag: ").formatted(Formatting.GRAY);
+            Text tagValue = Text.literal(this.stash. getTag()).formatted(Formatting. YELLOW, Formatting.BOLD);
+            context.drawText(
+                    this.client.textRenderer,
+                    tagLabel.copy().append(tagValue),
+                    x + 10,
+                    y + 50,
                     0xFFFFFF,
                     false
             );
@@ -341,21 +448,21 @@ public class StashListWidget implements Drawable, Element, Selectable {
                     this.client.textRenderer,
                     chestText,
                     x + 120,
-                    y + 38,
+                    y + 50,
                     0x55FFFF,
                     false
             );
 
-            // === ROW 3: Note ===
+            // === ROW 4: Note ===
             Text noteLabel = Text.literal("Note: ").formatted(Formatting.GRAY);
-            String noteStr = this.stash.getNote() != null && ! this.stash.getNote().isEmpty()
+            String noteStr = this.stash.getNote() != null && !this.stash.getNote().isEmpty()
                     ? this.stash.getNote()
                     : "No note";
             Text noteValue = Text.literal(noteStr).formatted(
                     this.stash.getNote() != null && !this.stash.getNote().isEmpty()
                             ?  Formatting.WHITE
                             : Formatting. DARK_GRAY,
-                    Formatting. ITALIC
+                    Formatting.ITALIC
             );
 
             // Truncate note if too long
@@ -363,9 +470,9 @@ public class StashListWidget implements Drawable, Element, Selectable {
             if (this.client.textRenderer.getWidth(fullNote) > CARD_WIDTH - 20) {
                 String truncated = noteStr.substring(0, Math.min(noteStr.length(), 45)) + "...";
                 noteValue = Text.literal(truncated).formatted(
-                        this.stash.getNote() != null && !this.stash. getNote().isEmpty()
+                        this.stash.getNote() != null && !this.stash.getNote().isEmpty()
                                 ? Formatting.WHITE
-                                : Formatting.DARK_GRAY,
+                                : Formatting. DARK_GRAY,
                         Formatting.ITALIC
                 );
             }
@@ -374,19 +481,19 @@ public class StashListWidget implements Drawable, Element, Selectable {
                     this.client.textRenderer,
                     noteLabel.copy().append(noteValue),
                     x + 10,
-                    y + 54,
+                    y + 66,
                     0xFFFFFF,
                     false
             );
 
-            // === ROW 4: Created Date ===
+            // === ROW 5: Created Date ===
             String dateStr = DATE_FORMAT.format(new Date(this.stash.getCreatedAt()));
             Text dateText = Text.literal("Created: " + dateStr).formatted(Formatting.DARK_GRAY);
             context. drawText(
                     this. client.textRenderer,
                     dateText,
                     x + 10,
-                    y + 70,
+                    y + 82,
                     0x666666,
                     false
             );
@@ -395,8 +502,7 @@ public class StashListWidget implements Drawable, Element, Selectable {
             // Burn button
             this.burnButton.setX(x + 220);
             this.burnButton. setY(y + 8);
-            this.burnButton. active = ! this.stash.isBurned(); // Disable if already burned
-            this.burnButton.render(context, mouseX, mouseY, delta);
+            this.burnButton. render(context, mouseX, mouseY, delta);
 
             // Copy position button
             this.copyPosButton.setX(x + 220);
@@ -409,15 +515,15 @@ public class StashListWidget implements Drawable, Element, Selectable {
             this.deleteButton.render(context, mouseX, mouseY, delta);
 
             // Distance indicator (if player is in same dimension)
-            if (this. client.player != null &&
+            if (this.client.player != null &&
                     this.client.world != null &&
-                    this.client.world. getRegistryKey().equals(this.stash.getDimension())) {
+                    this. client.world.getRegistryKey().equals(this.stash.getDimension())) {
 
-                BlockPos playerPos = this.client. player.getBlockPos();
+                BlockPos playerPos = this.client.player. getBlockPos();
                 double distance = Math.sqrt(playerPos.getSquaredDistance(this.stash.getPos()));
 
                 Text distText = Text.literal(String.format("%.0f blocks away", distance))
-                        .formatted(Formatting.GREEN);
+                        . formatted(Formatting.GREEN);
                 context.drawText(
                         this.client.textRenderer,
                         distText,

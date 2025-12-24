@@ -103,6 +103,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new FreeLook());
         register(new HoleESP());
         register(new NameTags());
+        register(new PortalESP());
         register(new RenderAdjustments());
         register(new Shaders());
         register(new StorageESP());

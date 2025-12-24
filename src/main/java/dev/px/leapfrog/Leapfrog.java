@@ -9,7 +9,7 @@ import dev.px.leapfrog.Manager.Thread.*;
 import dev.px.leapfrog.Manager.Visuals.*;
 import dev.px.leapfrog.Util.Release.Release;
 import dev.px.leapfrog.Util.Release.ReleaseHandler;
-import dev.px.leapfrog.Util.Render.NotificationUtil;
+import dev.px.leapfrog.Util.Render.Notification.NotificationUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 
@@ -69,6 +69,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static AccountManager ACCOUNT;
 	public static SoundManager SOUND;
     public static StashManager STASH;
+    public static NotificationManager NOTIFICATION;
 
 
 	/**
@@ -124,6 +125,9 @@ public class Leapfrog implements ClientModInitializer {
 
 		EVENT = new EventManager(); // comes after element & Color manager due to dropdownGUI
 		LOGGER.info("EventManager initialized successfully.");
+
+        NOTIFICATION = new NotificationManager();
+        LOGGER.info("NotificationManager initialized successfully.");
 
 		HOLE = new HoleManager();
 		LOGGER.info("HoleManager initialized successfully.");
