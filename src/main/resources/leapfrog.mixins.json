@@ -35,6 +35,7 @@
 		"Entity.MixinPlayerInventory",
 		"GUI.MixinDeathScreen",
 		"GUI.MixinGameOverlayRenderer",
+        "GUI.MixinHandledScreen",
 		"GUI.MixinScreen",
 		"GUI.MixinSplashOverlay",
 		"GUI.MixinTitleScreen",
