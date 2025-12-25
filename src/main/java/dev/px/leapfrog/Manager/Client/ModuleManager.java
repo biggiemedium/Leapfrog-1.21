@@ -106,6 +106,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new PortalESP());
         register(new RenderAdjustments());
         register(new Shaders());
+        register(new ShulkerViewer());
         register(new StorageESP());
         register(new ViewModel());
 
