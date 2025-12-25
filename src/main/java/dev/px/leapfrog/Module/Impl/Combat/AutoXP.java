@@ -33,6 +33,11 @@ public class AutoXP extends RotationModule {
         super(850);
     }
 
+    @Override
+    protected void onDisable() {
+        Leapfrog.INVENTORY.syncToClient();
+    }
+
     @Subscribe
     public void onPlayerUpdate(PlayerTickEvent event) {
         if (mc.player == null || !timer.passed(delay.getValue().longValue())) return;
