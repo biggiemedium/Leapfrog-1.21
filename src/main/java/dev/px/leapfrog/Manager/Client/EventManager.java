@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Entity.EntityDeathEvent;
 import dev.px.leapfrog.Event.Event;
 import dev.px.leapfrog.Event.Game.KeyPressEvent;
+import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.PlayerConnectEvent;
 import dev.px.leapfrog.Event.Network.PlayerDisconnectEvent;
@@ -39,6 +40,7 @@ public class EventManager implements Global {
     public final DropdownGUI DROPDOWNGUI;
     public final GlowGUI GLOWGUI;
 
+    private final Map<UUID, String> playerNameCache = new HashMap<>();
 
     public EventManager() {
         this.CSGOGUI = new CSGOGUI();
@@ -53,14 +55,29 @@ public class EventManager implements Global {
         if(event.getPacket() instanceof PlayerListS2CPacket packet) {
             if (packet.getActions().contains(PlayerListS2CPacket.Action.ADD_PLAYER)) {
                 for(PlayerListS2CPacket.Entry entry : packet.getPlayerAdditionEntries()) {
-                    Leapfrog.EVENT_BUS.post(new PlayerConnectEvent(entry.profile().getId()));
+                    UUID uuid = entry.profile().getId();
+                    String name = entry.profile().getName();
+
+                    playerNameCache.put(uuid, name);
+
+                    Leapfrog.EVENT_BUS.post(new PlayerConnectEvent(uuid, name));
                 }
             }
         } else if(event.getPacket() instanceof PlayerRemoveS2CPacket packet) {
-            for(UUID id : packet.profileIds()) {
-                Leapfrog.EVENT_BUS.post(new PlayerDisconnectEvent(id));
+            for(UUID id :  packet.profileIds()) {
+                // Get the cached name -> fallback to "Unknown Player" if not found
+                String playerName = playerNameCache.getOrDefault(id, "Unknown Player");
+                Leapfrog.EVENT_BUS.post(new PlayerDisconnectEvent(id, playerName));
+
+                // Remove from cache
+                playerNameCache.remove(id);
             }
         }
+    }
+
+    @Subscribe
+    public void onServerDisconnect(DisconnectEvent event) {
+        playerNameCache.clear();
     }
 
     /**

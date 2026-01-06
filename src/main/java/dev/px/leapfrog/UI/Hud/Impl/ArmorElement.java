@@ -1,9 +1,9 @@
-package dev.px.leapfrog.UI. Hud. Impl;
+package dev.px.leapfrog.UI.Hud.Impl;
 
-import dev.px.leapfrog.Setting. Impl.*;
+import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.UI.Hud.API.DummyRenderer;
 import dev.px.leapfrog.UI.Hud.API.Element;
-import dev.px.leapfrog. Util.Math. Vector. Immutable. Vec2d;
+import dev.px.leapfrog. Util.Math.Vector.Immutable.Vec2d;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;

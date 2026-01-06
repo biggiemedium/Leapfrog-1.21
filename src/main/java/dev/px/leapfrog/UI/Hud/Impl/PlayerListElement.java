@@ -1,4 +1,4 @@
-package dev.px.leapfrog.UI. Hud. Impl;
+package dev.px.leapfrog.UI.Hud.Impl;
 
 import dev.px.leapfrog. Leapfrog;
 import dev.px.leapfrog.Setting. Impl.BooleanSetting;

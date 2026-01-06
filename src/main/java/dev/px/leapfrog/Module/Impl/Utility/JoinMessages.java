@@ -91,11 +91,8 @@ public class JoinMessages extends Module {
         if(isNullCheck()) return;
         if (!showJoins.getValue()) return;
 
-        PlayerEntity player = mc.world.getPlayerByUuid(event.getUuid());
-        if (player == null) return;
-
-        String playerName = player.getName().getString();
-        if (friendsOnly.getValue() && !Leapfrog.SOCIAL.isFriend(playerName)) return;
+        String playerName = event.getPlayerName();
+        if (friendsOnly.getValue() && ! Leapfrog. SOCIAL. isFriend(playerName)) return;
 
         String style = messageStyle.getValue().getName();
 
@@ -131,9 +128,7 @@ public class JoinMessages extends Module {
         if(isNullCheck()) return;
         if (!showLeaves.getValue()) return;
 
-        PlayerEntity player = mc.world.getPlayerByUuid(event.getUuid());
-        String playerName = (player != null) ? player.getName().getString() : "Unknown Player";
-
+        String playerName = event.getPlayerName();
         if (friendsOnly.getValue() && !Leapfrog.SOCIAL.isFriend(playerName)) return;
 
         String style = messageStyle.getValue().getName();

@@ -20,6 +20,7 @@
 		"Accessor.Packet.IMixinExplosionS2CPacket",
 		"Accessor.Packet.IMixinPlayerMoveC2SPacket",
 		"Block.MixinBlockCollisionSpliterator",
+        "Block.MixinBlockItem",
 		"Block.MixinCobWebBlock",
 		"Block.MixinCropBlock",
 		"Block.MixinFarmLandBlock",

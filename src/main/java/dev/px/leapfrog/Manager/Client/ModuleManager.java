@@ -40,6 +40,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new Velocity());
 
         // Exploit
+        register(new AntiGhostBlock());
         register(new AntiHunger());
         register(new Disabler());
         register(new ExtendedFirework());

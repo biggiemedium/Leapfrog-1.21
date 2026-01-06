@@ -4,20 +4,20 @@ import dev.px.leapfrog.Event.Event;
 
 import java.util.UUID;
 
-public class PlayerDisconnectEvent extends Event {
+public class PlayerDisconnectEvent {
+    private final UUID uuid;
+    private final String playerName;
 
-    private UUID uuid;
-
-    public PlayerDisconnectEvent(UUID uuid) {
+    public PlayerDisconnectEvent(UUID uuid, String playerName) {
         this.uuid = uuid;
+        this.playerName = playerName;
     }
 
     public UUID getUuid() {
         return uuid;
     }
 
-    public void setUuid(UUID uuid) {
-        this.uuid = uuid;
+    public String getPlayerName() {
+        return playerName;
     }
-
 }
