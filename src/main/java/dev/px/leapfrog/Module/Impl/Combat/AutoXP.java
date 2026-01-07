@@ -3,6 +3,7 @@ package dev.px.leapfrog.Module.Impl.Combat;
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Manager.Game.InventoryManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
@@ -12,6 +13,7 @@ import dev.px.leapfrog.Util.Math.timer.Timer;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ExperienceBottleItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
 import net.minecraft.util.Hand;
 
@@ -71,7 +73,7 @@ public class AutoXP extends RotationModule {
         if (swing.getValue()) {
             mc.player.swingHand(Hand.MAIN_HAND);
         }
-        Leapfrog.INVENTORY.setSlot(prev);
+        Leapfrog.INVENTORY.syncToClient();
         timer.reset();
     }
 
@@ -96,5 +98,10 @@ public class AutoXP extends RotationModule {
         int maxDura = stack.getMaxDamage();
         int currentDura = stack.getDamage();
         return currentDura == 0 || maxDura == 0;
+    }
+
+    @Override
+    public String getMetaData() {
+        return String.valueOf(Leapfrog.INVENTORY.count(Items.EXPERIENCE_BOTTLE));
     }
 }

@@ -1,11 +1,10 @@
 package dev.px.leapfrog.Util.Game.Entity;
 
+import dev.px.leapfrog.Util.Game.Block.BlockUtil;
 import dev.px.leapfrog.Util.Global;
+import dev.px.leapfrog.Util.Math.MathUtil;
 import dev.px.leapfrog.Util.Math.MovementUtil;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
+import net.minecraft.block.*;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.EntityStatuses;
@@ -95,6 +94,18 @@ public class PlayerUtil implements Global {
         return false;
     }
 
+    public static boolean inWeb(double expandBb)
+    {
+        for (BlockPos blockPos : BlockUtil.getAllInBox(mc.player.getBoundingBox().expand(expandBb)))
+        {
+            BlockState state = mc.world.getBlockState(blockPos);
+            if (state.getBlock() instanceof CobwebBlock)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public static BlockPos getRoundedBlockPos(final double x, final double y, final double z) {
         final int flooredX = MathHelper.floor(x);

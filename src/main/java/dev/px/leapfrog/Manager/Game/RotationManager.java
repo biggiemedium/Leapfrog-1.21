@@ -11,6 +11,7 @@ import dev.px.leapfrog.Event.Player.PlayerUpdateEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderPlayerEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Exploit.RotationAdjustments;
+import dev.px.leapfrog.Util.Game.Entity.PlayerUtil;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Interfaces.MixinHooks.IClientEntityPlayer;
 import dev.px.leapfrog.Util.Math.MathUtil;
@@ -42,6 +43,7 @@ public class RotationManager implements Global {
     private Rotation rotation;
     private int rotateTicks;
 
+
     public RotationManager() {
 
         Leapfrog.EVENT_BUS.register(this);
@@ -64,6 +66,7 @@ public class RotationManager implements Global {
      * @see dev.px.leapfrog.mixin.Entity.MixinClientPlayerEntity#onTickHook(CallbackInfo)
      */
     public void onUpdate() {
+
         if (requests.isEmpty()) {
             rotation = null;
             return;
@@ -172,6 +175,7 @@ public class RotationManager implements Global {
                 mc.player.setYaw(prevJumpYaw);
             }
         }
+
     }
 
     @Subscribe
@@ -214,7 +218,7 @@ public class RotationManager implements Global {
             return;
         }
         mc.player.setYaw(yaw);
-        mc.player.setPitch(pitch);
+        mc.player.setPitch(MathHelper.clamp(pitch, -90.0f, 90.0f));
     }
 
     public void setRotationSilent(final float yaw, final float pitch, final boolean grim) {

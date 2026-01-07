@@ -7,6 +7,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.awt.*;
@@ -83,6 +84,36 @@ public class BlockUtil implements Global {
             }
         }
         return circleblocks;
+    }
+
+    /**
+     * Returns a {@link List} of all the {@link BlockPos} positions in the
+     * given {@link Box} that match the player position level
+     *
+     * @param box
+     * @param pos The player position
+     * @return
+     */
+    public static List<BlockPos> getAllInBox(Box box, BlockPos pos) {
+        final List<BlockPos> intersections = new ArrayList<>();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {
+            for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                intersections.add(new BlockPos(x, pos.getY(), z));
+            }
+        }
+        return intersections;
+    }
+
+    public static List<BlockPos> getAllInBox(Box box) {
+        final List<BlockPos> intersections = new ArrayList<>();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {
+            for (int y = (int) Math.floor(box.minY); y < Math.ceil(box.maxY); y++) {
+                for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                    intersections.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        return intersections;
     }
 
     public static java.util.List<BlockEntity> getBlockEntities() { // this new implementation is so gay

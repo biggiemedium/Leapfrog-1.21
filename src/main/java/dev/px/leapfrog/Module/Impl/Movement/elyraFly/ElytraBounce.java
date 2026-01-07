@@ -52,7 +52,6 @@ public class ElytraBounce extends Mode<ElytraFly> {
 
     private int tickDelay = restartDelay.getValue().intValue();
     private double prevFov;
-    private boolean freeLook = false;
 
     @Override
     public void onEnable() {
@@ -66,9 +65,6 @@ public class ElytraBounce extends Mode<ElytraFly> {
             mc.options.getFovEffectScale().setValue(prevFov);
         }
 
-        if(this.freeLook && Leapfrog.MODULE.isModuleToggled(FreeLook.class)) {
-            Leapfrog.MODULE.getModule(FreeLook.class).setToggled(false);
-        }
     }
 
     @Subscribe
@@ -81,12 +77,6 @@ public class ElytraBounce extends Mode<ElytraFly> {
             if (checkConditions(mc.player) && sprint.getValue()) {
                 mc.player.setSprinting(true);
             }
-        }
-
-        // For visuals
-        if(!Leapfrog.MODULE.isModuleToggled(FreeLook.class)) {
-            this.freeLook = true;
-            Leapfrog.MODULE.getModule(FreeLook.class).setToggled(true);
         }
 
         if(checkConditions(mc.player)) {

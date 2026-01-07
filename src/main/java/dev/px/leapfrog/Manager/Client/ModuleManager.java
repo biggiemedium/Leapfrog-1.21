@@ -80,6 +80,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new AutoFish());
         //register(new AutoGG());
         register(new DeathAdjustments());
+        register(new AutoSign());
         register(new AutoTool());
         register(new ChestSwap());
         register(new FarmAdjustments());

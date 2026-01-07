@@ -13,6 +13,7 @@
 		"Accessor.IMixinRenderTickCounterDynamic",
 		"Accessor.IMixinWorldRenderer",
 		"Accessor.GUI.IMixinScreen",
+      "Accessor.GUI.IMixinAbstractSignEditScreen",
 		"Accessor.Entity.IMixinBeaconBlockEntity",
 		"Accessor.Entity.IMixinFireworkRocketEntity",
 		"Accessor.Entity.IMixinLivingEntity",

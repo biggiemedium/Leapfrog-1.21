@@ -105,7 +105,7 @@ public class Scaffold extends BlockPlacementModule {
         }
 
         // Don't rotate if standing still
-        if(!MovementUtil.isMoving()) {
+        if(!MovementUtil.isMoving() && !mc.options.jumpKey.isPressed()) {
             return;
         }
 
