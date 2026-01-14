@@ -99,7 +99,7 @@ public class NotificationRenderer implements Global {
         drawRoundedShadow(vg, x, y + 1f, boxWidth, boxHeight,
                 DROPDOWN_CORNER_RADIUS, DROPDOWN_SHADOW_BLUR, shadowColor);
 
-        // Draw main background with subtle gradient + rounded corners
+        // Draw main background with subtle gradient.json + rounded corners
         drawRoundedGradient(vg, x, y, boxWidth, boxHeight,
                 DROPDOWN_CORNER_RADIUS, bgTopColor, bgBottomColor);
 
@@ -134,8 +134,8 @@ public class NotificationRenderer implements Global {
     }
 
     /**
-     * Draws a rounded rectangle with vertical gradient
-     * This fixes the issue where gradient rect wasn't rounded
+     * Draws a rounded rectangle with vertical gradient.json
+     * This fixes the issue where gradient.json rect wasn't rounded
      */
     private void drawRoundedGradient(long vg, float x, float y, float width, float height,
                                      float radius, Color topColor, Color bottomColor) {
@@ -144,7 +144,7 @@ public class NotificationRenderer implements Global {
             NanoVG.nvgBeginPath(vg);
             NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
 
-            // Create vertical gradient paint
+            // Create vertical gradient.json paint
             NVGColor top = NVGColor.mallocStack(stack);
             top.r(topColor.getRed() / 255f);
             top.g(topColor.getGreen() / 255f);
@@ -236,7 +236,7 @@ public class NotificationRenderer implements Global {
         drawRoundedShadow(vg, x + 1f, y + 2f, boxWidth, boxHeight,
                 SIDE_CORNER_RADIUS, SIDE_SHADOW_BLUR, shadowColor);
 
-        // Draw main background with subtle gradient + rounded corners
+        // Draw main background with subtle gradient.json + rounded corners
         drawRoundedGradient(vg, x, y, boxWidth, boxHeight,
                 SIDE_CORNER_RADIUS, bgTopColor, bgBottomColor);
 

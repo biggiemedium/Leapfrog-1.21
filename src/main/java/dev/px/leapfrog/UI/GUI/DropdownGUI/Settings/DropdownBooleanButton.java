@@ -74,18 +74,18 @@ public class DropdownBooleanButton extends DropdownSettingButton<Boolean> {
             NanoVGRenderer.fill(vg);
         }
 
-        // Draw the actual toggle track with gradient
+        // Draw the actual toggle track with gradient.json
         NanoVGRenderer.beginPath(vg);
         NanoVGRenderer.roundedRect(vg, toggleX + 0.5f, toggleY + 0.5f,
                 TOGGLE_WIDTH - 1f, TOGGLE_HEIGHT - 1f, TOGGLE_RADIUS - 0.5f);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            // Apply animated gradient based on toggle state
+            // Apply animated gradient.json based on toggle state
             float progress = (float) toggleAnimation.getAnimationFactor();
             float hoverProgress = (float) hoverAnimation.getAnimationFactor() * 0.15f;
 
             if (progress > 0.01f) {
-                // ON state - with animated gradient
+                // ON state - with animated gradient.json
                 NVGColor startColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(0, 180 + (int)(hoverProgress * 75)), stack);
                 NVGColor endColor = ColorUtil.getNVGColor(ColorUtil.getClientColor(60, 200 + (int)(hoverProgress * 55)), stack);
 
@@ -94,7 +94,7 @@ public class DropdownBooleanButton extends DropdownSettingButton<Boolean> {
                         startColor, endColor, paint);
                 NanoVG.nvgFillPaint(vg, paint);
             } else {
-                // OFF state - with subtle gradient
+                // OFF state - with subtle gradient.json
                 NVGColor trackColor = NVGColor.calloc(stack);
                 trackColor.r(0.22f + hoverProgress);
                 trackColor.g(0.22f + hoverProgress);
@@ -128,14 +128,14 @@ public class DropdownBooleanButton extends DropdownSettingButton<Boolean> {
 
         NanoVGRenderer.fill(vg);
 
-        // Draw the knob with gradient
+        // Draw the knob with gradient.json
         NanoVGRenderer.beginPath(vg);
         NanoVG.nvgCircle(vg, knobX, knobY, KNOB_RADIUS);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             float hoverProgress = (float) hoverAnimation.getAnimationFactor() * 0.1f;
 
-            // Create gradient for knob
+            // Create gradient.json for knob
             NVGColor topColor = NVGColor.calloc(stack);
             topColor.r(1.0f);
             topColor.g(1.0f);

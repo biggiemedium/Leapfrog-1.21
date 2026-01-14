@@ -322,7 +322,7 @@ public class SpeedElement extends Element implements DummyRenderer {
             NanoVGRenderer.setStrokeWidth(vg, lineWidth.getValue().floatValue());
             NanoVGRenderer.stroke(vg);
 
-            // Add gradient fill under the curve
+            // Add gradient.json fill under the curve
             NanoVGRenderer.beginPath(vg);
 
             // Recreate path and close to bottom
@@ -347,7 +347,7 @@ public class SpeedElement extends Element implements DummyRenderer {
             NanoVGRenderer.lineTo(vg, x, y + height);
             NanoVGRenderer.closePath(vg);
 
-            // Create gradient fill
+            // Create gradient.json fill
             Color fillTop = new Color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), 100);
             Color fillBottom = new Color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), 20);
 

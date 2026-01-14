@@ -119,7 +119,7 @@ public class GlowKeybindSettingRenderer extends GlowSettingRenderer<BindSetting>
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             if (isListening) {
-                // Pulsing gradient when listening
+                // Pulsing gradient.json when listening
                 float pulseIntensity = 0.15f + pulseProgress * 0.1f;
                 NVGColor topColor = NVGColor.calloc(stack);
                 topColor.r(pulseIntensity + 0.05f);

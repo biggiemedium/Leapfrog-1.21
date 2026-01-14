@@ -2,48 +2,45 @@ package dev.px.leapfrog.Event.Render.Shaders;
 
 import dev.px.leapfrog.Event.Event;
 import net.minecraft.client.gl.PostEffectProcessor;
+import net.minecraft.client.util.math.MatrixStack;
 import org.ladysnake.satin.api.managed.ManagedShaderEffect;
 
 public class RenderShaderEvent extends Event {
 
-    private final ManagedShaderEffect shader;
-    private final String shaderName;
+    private final MatrixStack matrices;
     private final float tickDelta;
-    private final PostEffectProcessor processor;
 
-    public RenderShaderEvent(ManagedShaderEffect shader, String shaderName, float tickDelta) {
-        this.shader = shader;
-        this.shaderName = shaderName;
+    /**
+     * @param matrices
+     */
+    public RenderShaderEvent(MatrixStack matrices, float tickDelta) {
+        this.matrices = matrices;
         this.tickDelta = tickDelta;
-        this.processor = shader.getShaderEffect();
     }
 
     /**
-     * Gets the shader effect being rendered
+     * @return
      */
-    public ManagedShaderEffect getShader() {
-        return shader;
+    public MatrixStack getMatrices() {
+        return matrices;
     }
 
     /**
-     * Gets the shader name
-     */
-    public String getShaderName() {
-        return shaderName;
-    }
-
-    /**
-     * Gets the tick delta
+     * @return
      */
     public float getTickDelta() {
         return tickDelta;
     }
 
-    /**
-     * Gets the post effect processor
-     */
-    public PostEffectProcessor getProcessor() {
-        return processor;
+    public static class BlockEntities extends RenderShaderEvent {
+        /**
+         * @param matrices
+         * @param tickDelta
+         */
+        public BlockEntities(MatrixStack matrices, float tickDelta)
+        {
+            super(matrices, tickDelta);
+        }
     }
 
 }

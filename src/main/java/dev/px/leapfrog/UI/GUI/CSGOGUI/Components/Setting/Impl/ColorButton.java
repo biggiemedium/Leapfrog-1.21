@@ -86,7 +86,7 @@ public class ColorButton extends SettingButton<Color> {
                 new Color(20, 20, 20)
         );
 
-        // Draw horizontal color gradient strips
+        // Draw horizontal color gradient.json strips
         int strips = 50;
         float stripWidth = COLOR_SLIDER_WIDTH / strips;
 
@@ -127,7 +127,7 @@ public class ColorButton extends SettingButton<Color> {
                 new Color(20, 20, 20)
         );
 
-        // Draw alpha gradient - Now using the thinner width and centered
+        // Draw alpha gradient.json - Now using the thinner width and centered
         float alphaSliderCenterX = alphaSliderX + (ALPHA_SLIDER_WIDTH - ALPHA_SLIDER_FILLED_WIDTH) / 2;
         for (int i = 0; i < alphaSliderHeight; i++) {
             float alpha = 1.0f - ((float) i / alphaSliderHeight);

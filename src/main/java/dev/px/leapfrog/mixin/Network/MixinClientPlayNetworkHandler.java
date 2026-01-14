@@ -1,6 +1,7 @@
 package dev.px.leapfrog.mixin.Network;
 
 import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
+import dev.px.leapfrog.Event.Network.GameJoinEvent;
 import dev.px.leapfrog.Event.Player.PlayerDeathEvent;
 import dev.px.leapfrog.Event.World.WorldLoadChunkEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -15,6 +16,7 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
 import net.minecraft.network.packet.s2c.play.DeathMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
 import net.minecraft.text.Text;
 import net.minecraft.world.chunk.WorldChunk;
@@ -81,4 +83,9 @@ public class MixinClientPlayNetworkHandler {
         }
     }
 
+    @Inject(method = "onGameJoin", at = @At("HEAD"))
+    public void hookGameJoin(GameJoinS2CPacket packet, CallbackInfo ci) {
+        GameJoinEvent event = new GameJoinEvent();
+        Leapfrog.EVENT_BUS.post(event);
+    }
 }

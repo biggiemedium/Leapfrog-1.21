@@ -266,8 +266,8 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
-     * Creates a gradient rounded rectangle with four corner colors
-     * Implements functionality similar to the GLSL gradient shader
+     * Creates a gradient.json rounded rectangle with four corner colors
+     * Implements functionality similar to the GLSL gradient.json shader
      *
      * @param vg NanoVG context
      * @param x X position
@@ -304,7 +304,7 @@ public class NanoVGRenderer implements Global {
             color4 = new Color(color4.getRed(), color4.getGreen(), color4.getBlue(),
                     Math.max(0, Math.min(255, (int)(color4.getAlpha() * alpha))));
 
-            /* Draw first diagonal gradient (top-left to bottom-right) */
+            /* Draw first diagonal gradient.json (top-left to bottom-right) */
             nvgBeginPath(vg);
             NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
 
@@ -316,7 +316,7 @@ public class NanoVGRenderer implements Global {
             NanoVG.nvgFillPaint(vg, diagonalPaint);
             NanoVG.nvgFill(vg);
 
-            /* Draw second diagonal gradient (top-right to bottom-left) */
+            /* Draw second diagonal gradient.json (top-right to bottom-left) */
             nvgBeginPath(vg);
             NanoVG.nvgRoundedRect(vg, x, y, width, height, radius);
 
@@ -358,7 +358,7 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
-     * Creates a gradient rounded rectangle using the client's color scheme
+     * Creates a gradient.json rounded rectangle using the client's color scheme
      *
      * @param vg NanoVG context
      * @param x X position
@@ -531,7 +531,7 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
-     * Create a linear gradient
+     * Create a linear gradient.json
      * @param vg NanoVG context
      * @param sx Start X
      * @param sy Start Y
@@ -561,7 +561,7 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
-     * Create a radial gradient
+     * Create a radial gradient.json
      * @param vg NanoVG context
      * @param cx Center X
      * @param cy Center Y
@@ -591,7 +591,7 @@ public class NanoVGRenderer implements Global {
     }
 
     /**
-     * Create a box gradient (for shadows, glows, etc.)
+     * Create a box gradient.json (for shadows, glows, etc.)
      * @param vg NanoVG context
      * @param x X position
      * @param y Y position

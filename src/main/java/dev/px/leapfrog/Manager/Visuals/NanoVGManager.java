@@ -271,7 +271,7 @@ public class NanoVGManager implements Global {
     }
 
     /**
-     * Draw a horizontal gradient rectangle
+     * Draw a horizontal gradient.json rectangle
      * @param x X position
      * @param y Y position
      * @param width Width
@@ -290,7 +290,7 @@ public class NanoVGManager implements Global {
     }
 
     /**
-     * Draw a vertical gradient rectangle
+     * Draw a vertical gradient.json rectangle
      * @param x X position
      * @param y Y position
      * @param width Width

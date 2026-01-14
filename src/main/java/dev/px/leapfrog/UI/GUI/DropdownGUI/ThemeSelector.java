@@ -514,7 +514,7 @@ public class ThemeSelector implements IScroll {
     }
 
     /**
-     * Renders an individual theme item with spinning gradient
+     * Renders an individual theme item with spinning gradient.json
      */
     private void renderThemeItem(long vg, AccentColor theme, float x, float y,
                                  boolean hovered, boolean selected, float rotationAngle) {

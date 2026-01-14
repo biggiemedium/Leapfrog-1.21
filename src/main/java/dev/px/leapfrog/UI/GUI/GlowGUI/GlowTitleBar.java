@@ -33,7 +33,7 @@ public class GlowTitleBar implements IComponent {
         float width = (float) size.x;
         float height = (float) size.y;
 
-        // Title bar background (very subtle gradient)
+        // Title bar background (very subtle gradient.json)
         NanoVG.nvgBeginPath(vg);
         NanoVG.nvgRect(vg, x, y, width, height);
 

@@ -149,7 +149,7 @@ public class R6ESP extends Mode<ESP> {
 
         BufferRenderer.drawWithGlobalProgram(buffer. end());
 
-        // Draw health bar with smooth color gradient
+        // Draw health bar with smooth color gradient.json
         buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         // Smooth color transition:  Green (100%) -> Yellow (50%) -> Orange (25%) -> Red (0%)

@@ -71,6 +71,11 @@ public class MixinGameRenderer {
         RenderSystem.applyModelViewMatrix();
     }
 
+    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderHand(Lnet/minecraft/client/render/Camera;FLorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
+    public void onRenderHand(RenderTickCounter tickCounter, CallbackInfo ci) {
+        Leapfrog.SHADER.reloadShaders();
+    }
+
 
     /**
      * Modifies the block interaction range value before it's passed to findCrosshairTarget

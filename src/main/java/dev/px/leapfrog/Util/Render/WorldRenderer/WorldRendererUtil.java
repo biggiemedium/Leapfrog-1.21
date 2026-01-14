@@ -447,7 +447,7 @@ public class WorldRendererUtil implements Global {
      * @param maxY The max y of the box
      * @param maxZ The max z of the box
      * @param startColor The color at the bottom of the box
-     * @param endColor The color at the top of the box (for gradient effect)
+     * @param endColor The color at the top of the box (for gradient.json effect)
      * @param buffer The buffer builder to add vertices to
      * @param matrix The matrix stack position matrix
      */
@@ -459,25 +459,25 @@ public class WorldRendererUtil implements Global {
         buffer.vertex(matrix, maxX, minY, maxZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), 0);
         buffer.vertex(matrix, maxX, minY, minZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), 0);
 
-        // North face (gradient)
+        // North face (gradient.json)
         buffer.vertex(matrix, minX, minY, minZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, minX, maxY, minZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
         buffer.vertex(matrix, maxX, maxY, minZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
         buffer.vertex(matrix, maxX, minY, minZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
 
-        // South face (gradient)
+        // South face (gradient.json)
         buffer.vertex(matrix, minX, minY, maxZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, maxX, minY, maxZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, maxX, maxY, maxZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
         buffer.vertex(matrix, minX, maxY, maxZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
 
-        // East face (gradient)
+        // East face (gradient.json)
         buffer.vertex(matrix, maxX, minY, minZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, maxX, maxY, minZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
         buffer.vertex(matrix, maxX, maxY, maxZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
         buffer.vertex(matrix, maxX, minY, maxZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
 
-        // West face (gradient)
+        // West face (gradient.json)
         buffer.vertex(matrix, minX, minY, minZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, minX, minY, maxZ).color(startColor.getRed(), startColor.getGreen(), startColor.getBlue(), startColor.getAlpha());
         buffer.vertex(matrix, minX, maxY, maxZ).color(endColor.getRed(), endColor.getGreen(), endColor.getBlue(), endColor.getAlpha());
@@ -491,12 +491,12 @@ public class WorldRendererUtil implements Global {
     }
 
     /**
-     * Draws a glowing (gradient) box with specified dimensions at a specified position
+     * Draws a glowing (gradient.json) box with specified dimensions at a specified position
      * @param stack The matrix stack
      * @param box The bounding box
      * @param height Additional height above the box
      * @param startColor The color at the bottom of the box
-     * @param endColor The color at the top of the box (for gradient effect)
+     * @param endColor The color at the top of the box (for gradient.json effect)
      */
     public static void drawGlowingBox(MatrixStack stack, Box box, float height, Color startColor, Color endColor) {
         Camera camera = mc.gameRenderer.getCamera();
@@ -537,7 +537,7 @@ public class WorldRendererUtil implements Global {
      * @param baseColor Base color for the glow effect
      */
     public static void drawBlockGlow(MatrixStack stack, Box box, float glowHeight, Color baseColor) {
-        // Create a transparent version of the color for the gradient
+        // Create a transparent version of the color for the gradient.json
         Color topColor = new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(), 0);
 
         // Draw the glowing box that extends above the original box
