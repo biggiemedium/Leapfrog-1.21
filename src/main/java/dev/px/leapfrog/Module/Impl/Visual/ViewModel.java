@@ -1,5 +1,6 @@
 package dev.px.leapfrog.Module.Impl.Visual;
 
+import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;

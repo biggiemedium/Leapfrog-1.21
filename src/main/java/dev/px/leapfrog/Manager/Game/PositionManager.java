@@ -1,12 +1,18 @@
 package dev.px.leapfrog.Manager.Game;
 
 import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Network.Packet.PacketSneakEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec2d;
 import dev.px.leapfrog.Util.Math.Vector.Immutable.Vec3d;
+import dev.px.leapfrog.Util.Network.PacketUtil;
 import dev.px.leapfrog.mixin.Entity.MixinClientPlayerEntity;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+
+import static net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY;
+import static net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY;
 
 public class PositionManager implements Global {
 
@@ -27,8 +33,11 @@ public class PositionManager implements Global {
      */
     private boolean omniSprinting;
 
+    private boolean packetSneaking;
+
     public PositionManager() {
         Leapfrog.EVENT_BUS.register(this);
+
         this.position = new Vec3d(0, 0, 0);
         this.rotations = new Vec2d(0, 0);
         this.onGround = false;
@@ -152,5 +161,23 @@ public class PositionManager implements Global {
         this.onGround = false;
         this.onGroundTicks = 0;
         this.offGroundTicks = 0;
+    }
+
+    public void setPacketSneaking(final boolean packetSneaking) {
+        this.packetSneaking = packetSneaking;
+        if (packetSneaking) {
+            PacketUtil.sendPacket(new ClientCommandC2SPacket(mc.player, PRESS_SHIFT_KEY));
+        }
+        else
+        {
+            PacketUtil.sendPacket(new ClientCommandC2SPacket(mc.player, RELEASE_SHIFT_KEY));
+        }
+    }
+
+    @Subscribe
+    public void onPacketSneak(PacketSneakEvent event) {
+        if(packetSneaking) {
+            event.cancel();
+        }
     }
 }

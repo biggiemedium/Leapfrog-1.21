@@ -221,6 +221,7 @@ public class RotationManager implements Global {
         mc.player.setPitch(MathHelper.clamp(pitch, -90.0f, 90.0f));
     }
 
+
     public void setRotationSilent(final float yaw, final float pitch, final boolean grim) {
         if(isNullCheck()) return;
         if (grim) {
@@ -243,6 +244,15 @@ public class RotationManager implements Global {
         } else {
             PacketUtil.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, mc.player.isOnGround()));
         }
+    }
+
+    public void setRotationSilentSync() {
+        float yaw = mc.player.getYaw();
+        float pitch = mc.player.getPitch();
+        setRotation(new Rotation(MAX_VALUE, yaw, pitch, true));
+        PacketUtil.sendPacket(new PlayerMoveC2SPacket.Full(
+                mc.player.getX(), mc.player.getY(), mc.player.getZ(), yaw, pitch, mc.player.isOnGround()));
+        // Managers.NETWORK.sendSequencedPacket((s) -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, s));
     }
 
     /**

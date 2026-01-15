@@ -38,18 +38,33 @@ import java.awt.*;
  * Renders shaders over entities, items, and more creating interesting effects
  * @see dev.px.leapfrog.mixin.Render.MixinWorldRenderer
  */
-@Beta
-@Module. ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
+
+@Module.ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
 public class Shaders extends Module {
 
-    // Entity filtering
+    // Entity filtering + color
     private final BooleanSetting items = new BooleanSetting("Items", this, true);
+    private final ColorSetting itemColor = new ColorSetting("Item Color", this, new Color(200, 100, 0), () -> !items.getValue() || getModeName().equals("Rainbow"));
+
+
     private final BooleanSetting crystals = new BooleanSetting("Crystals", this, true);
+    private final ColorSetting crystalColor = new ColorSetting("Crystal Color", this, new Color(200, 100, 200), () -> !crystals.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting players = new BooleanSetting("Players", this, true);
+    private final ColorSetting playerColor = new ColorSetting("Player Color", this, new Color(200, 60, 60), () -> !players.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting monsters = new BooleanSetting("Monsters", this, true);
+    private final ColorSetting monsterColor = new ColorSetting("Monster Color", this, new Color(200, 60, 60), () -> !monsters.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting animals = new BooleanSetting("Animals", this, true);
+    private final ColorSetting animalColor = new ColorSetting("Animal Color", this, new Color(0, 200, 0), () -> !animals.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting projectiles = new BooleanSetting("Projectiles", this, true);
+    private final ColorSetting projectileColor = new ColorSetting("Projectile Color", this, new Color(200, 100, 200), () -> !projectiles.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting hands = new BooleanSetting("Hands", this, true);
+    private final ColorSetting handsColor = new ColorSetting("Hands Color", this, new Color(0, 100, 255), () -> !hands.getValue() || getModeName().equals("Rainbow"));
+
     private final BooleanSetting texture = new BooleanSetting("Texture", this, true);
 
     // Shader mode
@@ -69,21 +84,13 @@ public class Shaders extends Module {
     private final BooleanSetting glow = new BooleanSetting("Glow", this, false);
     private final NumberSetting glowRadius = new NumberSetting("Glow Radius", this, 1.0f, 0.1f, 3.0f, 1);
 
-    // Gradient mode settings
-    private final NumberSetting gradientFactor = new NumberSetting("Gradient Factor", this, 8.0f, 0.1f, 10.0f, 0.5f, () -> ! isGradientMode());
-    private final NumberSetting gradientSpeed = new NumberSetting("Gradient Speed", this, 0.3f, 0.01f, 1f, 2, () -> !isGradientMode());
+    // Gradient mode
+    private final NumberSetting gradientFactor = new NumberSetting("Gradient Factor", this, 8.0f, 0.1f, 10.0f, 1, () -> !getModeName().equals("Gradient"));
+    private final NumberSetting gradientSpeed = new NumberSetting("Gradient Speed", this, 0.3f, 0.01f, 1f, 2, () -> !getModeName().equals("Gradient"));
 
-    // Rainbow mode settings
-    private final NumberSetting rainbowSpeed = new NumberSetting("Rainbow Speed", this, 0.005f, 0.001f, 0.02f, 0.001f, () -> !isRainbowMode());
+    // Rainbow mode
+    private final NumberSetting rainbowSpeed = new NumberSetting("Rainbow Speed", this, 0.005f, 0.001f, 0.02f, 3, () -> !getModeName().equals("Rainbow"));
 
-    // Color settings for entities
-    private final ColorSetting playerColor = new ColorSetting("Player Color", this, new Color(200, 60, 60), () -> !players.getValue() || isRainbowMode());
-    private final ColorSetting monsterColor = new ColorSetting("Monster Color", this, new Color(200, 60, 60), () -> !monsters.getValue() || isRainbowMode());
-    private final ColorSetting animalColor = new ColorSetting("Animal Color", this, new Color(0, 200, 0), () -> !animals.getValue() || isRainbowMode());
-    private final ColorSetting crystalColor = new ColorSetting("Crystal Color", this, new Color(200, 100, 200), () -> !crystals.getValue() || isRainbowMode());
-    private final ColorSetting itemColor = new ColorSetting("Item Color", this, new Color(200, 100, 0), () -> !items.getValue() || isRainbowMode());
-    private final ColorSetting projectileColor = new ColorSetting("Projectile Color", this, new Color(200, 100, 200), () -> !projectiles.getValue() || isRainbowMode());
-    private final ColorSetting handsColor = new ColorSetting("Hands Color", this, new Color(0, 100, 255), () -> !hands.getValue() || isRainbowMode());
 
     private float shaderTime = 0.0f;
     private boolean ignoreEntityRender = false;
@@ -486,18 +493,6 @@ public class Shaders extends Module {
 
     private boolean isOffMode() {
         return getModeName().equals("Off");
-    }
-
-    private boolean isGradientMode() {
-        return getModeName().equals("Gradient");
-    }
-
-    private boolean isRainbowMode() {
-        return getModeName().equals("Rainbow");
-    }
-
-    public boolean isIgnoringEntityRender() {
-        return ignoreEntityRender;
     }
 
     private enum ShaderType {

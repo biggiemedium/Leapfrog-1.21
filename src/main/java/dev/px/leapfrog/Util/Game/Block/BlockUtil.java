@@ -1,7 +1,9 @@
 package dev.px.leapfrog.Util.Game.Block;
 
 import dev.px.leapfrog.Util.Global;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.Item;
@@ -18,6 +20,75 @@ import java.util.Set;
 
 public class BlockUtil implements Global {
     public static final HashMap<Item, Color> SHULKER_COLORS = new HashMap<>();
+
+    // All blocks that are resistant to explosions
+    private static final Set<Block> BLAST_RESISTANT = new ReferenceOpenHashSet<>(Set.of(
+            Blocks.OBSIDIAN,
+            Blocks.ANVIL,
+            Blocks.ENCHANTING_TABLE,
+            Blocks.ENDER_CHEST,
+            Blocks.BEACON
+    ));
+    // All blocks that are unbreakable with tools in survival mode
+    private static final Set<Block> UNBREAKABLE = new ReferenceOpenHashSet<>(Set.of(
+            Blocks.BEDROCK,
+            Blocks.COMMAND_BLOCK,
+            Blocks.CHAIN_COMMAND_BLOCK,
+            Blocks.END_PORTAL_FRAME,
+            Blocks.BARRIER
+    ));
+
+    private static final Set<Block> SNEAK_BLOCKS = Set.of(
+            Blocks.CHEST,
+            Blocks.ENDER_CHEST,
+            Blocks.TRAPPED_CHEST,
+            Blocks.CRAFTING_TABLE,
+            Blocks.FURNACE,
+            Blocks.BLAST_FURNACE,
+            Blocks.FLETCHING_TABLE,
+            Blocks.CARTOGRAPHY_TABLE,
+            Blocks.ENCHANTING_TABLE,
+            Blocks.SMITHING_TABLE,
+            Blocks.STONECUTTER,
+            Blocks.JUKEBOX,
+            Blocks.NOTE_BLOCK,
+            Blocks.SHULKER_BOX,
+            Blocks.BLACK_SHULKER_BOX,
+            Blocks.BLUE_SHULKER_BOX,
+            Blocks.LIGHT_BLUE_SHULKER_BOX,
+            Blocks.GREEN_SHULKER_BOX,
+            Blocks.CYAN_SHULKER_BOX,
+            Blocks.BROWN_SHULKER_BOX,
+            Blocks.GRAY_SHULKER_BOX,
+            Blocks.LIGHT_GRAY_SHULKER_BOX,
+            Blocks.LIME_SHULKER_BOX,
+            Blocks.MAGENTA_SHULKER_BOX,
+            Blocks.ORANGE_SHULKER_BOX,
+            Blocks.PINK_SHULKER_BOX,
+            Blocks.PURPLE_SHULKER_BOX,
+            Blocks.RED_SHULKER_BOX,
+            Blocks.WHITE_SHULKER_BOX,
+            Blocks.YELLOW_SHULKER_BOX,
+            Blocks.ACACIA_TRAPDOOR,
+            Blocks.BAMBOO_TRAPDOOR,
+            Blocks.BIRCH_TRAPDOOR,
+            Blocks.CHERRY_TRAPDOOR,
+            Blocks.COPPER_TRAPDOOR,
+            Blocks.EXPOSED_COPPER_TRAPDOOR,
+            Blocks.OXIDIZED_COPPER_TRAPDOOR,
+            Blocks.WAXED_COPPER_TRAPDOOR,
+            Blocks.WAXED_EXPOSED_COPPER_TRAPDOOR,
+            Blocks.WAXED_OXIDIZED_COPPER_TRAPDOOR,
+            Blocks.WEATHERED_COPPER_TRAPDOOR,
+            Blocks.SPRUCE_TRAPDOOR,
+            Blocks.WARPED_TRAPDOOR,
+            Blocks.IRON_TRAPDOOR,
+            Blocks.DARK_OAK_TRAPDOOR,
+            Blocks.JUNGLE_TRAPDOOR,
+            Blocks.MANGROVE_TRAPDOOR,
+            Blocks.OAK_TRAPDOOR,
+            Blocks.CRIMSON_TRAPDOOR
+    );
 
     static {
         SHULKER_COLORS.put(Items.SHULKER_BOX, new Color(142, 108, 142));
@@ -38,25 +109,6 @@ public class BlockUtil implements Global {
         SHULKER_COLORS.put(Items.MAGENTA_SHULKER_BOX, new Color(183, 61, 172));
         SHULKER_COLORS.put(Items.PINK_SHULKER_BOX, new Color(239, 135, 166));
     }
-    public static final Set<Block> SNEAK_BLOCKS = Set.of(
-            Blocks.CHEST,
-            Blocks.ENDER_CHEST,
-            Blocks.TRAPPED_CHEST,
-            Blocks.CRAFTING_TABLE,
-            Blocks.FURNACE,
-            Blocks.BLAST_FURNACE,
-            Blocks.FLETCHING_TABLE,
-            Blocks.CARTOGRAPHY_TABLE,
-            Blocks.ENCHANTING_TABLE,
-            Blocks.SMITHING_TABLE,
-            Blocks.STONECUTTER,
-            Blocks.ANVIL,
-            Blocks.CHIPPED_ANVIL,
-            Blocks.DAMAGED_ANVIL,
-            Blocks.JUKEBOX,
-            Blocks.NOTE_BLOCK
-    );
-
 
     /**
      * @author SalHack Client
@@ -135,5 +187,51 @@ public class BlockUtil implements Global {
             }
         }
         return chunks;
+    }
+
+    public static boolean isBlastResistant(BlockPos pos) {
+        if (mc.world == null)
+        {
+            return false;
+        }
+        return isBlastResistant(mc.world.getBlockState(pos).getBlock());
+    }
+
+    /**
+     * @param state
+     * @return
+     */
+    public static boolean isBlastResistant(BlockState state) {
+        return isBlastResistant(state.getBlock());
+    }
+
+
+    /**
+     * @param block
+     * @return
+     */
+    public static boolean isBlastResistant(Block block) {
+        return BLAST_RESISTANT.contains(block);
+    }
+
+    /**
+     * Returns <tt>true</tt> if the block state can only be placed on if the
+     * player is holding shift
+     *
+     * @return <tt>true</tt> if the block state requires sneaking to be
+     * placed on
+     */
+    public static boolean isSneakBlock(BlockState state) {
+        return isSneakBlock(state.getBlock());
+    }
+
+    /**
+     * Returns <tt>true</tt> if the block can only be placed on if the player
+     * is holding shift
+     *
+     * @return <tt>true</tt> if the block requires sneaking to be placed on
+     */
+    public static boolean isSneakBlock(Block block) {
+        return SNEAK_BLOCKS.contains(block);
     }
 }

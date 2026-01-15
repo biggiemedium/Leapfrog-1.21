@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin.Input;
 
+import dev.px.leapfrog.Event.Network.Packet.PacketSneakEvent;
 import dev.px.leapfrog.Event.World.WorldAttackBlockEvent;
 import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Leapfrog;
@@ -79,4 +80,12 @@ public abstract class MixinClientPlayerInteractionManager {
             cir.cancel();
         }
     }
+
+    @Redirect(method = "interactBlockInternal", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;shouldCancelInteraction()Z"))
+    private boolean hookRedirectInteractBlockInternal$shouldCancelInteraction(ClientPlayerEntity player) {
+        PacketSneakEvent packetSneakingEvent = new PacketSneakEvent();
+        Leapfrog.EVENT_BUS.post(packetSneakingEvent);
+        return player.isSneaking() || packetSneakingEvent.isCancelled();
+    }
+
 }

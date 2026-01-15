@@ -119,6 +119,18 @@ public class MathUtil implements Global {
         return intersections;
     }
 
+    public static List<BlockPos> getAllInBox(Box box) {
+        final List<BlockPos> intersections = new ArrayList<>();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {
+            for (int y = (int) Math.floor(box.minY); y < Math.ceil(box.maxY); y++) {
+                for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                    intersections.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        return intersections;
+    }
+
     public static BlockPos getClientRoundedPosition(final double x, final double y, final double z) {
         final int flooredX = MathHelper.floor(x);
         final int flooredY = (int) Math.round(y);

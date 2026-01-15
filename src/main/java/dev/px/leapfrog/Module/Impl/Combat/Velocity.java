@@ -15,6 +15,7 @@ public class Velocity extends Module {
     private ModeSetting mode = new ModeSetting("Mode", this)
             .add(new StandardVelocity("Standard", this))
             .add(new GrimVelocity("Grim", this))
+            .add(new GrimThreeVelocity("Grim V3", this))
             .add(new BufferAbuseVelocity("Buffer Abuse", this))
             .add(new TickVelocity("Tick", this))
             .add(new GroundVelocity("Ground", this))
