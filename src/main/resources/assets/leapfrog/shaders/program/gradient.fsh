@@ -1,133 +1,98 @@
 #version 150
 
-#define TWO_PI 6.28318530718f
-
 uniform sampler2D DiffuseSampler;
 in vec2 texCoord;
+in vec2 oneTexel;
 out vec4 fragColor;
-
-uniform mat4 ProjMat;
+uniform int quality;
+uniform int lineWidth;
 uniform vec2 InSize;
-uniform vec2 OutSize;
 
-//
-uniform int sobel;
+uniform float alpha0;
+uniform float alpha1;
+uniform float alpha2;
 
-uniform vec2 texelSize;
-uniform int samples;
-uniform int steps;
-uniform vec4 color;
-uniform vec4 color1;
-uniform float factor;
+uniform vec2 resolution;
 uniform float time;
+uniform int oct;
 
-uniform int fastOutline;
-uniform float radius;
-uniform int glow;
-uniform float glowRadius;
 
-// Computes the distance from a vec2 to the nearest texture edge
-vec4 computeEdgeDistance(vec2 coords)
-{
-    vec4 color = vec4(0.0f);
+uniform float factor;
+uniform float moreGradient;
 
-    if (fastOutline != 1)
-    {
-        float closest = radius * 2.0f + 2.0f;
-        for (float x = -radius; x <= radius; x++)
-        {
-            for (float y = -radius; y <= radius; y++)
-            {
-                vec4 currentColor = texture(DiffuseSampler, texCoord + vec2(texelSize.x * x, texelSize.y * y));
-                if (currentColor.a > 0)
-                {
-                    float currentDist = sqrt(x * x + y * y);
-                    if (currentDist < closest)
-                    {
-                        closest = currentDist;
-                        color = currentColor;
-                    }
-                }
-            }
-        }
 
-        return vec4(color.rgb, closest);
-    }
-
-    float minDist = radius * 2.0f;
-    float stepSize = radius / float(steps);
-    for (float r = stepSize; r < radius; r += stepSize)
-    {
-        for (int i = 0; i < samples; ++i)
-        {
-            float angle = float(i) * TWO_PI / float(samples);
-            vec2 offset = vec2(cos(angle), sin(angle)) * r;
-            vec2 offsetCoord = coords + offset * texelSize;
-
-            vec4 offsetTex = texture(DiffuseSampler, offsetCoord);
-            if (offsetTex.a > 0.0)
-            {
-                float dist = length(offset);
-                minDist = min(minDist, dist);
-                color = offsetTex;
-
-                if (minDist <= radius)
-                {
-                    return vec4(color.rgb, minDist);
-                }
-            }
-        }
-    }
-
-    return vec4(color.rgb, minDist);
+float random(vec2 pos) {
+    return fract(sin(dot(pos.xy, vec2(12.9898, 78.233))) * 43758.5453123);
 }
 
-void main()
-{
-    vec4 centerTex = texture(DiffuseSampler, texCoord);
+float noise(vec2 pos) {
+    vec2 i = floor(pos);
+    vec2 f = fract(pos);
+    float a = random(i + vec2(0.0, 0.0));
+    float b = random(i + vec2(1.0, 0.0));
+    float c = random(i + vec2(0.0, 1.0));
+    float d = random(i + vec2(1.0, 1.0));
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u. x) + (d - b) * u.x * u.y;
+}
 
-    if (centerTex.a > 0.0)
-    {
-        vec3 colorFill = color.rgb;
-        if (sobel != 0)
-        {
-            colorFill = centerTex.rgb;
-        }
-        float distance = sqrt(gl_FragCoord.x * gl_FragCoord.x + gl_FragCoord.y * gl_FragCoord.y) + time;
-        distance = distance / factor;
-        distance = ((sin(distance) + 1.0) / 2.0);
-        float j = 1.0 - distance;
-        float r = colorFill.r * distance + color1.r * j;
-        float g = colorFill.g * distance + color1.g * j;
-        float b = colorFill.b * distance + color1.b * j;
-        float a = color.a * distance + color1.a * j;
-        fragColor = vec4(r, g, b, a);
+float fbm(vec2 pos) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(cos(0.1), sin(0.5), -sin(0.5), cos(0.5));
+    for (int i=0; i < oct; i++) {
+        v += a * noise(pos);
+        a *= 0.5;
     }
-    else
-    {
-        vec4 edgeDist = computeEdgeDistance(texCoord);
+    return v;
+}
 
-        vec3 colorOutline = color.rgb;
-        if (sobel != 0)
-        {
-            colorOutline = edgeDist.rgb;
-        }
-        if (radius > 0.0f && edgeDist.a <= radius)
-        {
-            if (glow != 0)
-            {
-                float alpha = edgeDist.a / radius;
-                float transform = 1.0f - pow(alpha, glowRadius);
-                fragColor = vec4(colorOutline.rgb, transform);
+vec3 getColor(vec4 centerCol) {
+    float minrz = min(resolution.x, resolution.y);
+    vec2 p = (((vec2(2.0, 2.0) * gl_FragCoord.xy) - resolution. xy) * vec2((moreGradient / min(resolution.x, resolution.y)), (moreGradient / min(resolution.x, resolution.y))));
+
+    float t = 0.0;
+
+    float time2 = 3.0 * time / 2.0;
+
+    vec2 q = vec2(0.0);
+    q.x = fbm(p + 0.00);
+    q.y = fbm(p + vec2(1.0));
+
+    vec4 temp = vec4(vec3(noise(p + vec2(1.0)), noise(p + factor * q + vec2(1.7, 9.2) + 0.15 * time2), noise(p + factor * q + vec2(8.3, 2.8) + 0.126 * time2)), alpha2);
+    return vec3(temp[0], temp[1], temp[2]);
+}
+
+void main() {
+    vec4 centerCol = texture(DiffuseSampler, texCoord);
+
+    if (centerCol.a != 0) {
+        fragColor = vec4(getColor(centerCol), alpha2);
+    } else {
+        float alphaOutline = 0;
+        vec3 colorFinal = vec3(-1);
+
+        for (int x = -quality; x < quality; x++) {
+            for (int y = -quality; y < quality; y++) {
+
+                vec2 offset = vec2(x, y);
+                vec2 coord = texCoord + offset * oneTexel;
+                vec4 t = texture(DiffuseSampler, coord);
+
+                if (t.a != 0)
+                if (alpha0 == -1.0) {
+                    alphaOutline += alpha1 * 255.0 > 0 ? max(0, (lineWidth - distance(vec2(x, y), vec2(0))) / (alpha1 * 255.0)) : 1;
+                }
+                else {
+                    fragColor = vec4(getColor(centerCol), alpha0);
+                    return;
+                }
             }
-            else
-            {
-                fragColor = vec4(colorOutline.rgb, 1.0f);
-            }
         }
-        else
-        {
-            fragColor = vec4(0.0f);
+
+        if (alphaOutline > 0) {
+            colorFinal = getColor(centerCol);
         }
+        fragColor = vec4(colorFinal, alphaOutline);
     }
 }

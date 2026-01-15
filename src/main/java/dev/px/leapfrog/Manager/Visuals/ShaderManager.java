@@ -98,15 +98,14 @@ public class ShaderManager implements Global {
             setup.run();
             framebuffer.clear(false);
             mcFramebuffer.beginWrite(false);
-            RenderSystem.enableBlend();
+            RenderSystem. enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ZERO, GlStateManager.DstFactor.ONE);
             RenderSystem.backupProjectionMatrix();
             bufOut.draw(bufOut.textureWidth, bufOut.textureHeight, false);
             RenderSystem.restoreProjectionMatrix();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.disableBlend();
+            RenderSystem. disableBlend();
         }
-
     }
 
     public VertexConsumerProvider createVertexConsumers(VertexConsumerProvider parent, Color color) {

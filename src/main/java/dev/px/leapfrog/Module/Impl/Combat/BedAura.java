@@ -37,7 +37,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-@Module. ModuleInterface(name = "Bed Aura", type = Type.Combat, description = "Attempts to kill enemies with beds")
+@Module.ModuleInterface(name = "Bed Aura", type = Type.Combat, description = "Attempts to kill enemies with beds")
 public class BedAura extends BlockPlacementModule {
 
     private final BooleanSetting players = new BooleanSetting("Players", this, true);
