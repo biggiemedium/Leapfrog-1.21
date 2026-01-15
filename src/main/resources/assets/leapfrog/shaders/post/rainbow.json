@@ -12,7 +12,7 @@
       "uniforms": []
     },
     {
-      "name": "blit",
+      "name":  "blit",
       "intarget": "swap",
       "outtarget": "bufOut",
       "uniforms": []

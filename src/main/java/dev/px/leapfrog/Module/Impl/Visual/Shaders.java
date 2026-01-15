@@ -1,33 +1,33 @@
-package dev.px. leapfrog.Module. Impl. Visual;
+package dev.px.leapfrog.Module. Impl. Visual;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Network.GameJoinEvent;
-import dev.px.leapfrog.Event. Player.PlayerTickEvent;
-import dev.px.leapfrog.Event.Render.Entity.RenderCrystalEvent;
-import dev.px.leapfrog.Event.Render.Entity.RenderEntityEvent;
+import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px. leapfrog.Event. Render.Entity.RenderCrystalEvent;
+import dev.px.leapfrog.Event. Render.Entity.RenderEntityEvent;
 import dev.px. leapfrog.Event. Render.Entity.RenderHandEvent;
-import dev.px.leapfrog.Event.Render.Entity.RenderPlayerEvent;
-import dev.px.leapfrog.Event.Render.RenderNametagEvent;
-import dev.px.leapfrog.Event.Render. Shaders.RenderShaderEvent;
+import dev.px. leapfrog.Event. Render.Entity.RenderPlayerEvent;
+import dev.px. leapfrog.Event. Render.RenderNametagEvent;
+import dev.px. leapfrog.Event. Render. Shaders.RenderShaderEvent;
 import dev.px.leapfrog. Leapfrog;
-import dev. px.leapfrog.Manager.Visuals.ShaderManager;
+import dev. px.leapfrog.Manager. Visuals.ShaderManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
-import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Setting. Impl.*;
 import dev.px.leapfrog. Util.Game. Entity.EntityUtil;
-import dev. px.leapfrog. Util.Release. Beta;
-import dev.px.leapfrog.mixin.Accessor.IMixinWorldRenderer;
+import dev.px.leapfrog.Util.Release. Beta;
+import dev.px.leapfrog.mixin.Accessor. IMixinWorldRenderer;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.render. VertexConsumerProvider;
-import net.minecraft.client.render. entity.EntityRenderer;
+import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft. entity.LivingEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
+import net. minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net. minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.entity.projectile.thrown.ExperienceBottleEntity;
+import net.minecraft. entity.projectile.thrown.ExperienceBottleEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.ladysnake.satin.api.managed.ManagedShaderEffect;
@@ -39,7 +39,7 @@ import java.awt.*;
  * @see dev.px.leapfrog.mixin.Render.MixinWorldRenderer
  */
 @Beta
-@Module.ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
+@Module. ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
 public class Shaders extends Module {
 
     // Entity filtering
@@ -56,14 +56,12 @@ public class Shaders extends Module {
     private final ModeSetting mode = new ModeSetting("Mode", this)
             .add(new SubMode("Outline"))
             .add(new SubMode("Gradient"))
-            .add(new SubMode("Marble"))
             .add(new SubMode("Rainbow"))
-            .add(new SubMode("Image"))
             .setDefault("Outline");
 
     // Base settings
     private final NumberSetting lineWidth = new NumberSetting("Line Width", this, 1.5f, 0.1f, 10.0f, 0.1f);
-    private final NumberSetting quality = new NumberSetting("Quality", this, 10.0f, 2.0f, 32.0f, 1.0f);
+    private final NumberSetting quality = new NumberSetting("Quality", this, 10.0f, 2.0f, 32.0f, 1);
     private final NumberSetting opacity = new NumberSetting("Opacity", this, 0.35f, 0.0f, 1.0f, 2);
     private final NumberSetting renderDistance = new NumberSetting("Render Distance", this, 50.0f, 10.0f, 200.0f, 0);
 
@@ -72,19 +70,14 @@ public class Shaders extends Module {
     private final NumberSetting glowRadius = new NumberSetting("Glow Radius", this, 1.0f, 0.1f, 3.0f, 1);
 
     // Gradient mode settings
-    private final ColorSetting gradientColor = new ColorSetting("Gradient Color", this, new Color(255, 255, 255), () -> ! isGradientMode());
     private final NumberSetting gradientFactor = new NumberSetting("Gradient Factor", this, 8.0f, 0.1f, 10.0f, 0.5f, () -> ! isGradientMode());
     private final NumberSetting gradientSpeed = new NumberSetting("Gradient Speed", this, 0.3f, 0.01f, 1f, 2, () -> !isGradientMode());
-
-    // Marble mode settings
-    private final NumberSetting marbleFlow = new NumberSetting("Marble Flow", this, 0.003f, 0.001f, 0.01f, 0.001f, () -> !isMarbleMode());
 
     // Rainbow mode settings
     private final NumberSetting rainbowSpeed = new NumberSetting("Rainbow Speed", this, 0.005f, 0.001f, 0.02f, 0.001f, () -> !isRainbowMode());
 
     // Color settings for entities
-    private final ColorSetting selfColor = new ColorSetting("Self Color", this, new Color(200, 60, 60), () -> isRainbowMode());
-    private final ColorSetting playerColor = new ColorSetting("Player Color", this, new Color(200, 60, 60), () -> ! players.getValue() || isRainbowMode());
+    private final ColorSetting playerColor = new ColorSetting("Player Color", this, new Color(200, 60, 60), () -> !players.getValue() || isRainbowMode());
     private final ColorSetting monsterColor = new ColorSetting("Monster Color", this, new Color(200, 60, 60), () -> !monsters.getValue() || isRainbowMode());
     private final ColorSetting animalColor = new ColorSetting("Animal Color", this, new Color(0, 200, 0), () -> !animals.getValue() || isRainbowMode());
     private final ColorSetting crystalColor = new ColorSetting("Crystal Color", this, new Color(200, 100, 200), () -> !crystals.getValue() || isRainbowMode());
@@ -106,10 +99,8 @@ public class Shaders extends Module {
 
         switch (currentMode) {
             case "Outline" -> renderWithShader(event, ShaderType.DEFAULT, lineThickness);
-            case "Gradient" -> renderWithShader(event, ShaderType. GRADIENT, lineThickness);
-            case "Marble" -> renderWithShader(event, ShaderType.MARBLE, lineThickness);
+            case "Gradient" -> renderWithShader(event, ShaderType.GRADIENT, lineThickness);
             case "Rainbow" -> renderWithShader(event, ShaderType.RAINBOW, lineThickness);
-            case "Image" -> renderWithShader(event, ShaderType.IMAGE, lineThickness);
         }
     }
 
@@ -130,9 +121,7 @@ public class Shaders extends Module {
         switch (currentMode) {
             case "Outline" -> applyHandShader(shaderManager, ShaderType.DEFAULT, lineThickness, event);
             case "Gradient" -> applyHandShader(shaderManager, ShaderType.GRADIENT, lineThickness, event);
-            case "Marble" -> applyHandShader(shaderManager, ShaderType.MARBLE, lineThickness, event);
             case "Rainbow" -> applyHandShader(shaderManager, ShaderType.RAINBOW, lineThickness, event);
-            case "Image" -> applyHandShader(shaderManager, ShaderType.IMAGE, lineThickness, event);
         }
     }
 
@@ -157,36 +146,59 @@ public class Shaders extends Module {
 
     private void setupShader(ManagedShaderEffect shaderEffect, ShaderType shaderType, float lineThickness) {
         switch (shaderType) {
-            case GRADIENT:
-                // Only set uniforms that the gradient shader actually uses
-                shaderEffect.setUniformValue("alpha0", -1.0f);
-                shaderEffect.setUniformValue("alpha1", ((Number) opacity.getValue()).floatValue());
-                shaderEffect. setUniformValue("alpha2", ((Number) opacity.getValue()).floatValue());
-                shaderEffect.setUniformValue("lineWidth", (int) lineThickness);
-                shaderEffect.setUniformValue("quality", ((Number) quality.getValue()).intValue());
-                shaderEffect.setUniformValue("oct", 4);
-                shaderEffect.setUniformValue("factor", ((Number) gradientFactor.getValue()).floatValue());
-                shaderEffect. setUniformValue("moreGradient", 8.0f);
-                shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
-                shaderEffect. setUniformValue("time", shaderTime);
-                break;
             case DEFAULT:
+                // Required uniforms for outline shader
                 shaderEffect.setUniformValue("sobel", 1);
                 shaderEffect.setUniformValue("texelSize", 1.0f / mc.getWindow().getScaledWidth(), 1.0f / mc. getWindow().getScaledHeight());
-                shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
-                shaderEffect.setUniformValue("steps", 4);
                 shaderEffect.setUniformValue("color", 1.0f, 1.0f, 1.0f, ((Number) opacity.getValue()).floatValue());
-                shaderEffect. setUniformValue("radius", outline. getValue() ?  lineThickness : 0.0f);
+                shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
+                shaderEffect. setUniformValue("steps", 4);
+                shaderEffect. setUniformValue("dots", 0);
+                shaderEffect.setUniformValue("dotRadius", 2);
+                shaderEffect.setUniformValue("fastOutline", 1);
+
+                if (outline.getValue()) {
+                    shaderEffect.setUniformValue("radius", lineThickness);
+                } else {
+                    shaderEffect.setUniformValue("radius", 0.0f);
+                }
+
                 shaderEffect.setUniformValue("glow", glow.getValue() ? 1 : 0);
                 shaderEffect.setUniformValue("glowRadius", ((Number) glowRadius.getValue()).floatValue());
                 break;
-            case MARBLE:
-                shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
-                shaderEffect.setUniformValue("time", shaderTime);
-                break;
-            case RAINBOW:
+
+            case GRADIENT:
+                // Gradient shader uniforms
+                shaderEffect.setUniformValue("alpha0", -1.0f);
+                shaderEffect.setUniformValue("alpha1", ((Number) opacity.getValue()).floatValue());
+                shaderEffect.setUniformValue("alpha2", ((Number) opacity.getValue()).floatValue());
+                shaderEffect.setUniformValue("lineWidth", (int) lineThickness);
+                shaderEffect. setUniformValue("quality", ((Number) quality.getValue()).intValue());
+                shaderEffect.setUniformValue("oct", 4);
+                shaderEffect.setUniformValue("factor", ((Number) gradientFactor.getValue()).floatValue());
+                shaderEffect.setUniformValue("moreGradient", 8.0f);
                 shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
                 shaderEffect. setUniformValue("time", shaderTime);
+                break;
+
+            case RAINBOW:
+                // Rainbow shader uniforms
+                shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
+                shaderEffect.setUniformValue("texelSize", 1.0f / mc.getWindow().getScaledWidth(), 1.0f / mc.getWindow().getScaledHeight());
+                shaderEffect.setUniformValue("color", 1.0f, 1.0f, 1.0f, ((Number) opacity.getValue()).floatValue());
+                shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
+                shaderEffect.setUniformValue("steps", 4);
+                shaderEffect.setUniformValue("time", shaderTime);
+                shaderEffect.setUniformValue("fastOutline", 1);
+
+                if (outline.getValue()) {
+                    shaderEffect.setUniformValue("radius", lineThickness);
+                } else {
+                    shaderEffect.setUniformValue("radius", 0.0f);
+                }
+
+                shaderEffect.setUniformValue("glow", glow.getValue() ? 1 : 0);
+                shaderEffect.setUniformValue("glowRadius", ((Number) glowRadius.getValue()).floatValue());
                 break;
         }
 
@@ -201,24 +213,37 @@ public class Shaders extends Module {
 
         shaderManager.applyShader(shaderEffect, () -> {
             Color handColor = handsColor.getValue();
-            shaderEffect.setUniformValue("sobel", 0);
-            shaderEffect.setUniformValue("texelSize", 1.0f / mc. getWindow().getScaledWidth(), 1.0f / mc.getWindow().getScaledHeight());
-            shaderEffect. setUniformValue("color",
-                    handColor.getRed() / 255.0f,
-                    handColor.getGreen() / 255.0f,
-                    handColor.getBlue() / 255.0f,
-                    ((Number) opacity.getValue()).floatValue()
-            );
-            shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
-            shaderEffect.setUniformValue("steps", 4);
-            shaderEffect.setUniformValue("radius", outline.getValue() ? lineThickness : 0.0f);
-            shaderEffect.setUniformValue("glow", glow. getValue() ? 1 : 0);
-            shaderEffect. setUniformValue("glowRadius", ((Number) glowRadius.getValue()).floatValue());
+
+            // Common uniforms for DEFAULT/outline shader
+            if (shaderType == ShaderType.DEFAULT) {
+                shaderEffect. setUniformValue("sobel", 0);
+                shaderEffect.setUniformValue("texelSize", 1.0f / mc.getWindow().getScaledWidth(), 1.0f / mc.getWindow().getScaledHeight());
+                shaderEffect.setUniformValue("color",
+                        handColor.getRed() / 255.0f,
+                        handColor.getGreen() / 255.0f,
+                        handColor. getBlue() / 255.0f,
+                        ((Number) opacity.getValue()).floatValue()
+                );
+                shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
+                shaderEffect.setUniformValue("steps", 4);
+                shaderEffect.setUniformValue("dots", 0);
+                shaderEffect.setUniformValue("dotRadius", 2);
+                shaderEffect.setUniformValue("fastOutline", 1);
+
+                if (outline.getValue()) {
+                    shaderEffect.setUniformValue("radius", lineThickness);
+                } else {
+                    shaderEffect.setUniformValue("radius", 0.0f);
+                }
+
+                shaderEffect.setUniformValue("glow", glow.getValue() ? 1 : 0);
+                shaderEffect.setUniformValue("glowRadius", ((Number) glowRadius.getValue()).floatValue());
+            }
 
             switch (shaderType) {
                 case GRADIENT:
                     shaderEffect.setUniformValue("alpha0", -1.0f);
-                    shaderEffect.setUniformValue("alpha1", ((Number) opacity.getValue()).floatValue());
+                    shaderEffect. setUniformValue("alpha1", ((Number) opacity.getValue()).floatValue());
                     shaderEffect.setUniformValue("alpha2", ((Number) opacity.getValue()).floatValue());
                     shaderEffect.setUniformValue("lineWidth", (int) lineThickness);
                     shaderEffect.setUniformValue("quality", ((Number) quality.getValue()).intValue());
@@ -228,15 +253,24 @@ public class Shaders extends Module {
                     shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
                     shaderEffect.setUniformValue("time", shaderTime);
                     break;
-                case MARBLE:
-                    shaderEffect. setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
-                    shaderEffect.setUniformValue("texelSize", 1.0f / mc.getWindow().getScaledWidth(), 1.0f / mc.getWindow().getScaledHeight());
-                    shaderEffect.setUniformValue("time", shaderTime);
-                    break;
                 case RAINBOW:
+                    // Rainbow hand shader uniforms
                     shaderEffect.setUniformValue("resolution", (float) mc.getWindow().getScaledWidth(), (float) mc.getWindow().getScaledHeight());
                     shaderEffect.setUniformValue("texelSize", 1.0f / mc.getWindow().getScaledWidth(), 1.0f / mc.getWindow().getScaledHeight());
+                    shaderEffect.setUniformValue("color", 1.0f, 1.0f, 1.0f, ((Number) opacity.getValue()).floatValue());
+                    shaderEffect.setUniformValue("samples", ((Number) quality.getValue()).intValue());
+                    shaderEffect.setUniformValue("steps", 4);
                     shaderEffect.setUniformValue("time", shaderTime);
+                    shaderEffect.setUniformValue("fastOutline", 1);
+
+                    if (outline.getValue()) {
+                        shaderEffect.setUniformValue("radius", lineThickness);
+                    } else {
+                        shaderEffect.setUniformValue("radius", 0.0f);
+                    }
+
+                    shaderEffect.setUniformValue("glow", glow.getValue() ? 1 : 0);
+                    shaderEffect.setUniformValue("glowRadius", ((Number) glowRadius.getValue()).floatValue());
                     break;
             }
 
@@ -257,7 +291,7 @@ public class Shaders extends Module {
         Vec3d playerPos = mc.player.getPos();
         Vec3d camera = mc.gameRenderer.getCamera().getPos();
 
-        for (Entity entity : mc.world. getEntities()) {
+        for (Entity entity : mc.world.getEntities()) {
             if (entity == mc.player) {
                 continue;
             }
@@ -266,7 +300,7 @@ public class Shaders extends Module {
                 continue;
             }
 
-            if(!((IMixinWorldRenderer) mc.worldRenderer).getFrustum().isVisible(entity.getBoundingBox())) {
+            if(! ((IMixinWorldRenderer) mc.worldRenderer).getFrustum().isVisible(entity. getBoundingBox())) {
                 continue;
             }
 
@@ -325,7 +359,7 @@ public class Shaders extends Module {
         EntityRenderer<Entity> entityRenderer = (EntityRenderer<Entity>) mc.getEntityRenderDispatcher().getRenderer(fakePlayerEntity);
         matrixStack.push();
         matrixStack.translate(0.0, -100000000.0, 0.0);
-        entityRenderer.render(fakePlayerEntity, fakePlayerEntity.getYaw(), tickDelta, matrixStack, vertexConsumerProvider, 0);
+        entityRenderer. render(fakePlayerEntity, fakePlayerEntity.getYaw(), tickDelta, matrixStack, vertexConsumerProvider, 0);
         matrixStack.pop();
 
         ignoreEntityRender = false;
@@ -341,10 +375,10 @@ public class Shaders extends Module {
             return crystals.getValue();
         }
         if (entity instanceof ItemEntity) {
-            return items.getValue();
+            return items. getValue();
         }
         if (entity instanceof ExperienceBottleEntity || entity instanceof EnderPearlEntity) {
-            return projectiles. getValue();
+            return projectiles.getValue();
         }
         if (EntityUtil.isMonster(entity)) {
             return monsters.getValue();
@@ -358,9 +392,6 @@ public class Shaders extends Module {
 
     private Color getEntityColor(Entity entity) {
         if (entity instanceof PlayerEntity) {
-            if (entity == mc.player) {
-                return selfColor.getValue();
-            }
             return playerColor.getValue();
         }
         if (entity instanceof EndCrystalEntity) {
@@ -386,9 +417,7 @@ public class Shaders extends Module {
         return switch (shaderType) {
             case DEFAULT -> shaderManager.getFilledShaderEffect();
             case GRADIENT -> shaderManager.getGradientShaderEffect();
-            case MARBLE -> shaderManager.getGlowingShaderEffect();
             case RAINBOW -> shaderManager.getRainbowShaderEffect();
-            case IMAGE -> shaderManager.getImageShaderEffect();
         };
     }
 
@@ -396,9 +425,6 @@ public class Shaders extends Module {
         switch (shaderType) {
             case GRADIENT:
                 shaderTime += ((Number) gradientSpeed.getValue()).floatValue();
-                break;
-            case MARBLE:
-                shaderTime += ((Number) marbleFlow.getValue()).floatValue();
                 break;
             case RAINBOW:
                 shaderTime += ((Number) rainbowSpeed.getValue()).floatValue();
@@ -420,7 +446,7 @@ public class Shaders extends Module {
             return;
         }
 
-        if (!ignoreEntityRender && ! texture.getValue() && shouldRenderEntity(event.getEntity()) &&
+        if (! ignoreEntityRender && ! texture.getValue() && shouldRenderEntity(event.getEntity()) &&
                 mc.player.squaredDistanceTo(event.getEntity()) <= renderDistance.getValue().floatValue() * renderDistance.getValue().floatValue()) {
             event.cancel();
         }
@@ -432,8 +458,8 @@ public class Shaders extends Module {
             return;
         }
 
-        if (!ignoreEntityRender && !texture. getValue() && crystals.getValue() &&
-                mc.player.squaredDistanceTo(event.getEndCrystalEntity()) <= renderDistance. getValue().floatValue() * renderDistance.getValue().floatValue()) {
+        if (!ignoreEntityRender && !texture.getValue() && crystals.getValue() &&
+                mc.player.squaredDistanceTo(event.getEndCrystalEntity()) <= renderDistance.getValue().floatValue() * renderDistance.getValue().floatValue()) {
             event.cancel();
         }
     }
@@ -466,10 +492,6 @@ public class Shaders extends Module {
         return getModeName().equals("Gradient");
     }
 
-    private boolean isMarbleMode() {
-        return getModeName().equals("Marble");
-    }
-
     private boolean isRainbowMode() {
         return getModeName().equals("Rainbow");
     }
@@ -481,8 +503,6 @@ public class Shaders extends Module {
     private enum ShaderType {
         DEFAULT,
         GRADIENT,
-        MARBLE,
-        RAINBOW,
-        IMAGE
+        RAINBOW
     }
 }

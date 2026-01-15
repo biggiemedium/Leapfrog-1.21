@@ -48,8 +48,6 @@ public class ShaderManager implements Global {
 
     public ManagedShaderEffect filledShaderEffect;
     public ManagedShaderEffect gradientShaderEffect;
-    public ManagedShaderEffect imageShaderEffect;
-    public ManagedShaderEffect glowingShaderEffect;
     public ManagedShaderEffect rainbowShaderEffect;
 
     public ShaderManager() {
@@ -62,7 +60,7 @@ public class ShaderManager implements Global {
      * @see dev.px.leapfrog.mixin.Render.MixinGameRenderer#onRenderHand(RenderTickCounter, CallbackInfo) 
      */
     public void reloadShaders() {
-        if (framebuffer == null || filledShaderEffect == null || gradientShaderEffect == null || imageShaderEffect == null || glowingShaderEffect == null) {
+        if (framebuffer == null || filledShaderEffect == null || gradientShaderEffect == null) {
             reloadShadersInternal();
         }
     }
@@ -71,8 +69,6 @@ public class ShaderManager implements Global {
         framebuffer = new ShaderFrameBuffer(mc.getFramebuffer().textureWidth, mc.getFramebuffer().textureHeight);
         filledShaderEffect = ShaderEffectManager.getInstance().manage(Identifier.of("leapfrog", "shaders/post/outline.json"));
         gradientShaderEffect = ShaderEffectManager.getInstance().manage(Identifier.of("leapfrog", "shaders/post/gradient.json"));
-        imageShaderEffect = ShaderEffectManager.getInstance().manage(Identifier.of("leapfrog", "shaders/post/image.json"));
-        glowingShaderEffect = ShaderEffectManager.getInstance().manage(Identifier.of("leapfrog", "shaders/post/glowing.json"));
         rainbowShaderEffect = ShaderEffectManager.getInstance().manage(Identifier.of("leapfrog", "shaders/post/rainbow.json"));
     }
 
@@ -139,14 +135,6 @@ public class ShaderManager implements Global {
 
     public ManagedShaderEffect getGradientShaderEffect() {
         return gradientShaderEffect;
-    }
-
-    public ManagedShaderEffect getImageShaderEffect() {
-        return imageShaderEffect;
-    }
-
-    public ManagedShaderEffect getGlowingShaderEffect() {
-        return glowingShaderEffect;
     }
 
     public ManagedShaderEffect getRainbowShaderEffect() {
