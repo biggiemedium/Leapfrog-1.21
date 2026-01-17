@@ -71,6 +71,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static SoundManager SOUND;
     public static StashManager STASH;
     public static NotificationManager NOTIFICATION;
+    public static ArmorManager ARMOR;
 
 
 	/**
@@ -166,6 +167,8 @@ public class Leapfrog implements ClientModInitializer {
 		SESSION = new SessionManager();
 		LOGGER.info("SessionManager initialized successfully.");
 
+        ARMOR = new ArmorManager(INVENTORY);
+        LOGGER.info("ArmorManager initialized successfully.");
 
         NotificationUtil.initialize();
 		RenderUtil.initShaders();
