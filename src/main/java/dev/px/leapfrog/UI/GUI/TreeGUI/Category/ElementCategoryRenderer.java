@@ -1,4 +1,4 @@
-package dev. px.leapfrog.UI.GUI.TreeGUI.Category;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Category;
 
 import dev.px.leapfrog.Setting.SettingHolder;
 
@@ -21,7 +21,7 @@ public class ElementCategoryRenderer extends TreeCategoryRenderer {
         List<SettingHolder> elements = getElements();
 
         for (int i = 0; i < elements.size(); i++) {
-            SettingHolder element = elements. get(i);
+            SettingHolder element = elements.get(i);
             if (isVisible(currentY, clipTop, clipBottom)) {
                 renderNode(x + PADDING, currentY, width - PADDING * 2, element.getClass().getSimpleName(), 0, false,
                         isMouseOverRow(mouseX, mouseY, x, currentY, width), false, element, i == elements.size() - 1, 1.0, 0.0);

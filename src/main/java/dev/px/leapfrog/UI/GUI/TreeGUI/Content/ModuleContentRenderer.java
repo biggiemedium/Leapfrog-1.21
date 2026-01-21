@@ -1,21 +1,16 @@
-package dev.px.leapfrog.UI.GUI.TreeGUI.Content;
+package dev.px.leapfrog.UI. GUI. TreeGUI. Content;
 
-import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog. Leapfrog;
+import dev.px.leapfrog. Module. Module;
 import dev.px.leapfrog.Module.api.SubType;
-import dev.px.leapfrog.Setting.Impl.BindSetting;
-import dev.px.leapfrog.Setting.Impl.BooleanSetting;
-import dev.px.leapfrog.Setting.Impl.ModeSetting;
-import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px. leapfrog.Setting. Impl.*;
+import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog.Setting.SettingHolder;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.BindSettingRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.BooleanSettingRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.ModeSettingRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.NumberSettingRenderer;
-import dev.px.leapfrog.Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util.Render.Animation.Easing;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.*;
+import dev.px.leapfrog. Util. Render. Animation. Animation;
+import dev.px.leapfrog.Util. Render.Animation.Easing;
 
 import java.awt.Color;
 import java.util.*;
@@ -26,6 +21,7 @@ public class ModuleContentRenderer extends ContentRenderer {
     private final BindSettingRenderer bindRenderer = new BindSettingRenderer();
     private final NumberSettingRenderer numberRenderer = new NumberSettingRenderer();
     private final ModeSettingRenderer modeRenderer = new ModeSettingRenderer();
+    private final StringSettingRenderer stringRenderer = new StringSettingRenderer();
 
     private double drawnSettingX, drawnSettingY, drawnSettingWidth;
     private double keybindSettingX, keybindSettingY, keybindSettingWidth;
@@ -81,7 +77,7 @@ public class ModuleContentRenderer extends ContentRenderer {
                 (float) accentBarX, (float) (currentY + treeLineHeight), TREE_LINE_COLOR, 1.5f);
 
         // Title
-        Leapfrog.NANOVG.drawText(module.getName(), (float) titleTextX, (float) (currentY + 8), 16, accentMain);
+        Leapfrog. NANOVG.drawText(module.getName(), (float) titleTextX, (float) (currentY + 8), 16, accentMain);
         currentY += 20;
 
         // Underline
@@ -134,12 +130,22 @@ public class ModuleContentRenderer extends ContentRenderer {
 
     private double renderClientSettingsSection(double x, double currentY, double contentWidth, Module module,
                                                double mouseX, double mouseY) {
-        List<Setting<?>> moduleSettings = new ArrayList<>();
+        List<Setting<? >> moduleSettings = new ArrayList<>();
 
         // Get all settings except Drawn and Keybind
         for (Setting<?> setting : module.getSettings()) {
             if (setting != module.getDrawn() && setting != module.getKeybind()) {
                 moduleSettings.add(setting);
+
+                // If it's a ModeSetting, add its sub-values (mode settings) RIGHT AFTER
+                if (setting instanceof ModeSetting) {
+                    ModeSetting modeSetting = (ModeSetting) setting;
+                    List<Setting<?>> subValues = modeSetting.getSubValues();
+                    if (subValues != null && !subValues.isEmpty()) {
+                        // Add all mode settings - they already have hideIf set by setDefault()
+                        moduleSettings.addAll(subValues);
+                    }
+                }
             }
         }
 
@@ -151,12 +157,12 @@ public class ModuleContentRenderer extends ContentRenderer {
         double sectionStartY = currentY;
 
         // Title
-        Leapfrog.NANOVG.drawText("Client Settings", (float) titleTextX, (float) (currentY + 8), 13, accentMain);
+        Leapfrog. NANOVG.drawText("Client Settings", (float) titleTextX, (float) (currentY + 8), 13, accentMain);
         currentY += 18;
 
         // Underline
         double underlineEndX = titleTextX + getTextWidth("Client Settings", 13) + 40;
-        Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY, (float) underlineEndX, (float) currentY, TREE_LINE_COLOR, 1.5f);
+        Leapfrog.NANOVG. drawLine((float) accentBarX, (float) currentY, (float) underlineEndX, (float) currentY, TREE_LINE_COLOR, 1.5f);
         currentY += 12;
 
         // Render settings grid
@@ -178,81 +184,198 @@ public class ModuleContentRenderer extends ContentRenderer {
         double columnWidth = (width - GRID_GAP) / GRID_COLUMNS;
         int column = 0;
         double rowStartY = currentY;
-        double maxRowHeight = 0;  // Track the tallest item in current row
+        double maxRowHeight = 0;
+        double modeSettingX = 0;
+
+        // Track the last ModeSetting we encountered
+        ModeSetting lastModeSetting = null;
+        double modeSettingRowY = 0;
+        int modeSubSettingIndex = 0;
+        int totalVisibleModeSubSettings = 0;
 
         // Filter visible settings first
         List<Setting<?>> visibleSettings = new ArrayList<>();
         for (Setting<?> setting : settings) {
-            if (!setting.isHidden()) {
+            if (! setting.isHidden()) {
                 visibleSettings.add(setting);
             }
         }
 
-        for (Setting<?> setting : visibleSettings) {
+        for (int i = 0; i < visibleSettings.size(); i++) {
+            Setting<?> setting = visibleSettings.get(i);
+
+            // Check if this is a ModeSetting
+            if (setting instanceof ModeSetting) {
+                lastModeSetting = (ModeSetting) setting;
+                modeSettingRowY = rowStartY;
+                modeSubSettingIndex = 0;
+
+                // Count total visible mode sub-settings
+                totalVisibleModeSubSettings = 0;
+                for (Mode<? > mode : lastModeSetting. getModes()) {
+                    for (Setting<?> modeSetting : mode.getSettings()) {
+                        if (! modeSetting.isHidden()) {
+                            totalVisibleModeSubSettings++;
+                        }
+                    }
+                }
+            }
+
+            // Check if this setting belongs to a mode
+            boolean isModeSubSetting = false;
+            if (lastModeSetting != null) {
+                for (Mode<?> mode :  lastModeSetting.getModes()) {
+                    if (mode.getSettings().contains(setting)) {
+                        isModeSubSetting = true;
+                        break;
+                    }
+                }
+            }
+
             // Handle groups - always start on new row
             if (setting. isGroup()) {
-                // Complete current row if we're mid-row
                 if (column != 0) {
                     currentY = rowStartY + maxRowHeight;
                     column = 0;
                     maxRowHeight = 0;
                 } else {
-                    // If we're at column 0 but have rendered items, move past the current row
                     currentY = rowStartY;
                 }
 
-                // Add spacing before group (reduced from 12 to 6)
                 currentY += 6;
-
-                // Render group at current Y position
                 currentY = renderSettingGroup(x, currentY, width, setting. asGroup(), mouseX, mouseY);
-
-                // Add spacing after group (reduced from 12 to 6)
                 currentY += 6;
 
-                // Reset for next row
                 rowStartY = currentY;
                 column = 0;
                 maxRowHeight = 0;
+                lastModeSetting = null;
                 continue;
             }
 
-            double settingX = x + (column * (columnWidth + GRID_GAP));
+            double settingX;
+            double settingWidth;
             double settingHeight = 0;
 
-            // Render settings based on type and track height
-            if (setting instanceof BooleanSetting) {
-                booleanRenderer.render(settingX, rowStartY, columnWidth, (BooleanSetting) setting, mouseX, mouseY);
-                settingHeight = 20;  // BooleanSetting height
-                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, columnWidth, settingHeight, false));
-            } else if (setting instanceof BindSetting) {
-                bindRenderer. render(settingX, rowStartY, columnWidth, (BindSetting) setting, mouseX, mouseY);
-                settingHeight = 20;  // BindSetting height
-                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, columnWidth, settingHeight, false));
-            } else if (setting instanceof NumberSetting) {
-                numberRenderer.render(settingX, rowStartY, columnWidth, (NumberSetting) setting, mouseX, mouseY);
-                settingHeight = 28;  // NumberSetting height (larger)
-                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, columnWidth, settingHeight, false));
-            } else if (setting instanceof ModeSetting) {
-                double modeHeight = modeRenderer.render(settingX, rowStartY, columnWidth, (ModeSetting) setting, mouseX, mouseY);
-                settingHeight = modeHeight - 4; // Subtract the spacing that render() adds
-                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, columnWidth, settingHeight, false));
+            if (isModeSubSetting) {
+                // Force new row before first mode sub-setting
+                if (modeSubSettingIndex == 0) {
+                    // Complete current row
+                    if (column != 0) {
+                        currentY = rowStartY + maxRowHeight + 4;
+                        rowStartY = currentY;
+                        column = 0;
+                        maxRowHeight = 0;
+                    } else {
+                        rowStartY += maxRowHeight + 4;
+                        currentY = rowStartY;
+                        maxRowHeight = 0;
+                    }
+                }
+
+                // Calculate indented grid position
+                double indentedX = x + METADATA_INDENT;
+                double indentedWidth = width - METADATA_INDENT;
+                double indentedColumnWidth = (indentedWidth - GRID_GAP) / GRID_COLUMNS;
+
+                settingX = indentedX + (column * (indentedColumnWidth + GRID_GAP));
+                settingWidth = indentedColumnWidth;
+
+                // Draw tree structure (only for first column)
+                if (column == 0) {
+                    double treeLineX = indentedX - 16;
+                    boolean isLastRow = (modeSubSettingIndex + (GRID_COLUMNS - column) >= totalVisibleModeSubSettings);
+
+                    // Vertical line from ModeSetting
+                    if (modeSubSettingIndex == 0) {
+                        // First sub-setting row - draw from bottom of mode setting
+                        Leapfrog.NANOVG.drawLine(
+                                (float) treeLineX, (float) (modeSettingRowY + SETTING_HEIGHT),
+                                (float) treeLineX, (float) (rowStartY + 11),
+                                TREE_LINE_COLOR, 1.0f
+                        );
+                    } else {
+                        // Subsequent rows - continue vertical line
+                        Leapfrog.NANOVG.drawLine(
+                                (float) treeLineX, (float) (rowStartY - 4),
+                                (float) treeLineX, (float) (rowStartY + 11),
+                                TREE_LINE_COLOR, 1.0f
+                        );
+                    }
+
+                    // Horizontal connector
+                    Leapfrog. NANOVG.drawLine(
+                            (float) treeLineX, (float) (rowStartY + 11),
+                            (float) (treeLineX + 8), (float) (rowStartY + 11),
+                            TREE_LINE_COLOR, 1.0f
+                    );
+
+                    // If NOT the last row, extend vertical line down
+                    if (!isLastRow) {
+                        Leapfrog.NANOVG. drawLine(
+                                (float) treeLineX, (float) (rowStartY + 11),
+                                (float) treeLineX, (float) (rowStartY + SETTING_HEIGHT + 4),
+                                TREE_LINE_COLOR, 1.0f
+                        );
+                    }
+                }
+
+                modeSubSettingIndex++;
+            } else {
+                // Normal settings - standard grid
+                // If we just finished mode sub-settings, complete their row first
+                if (lastModeSetting != null && modeSubSettingIndex > 0) {
+                    if (column != 0) {
+                        currentY = rowStartY + maxRowHeight + 4;
+                        rowStartY = currentY;
+                        column = 0;
+                        maxRowHeight = 0;
+                    }
+                    lastModeSetting = null;
+                    modeSubSettingIndex = 0;
+                }
+
+                settingX = x + (column * (columnWidth + GRID_GAP));
+                settingWidth = columnWidth;
             }
 
-            // Track the maximum height in this row
+            // Render settings based on type
+            if (setting instanceof BooleanSetting) {
+                booleanRenderer.render(settingX, rowStartY, settingWidth, (BooleanSetting) setting, mouseX, mouseY);
+                settingHeight = 20;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof BindSetting) {
+                bindRenderer. render(settingX, rowStartY, settingWidth, (BindSetting) setting, mouseX, mouseY);
+                settingHeight = 20;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof NumberSetting) {
+                numberRenderer.render(settingX, rowStartY, settingWidth, (NumberSetting) setting, mouseX, mouseY);
+                settingHeight = 28;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof ModeSetting) {
+                modeSettingX = settingX; // Store the X position
+                double modeHeight = modeRenderer.render(settingX, rowStartY, settingWidth, (ModeSetting) setting, mouseX, mouseY);
+                settingHeight = modeHeight - 4;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof StringSetting) {
+                double stringHeight = stringRenderer.render(settingX, rowStartY, settingWidth, (StringSetting) setting, mouseX, mouseY);
+                settingHeight = stringHeight - 4;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            }
+
             maxRowHeight = Math.max(maxRowHeight, settingHeight);
 
             // Move to next column/row
             column++;
             if (column >= GRID_COLUMNS) {
                 column = 0;
-                rowStartY += maxRowHeight + 4;  // Use max height + spacing
+                rowStartY += maxRowHeight + 4;
                 currentY = rowStartY;
-                maxRowHeight = 0;  // Reset for next row
+                maxRowHeight = 0;
             }
         }
 
-        // Return final Y position (accounting for partial rows)
+        // Return final Y position
         if (column != 0) {
             return rowStartY + maxRowHeight + 4;
         }
@@ -265,7 +388,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         boolean isExpanded = groupExpanded.getOrDefault(group, false);
         Animation expandAnim = groupAnimations.computeIfAbsent(group,
-                g -> new Animation(200f, isExpanded, Easing.CUBIC_OUT));
+                g -> new Animation(200f, isExpanded, Easing. CUBIC_OUT));
         expandAnim.setState(isExpanded);
 
         // Group header
@@ -274,7 +397,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         // Background & border
         Color bgColor = isHovered ? new Color(35, 35, 40, 255) : new Color(30, 30, 35, 255);
-        Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) headerHeight, 4, bgColor);
+        Leapfrog. NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) headerHeight, 4, bgColor);
 
         Color borderColor = isHovered ? new Color(55, 55, 65, 255) : new Color(45, 45, 52, 255);
         Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) headerHeight, 4, borderColor, 1.0f);
@@ -282,7 +405,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         // Arrow & name
         String arrow = isExpanded ? "▼" : "▶";
         Leapfrog.NANOVG.drawText(arrow, (float) (x + 8), (float) (y + headerHeight / 2 + 1), "default", 10, TEXT_COLOR);
-        Leapfrog.NANOVG.drawText(group.getName(), (float) (x + 24), (float) (y + headerHeight / 2 + 1), "default", 10,
+        Leapfrog. NANOVG.drawText(group.getName(), (float) (x + 24), (float) (y + headerHeight / 2 + 1), "default", 10,
                 isHovered ? TEXT_COLOR : TEXT_DIM);
 
         renderedItems.add(new RenderedItem(group, x, y, width, headerHeight, true));
@@ -298,7 +421,7 @@ public class ModuleContentRenderer extends ContentRenderer {
             // Small gap after header
             double contentStartY = currentY + 4;
             double contentEndY = renderSettingsGrid(groupSettingsX, contentStartY, groupSettingsWidth,
-                    group.getSettings(), mouseX, mouseY);
+                    group. getSettings(), mouseX, mouseY);
 
             // Calculate actual content height
             double contentHeight = contentEndY - contentStartY;
@@ -314,14 +437,21 @@ public class ModuleContentRenderer extends ContentRenderer {
     }
 
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (stringRenderer.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
         return bindRenderer.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    public boolean charTyped(char character, int modifiers) {
+        return stringRenderer.charTyped(character, modifiers);
     }
 
     public boolean handleSettingClick(double mouseX, double mouseY, int button) {
         if (currentModule == null) return false;
 
         // Check default settings
-        if (currentModule.getDrawn() != null && booleanRenderer.mouseClicked(drawnSettingX, drawnSettingY,
+        if (currentModule. getDrawn() != null && booleanRenderer.mouseClicked(drawnSettingX, drawnSettingY,
                 drawnSettingWidth, currentModule.getDrawn(), mouseX, mouseY, button)) return true;
 
         if (currentModule.getKeybind() != null && bindRenderer.mouseClicked(keybindSettingX, keybindSettingY,
@@ -329,7 +459,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         // Check rendered items
         for (RenderedItem item : renderedItems) {
-            if (mouseX < item.x || mouseX > item.x + item.width || mouseY < item.y || mouseY > item.y + item.height)
+            if (mouseX < item.x || mouseX > item.x + item.width || mouseY < item. y || mouseY > item.y + item.height)
                 continue;
 
             if (item.isGroup && item.setting instanceof SettingGroup) {
@@ -349,12 +479,16 @@ public class ModuleContentRenderer extends ContentRenderer {
             }
 
             if (item.setting instanceof NumberSetting) {
-                return numberRenderer.mouseClicked(item.x, item.y, item.width,
+                return numberRenderer. mouseClicked(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY, button);
             }
-            if (item. setting instanceof ModeSetting) {
+            if (item.setting instanceof ModeSetting) {
                 return modeRenderer.mouseClicked(item.x, item.y, item.width,
                         (ModeSetting) item.setting, mouseX, mouseY, button);
+            }
+            if (item.setting instanceof StringSetting) {
+                return stringRenderer.mouseClicked(item.x, item.y, item.width,
+                        (StringSetting) item.setting, mouseX, mouseY, button);
             }
         }
 
@@ -376,7 +510,7 @@ public class ModuleContentRenderer extends ContentRenderer {
     public boolean handleMouseReleased(double mouseX, double mouseY, int button) {
         boolean handled = false;
         for (RenderedItem item : renderedItems) {
-            if (item.setting instanceof NumberSetting) {
+            if (item. setting instanceof NumberSetting) {
                 if (numberRenderer.mouseReleased(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY, button)) {
                     handled = true;
@@ -411,7 +545,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         int rowIndex = 0;
         int totalRows = getMetadataRowCount(module);
 
-        if (module.getDescription() != null && !module.getDescription().isEmpty()) {
+        if (module.getDescription() != null && ! module.getDescription().isEmpty()) {
             renderTreeItem(x, currentY, lineX, "Description", module.getDescription(), TEXT_COLOR, rowIndex == totalRows - 1);
             currentY += 22;
             rowIndex++;
@@ -423,7 +557,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         SubType subType = module.getClass().getAnnotation(Module.ModuleInterface.class).subType();
         if (subType == SubType.NONE) subType = module.getType().getDefaultSubType();
-        if (subType != SubType.NONE) {
+        if (subType != SubType. NONE) {
             renderTreeItem(x, currentY, lineX, "SubType", subType.getDisplayName(), TEXT_COLOR, rowIndex == totalRows - 1);
             currentY += 22;
             rowIndex++;

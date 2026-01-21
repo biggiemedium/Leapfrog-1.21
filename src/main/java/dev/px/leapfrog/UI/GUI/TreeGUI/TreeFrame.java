@@ -166,6 +166,10 @@ public class TreeFrame {
         return contentPanel.keyPressed(keyCode, scanCode, modifiers, sidebar.getSelectedItem());
     }
 
+    public boolean charTyped(char character, int modifiers) {
+        return contentPanel.charTyped(character, modifiers, sidebar.getSelectedItem());
+    }
+
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         // Try content panel first
         if (contentPanel.mouseScrolled(mouseX, mouseY, amount, sidebar.getSelectedItem())) {

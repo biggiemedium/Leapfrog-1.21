@@ -57,6 +57,14 @@ public class TreeGUI extends Screen {
     }
 
     @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (frame != null && frame.charTyped(chr, modifiers)) {
+            return true;
+        }
+        return super.charTyped(chr, modifiers);
+    }
+
+    @Override
     public void close() {
         super.close();
     }

@@ -6,6 +6,7 @@ import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
+import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
 import java.util.*;
@@ -168,13 +169,15 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
             Leapfrog.NANOVG.restoreState();
         } else {
             // Fallback to text icon
-            Leapfrog.NANOVG.drawText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
+            Leapfrog.NANOVG.drawCenteredText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
         }
-        currentX += 14;
+        currentX += DROPDOWN_SIZE + 10;  // Move category text to the right of dropdown
 
-        // Type name - use centered text
         Color textColor = hovered ? TEXT_COLOR : TEXT_DIM;
-        Leapfrog.NANOVG.drawCenteredText(type.name(), (float) currentX, (float) (y + ROW_HEIGHT / 2), 11, textColor);
+        // Set alignment, draw text, then reset alignment
+        long vg = Leapfrog.NANOVG.getContext();
+        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        Leapfrog.NANOVG.drawText(type.name(), (float) currentX, (float) (y + ROW_HEIGHT / 2), 11, textColor);
     }
 
     @Override

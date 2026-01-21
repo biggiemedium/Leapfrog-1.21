@@ -2,8 +2,9 @@ package dev.px.leapfrog.Manager.Visuals;
 
 import dev.px.leapfrog.Util.Render.Color.AccentColor;
 
-import java.awt.*;
+import java.awt.Color;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ColorManager extends ArrayList<AccentColor> {
 
@@ -82,5 +83,65 @@ public class ColorManager extends ArrayList<AccentColor> {
 
     public ArrayList<AccentColor> getColors() {
         return this;
+    }
+
+
+    /**
+     * Get recommended themes based on color similarity (optimized with arrays)
+     * @param base The base theme to find similar themes for
+     * @return Array of up to 3 recommended themes (never null)
+     */
+    public AccentColor[] getRecommendationsBasedOff(AccentColor base) {
+        AccentColor[] top3 = new AccentColor[3];
+        double[] scores = new double[3];
+        scores[0] = scores[1] = scores[2] = -1;
+
+        int size = this.size();
+        for (int i = 0; i < size; i++) {
+            AccentColor other = this.get(i);
+            if (other == base) continue;
+
+            double score = similarity(base, other);
+
+            // Insert into top 3 if score is high enough
+            if (score > scores[0]) {
+                scores[2] = scores[1]; top3[2] = top3[1];
+                scores[1] = scores[0]; top3[1] = top3[0];
+                scores[0] = score; top3[0] = other;
+            } else if (score > scores[1]) {
+                scores[2] = scores[1]; top3[2] = top3[1];
+                scores[1] = score; top3[1] = other;
+            } else if (score > scores[2]) {
+                scores[2] = score; top3[2] = other;
+            }
+        }
+
+        return top3;
+    }
+
+    /**
+     * Calculate similarity between two accent colors
+     * Higher score = more similar
+     */
+    private double similarity(AccentColor a, AccentColor b) {
+        Color a1 = a.getMainColor();
+        Color a2 = a.getAlternativeColor();
+        Color b1 = b.getMainColor();
+        Color b2 = b.getAlternativeColor();
+
+        double d = distSq(a1, b1) + distSq(a2, b2);
+
+        // Higher = more similar
+        return 1.0 / (1.0 + d);
+    }
+
+    /**
+     * Calculate squared distance between two colors in RGB space
+     */
+    private double distSq(Color c1, Color c2) {
+        double dr = c1.getRed() - c2.getRed();
+        double dg = c1.getGreen() - c2.getGreen();
+        double db = c1.getBlue() - c2.getBlue();
+        return dr * dr + dg * dg + db * db;
     }
 }

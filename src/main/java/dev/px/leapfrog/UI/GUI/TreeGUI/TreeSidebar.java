@@ -7,6 +7,7 @@ import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
 import net.minecraft.util.Identifier;
 import org.lwjgl.nanovg.NanoVG;
+import org.lwjgl.nanovg.NVGPaint;
 
 import java.awt.Color;
 import java.util.*;
@@ -26,10 +27,17 @@ public class TreeSidebar {
     private final ThemeCategoryRenderer themeRenderer;
     private TreeCategoryRenderer currentRenderer;
 
+    // ADD THIS FIELD - Store reference to content panel
+    private TreeContentPanel contentPanel;
+
     // State
     private int selectedComboIndex = 0;
     private boolean isComboBoxOpen = false;
     private Animation comboBoxAnimation = new Animation(200f, false, Easing.CUBIC_OUT);
+
+    // Image handle for dropdown icon
+    private static Map<String, Integer> imageCache = new HashMap<>();
+    private int dropdownIconHandle = 0;
 
     // Colors
     private final Color SIDEBAR_BG = new Color(16, 16, 20, 255);
@@ -43,25 +51,75 @@ public class TreeSidebar {
     private static final double COMBOBOX_HEIGHT = 22;
     private static final double PADDING = 6;
     private static final double SCROLL_SPEED = 15;
+    private static final int DROPDOWN_SIZE = 8;
 
     public TreeSidebar(TreeFrame parentFrame) {
         this.parentFrame = parentFrame;
 
-        categories.add(new SidebarCategory("Module", "⚡"));
-        categories.add(new SidebarCategory("Element", "◈"));
-        categories.add(new SidebarCategory("Theme", "◐"));
+        categories.add(new SidebarCategory("Module", ""));
+        categories.add(new SidebarCategory("Element", ""));
+        categories.add(new SidebarCategory("Theme", ""));
 
         // Initialize renderers
         this.moduleRenderer = new ModuleCategoryRenderer();
         this.elementRenderer = new ElementCategoryRenderer();
         this.themeRenderer = new ThemeCategoryRenderer();
         this.currentRenderer = moduleRenderer;
+
+        // Load dropdown icon
+        loadIcons();
     }
 
+    private void loadIcons() {
+        dropdownIconHandle = loadIcon("dropdown");
+    }
+
+    private int loadIcon(String iconName) {
+        if (imageCache.containsKey(iconName)) {
+            return imageCache.get(iconName);
+        }
+
+        String iconPath = iconName.toLowerCase();
+        Identifier iconIdentifier = Identifier.of("leapfrog", "textures/icons/" + iconPath + ".png");
+        int imageHandle = Leapfrog.NANOVG.createImage(iconIdentifier.toString(), false);
+
+        if (imageHandle != 0) {
+            imageCache.put(iconName, imageHandle);
+        } else {
+            Leapfrog.LOGGER.error("Failed to load icon: " + iconIdentifier);
+        }
+
+        return imageHandle;
+    }
+
+    private void drawIcon(int imageHandle, float x, float y, float size, Color tintColor) {
+        if (imageHandle == 0) return;
+
+        long vg = Leapfrog.NANOVG.getContext();
+
+        NVGPaint paint = NVGPaint.create();
+        NanoVG.nvgImagePattern(vg, x, y, size, size, 0, imageHandle, 1.0f, paint);
+
+        NanoVG.nvgBeginPath(vg);
+        NanoVG.nvgRect(vg, x, y, size, size);
+
+        NanoVG.nvgGlobalAlpha(vg, tintColor.getAlpha() / 255.0f);
+        NanoVG.nvgFillPaint(vg, paint);
+        NanoVG.nvgFill(vg);
+        NanoVG.nvgGlobalAlpha(vg, 1.0f);
+    }
+
+    // UPDATED METHOD - Store the content panel reference
     public void setContentPanel(TreeContentPanel contentPanel) {
+        this.contentPanel = contentPanel;
         moduleRenderer.setContentPanel(contentPanel);
         elementRenderer.setContentPanel(contentPanel);
         themeRenderer.setContentPanel(contentPanel);
+
+        // Initialize category
+        if (contentPanel != null) {
+            contentPanel.setCurrentCategory(comboBoxOptions.get(selectedComboIndex));
+        }
     }
 
     public void render(double mouseX, double mouseY, float delta) {
@@ -83,7 +141,9 @@ public class TreeSidebar {
         double currentY = y + PADDING;
 
         // Header
-        Leapfrog.NANOVG.drawText("LeapFrog", (float) (x + PADDING + 4), (float) (currentY + 20), 13, accentMain);
+        long vg = Leapfrog.NANOVG.getContext();
+        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_TOP);
+        Leapfrog.NANOVG.drawText("LeapFrog", (float) (x + PADDING + 4), (float) (currentY + 4), 13, accentMain);
         currentY += HEADER_HEIGHT + PADDING;
 
         // ComboBox
@@ -121,27 +181,42 @@ public class TreeSidebar {
         Leapfrog.NANOVG.drawRoundedRectOutline((float) comboX, (float) y, (float) comboWidth, (float) COMBOBOX_HEIGHT, 4,
                 isHovered ? new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), 60) : COMBOBOX_BORDER, 1.0f);
 
-        String icon = categories.get(selectedComboIndex).icon;
+        long vg = Leapfrog.NANOVG.getContext();
 
-        // Use centered Y position for icon
-        Leapfrog.NANOVG.drawCenteredText(icon,
-                (float) (comboX + 13),
-                (float) (y + COMBOBOX_HEIGHT / 2),
-                11,
-                accentMain);
-
-        // Use centered Y position for text
-        Leapfrog.NANOVG.drawCenteredText(comboBoxOptions.get(selectedComboIndex),
-                (float) (comboX + 36),
+        // Draw category text (left-aligned)
+        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        Leapfrog.NANOVG.drawText(comboBoxOptions.get(selectedComboIndex),
+                (float) (comboX + 10),
                 (float) (y + COMBOBOX_HEIGHT / 2),
                 10,
                 TEXT_COLOR);
 
-        Leapfrog.NANOVG.saveState();
-        Leapfrog.NANOVG.translate((float) (comboX + comboWidth - 12), (float) (y + COMBOBOX_HEIGHT / 2));
-        Leapfrog.NANOVG.rotate((float) Math.toRadians(comboBoxAnimation.getAnimationFactor() * 180));
-        Leapfrog.NANOVG.drawCenteredText("▾", 0, 1, 9, TEXT_DIM);
-        Leapfrog.NANOVG.restoreState();
+        // Draw dropdown arrow
+        if (dropdownIconHandle != 0) {
+            Leapfrog.NANOVG.saveState();
+            float dropdownX = (float) (comboX + comboWidth - DROPDOWN_SIZE - 8);
+            float dropdownY = (float) (y + COMBOBOX_HEIGHT / 2 - DROPDOWN_SIZE / 2);
+
+            if (isComboBoxOpen) {
+                // Down (V) when expanded
+                drawIcon(dropdownIconHandle, dropdownX, dropdownY, DROPDOWN_SIZE, TEXT_DIM);
+            } else {
+                // Rotate 90 degrees right when collapsed
+                Leapfrog.NANOVG.translate(dropdownX + DROPDOWN_SIZE / 2, dropdownY + DROPDOWN_SIZE / 2);
+                Leapfrog.NANOVG.rotate((float) Math.toRadians(-90));
+                drawIcon(dropdownIconHandle, -DROPDOWN_SIZE / 2, -DROPDOWN_SIZE / 2, DROPDOWN_SIZE, TEXT_DIM);
+            }
+
+            Leapfrog.NANOVG.restoreState();
+        } else {
+            // Fallback to text arrow
+            Leapfrog.NANOVG.saveState();
+            Leapfrog.NANOVG.translate((float) (comboX + comboWidth - 12), (float) (y + COMBOBOX_HEIGHT / 2));
+            Leapfrog.NANOVG.rotate((float) Math.toRadians(comboBoxAnimation.getAnimationFactor() * 180));
+            NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_CENTER | NanoVG.NVG_ALIGN_MIDDLE);
+            Leapfrog.NANOVG.drawText("▾", 0, 1, 9, TEXT_DIM);
+            Leapfrog.NANOVG.restoreState();
+        }
 
         if (isComboBoxOpen || comboBoxAnimation.getAnimationFactor() > 0.01) {
             renderDropdown(comboX, y + COMBOBOX_HEIGHT + 2, comboWidth, mouseX, mouseY);
@@ -160,6 +235,8 @@ public class TreeSidebar {
         Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) totalHeight, 4,
                 new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), (int) (60 * animFactor)), 1.0f);
 
+        long vg = Leapfrog.NANOVG.getContext();
+
         for (int i = 0; i < comboBoxOptions.size(); i++) {
             double optionY = y + i * 24 * animFactor;
             double visibleHeight = 24 * animFactor;
@@ -173,24 +250,25 @@ public class TreeSidebar {
                         new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), (int) (25 * animFactor)));
             }
 
-            Color iconColor = withAlpha(isSelected ? accentMain : (isHovered ? TEXT_COLOR : TEXT_DIM), alpha);
+            Color textColor = withAlpha(isSelected ? accentMain : (isHovered ? TEXT_COLOR : TEXT_DIM), alpha);
 
-            // Use centered Y position for dropdown items
-            Leapfrog.NANOVG.drawCenteredText(categories.get(i).icon,
-                    (float) (x + 13),
-                    (float) (optionY + visibleHeight / 2),
-                    11,
-                    iconColor);
-            Leapfrog.NANOVG.drawCenteredText(comboBoxOptions.get(i),
-                    (float) (x + 36),
+            // Draw category text (left-aligned)
+            NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+            Leapfrog.NANOVG.drawText(comboBoxOptions.get(i),
+                    (float) (x + 10),
                     (float) (optionY + visibleHeight / 2),
                     10,
-                    iconColor);
+                    textColor);
         }
     }
 
     private void renderTreeContent(double x, double y, double width, double height, double mouseX, double mouseY) {
+        long vg = Leapfrog.NANOVG.getContext();
+
+        // Apply scissor to clip content to the tree area
         Leapfrog.NANOVG.saveState();
+        NanoVG.nvgScissor(vg, (float) x, (float) y, (float) width, (float) height);
+
         double currentY = y - currentRenderer.getScrollOffset();
         double startY = currentY;
 
@@ -201,6 +279,8 @@ public class TreeSidebar {
         double contentHeight = endY - startY;
         currentRenderer.updateMaxScroll(contentHeight, height);
 
+        // Reset scissor and restore state
+        NanoVG.nvgResetScissor(vg);
         Leapfrog.NANOVG.restoreState();
     }
 
@@ -237,6 +317,12 @@ public class TreeSidebar {
                 if (isMouseOver(mouseX, mouseY, comboX, optionY, comboWidth, 24)) {
                     selectedComboIndex = i;
                     isComboBoxOpen = false;
+
+                    // Notify content panel of category change
+                    if (contentPanel != null) {
+                        contentPanel.setCurrentCategory(comboBoxOptions.get(i));
+                    }
+
                     return true;
                 }
             }
@@ -300,5 +386,10 @@ public class TreeSidebar {
 
     public void cleanup() {
         TreeCategoryRenderer.cleanup();
+
+        // Clean up dropdown icon handle
+        if (dropdownIconHandle != 0) Leapfrog.NANOVG.deleteImage(dropdownIconHandle);
+
+        imageCache.clear();
     }
 }

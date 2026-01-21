@@ -30,6 +30,9 @@ public class TreeContentPanel {
 
     private static final double SCROLL_SPEED = 15;
 
+    // Track current category
+    private String currentCategory = "Module";
+
     public TreeContentPanel(TreeFrame parentFrame) {
         this.parentFrame = parentFrame;
         this.moduleRenderer = new ModuleContentRenderer();
@@ -51,7 +54,25 @@ public class TreeContentPanel {
         Leapfrog.NANOVG.drawRect((float) contentX, (float) contentY, (float) contentWidth, 1,
                 new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), 15));
 
-        if (selectedItem == null) {
+        // Check if we're in Theme category - always render theme content
+        if (currentCategory.equals("Theme")) {
+            Leapfrog.NANOVG.saveState();
+
+            // Apply scissor for content area
+            NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(), (float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
+
+            // Get mouse coordinates from TreeFrame
+            double mouseX = parentFrame.getMouseX();
+            double mouseY = parentFrame.getMouseY();
+
+            // Always render theme content (pass null as item since themes don't use SettingHolder)
+            themeRenderer.render(contentX, contentY, contentWidth, contentHeight, null, mouseX, mouseY);
+
+            Leapfrog.NANOVG.restoreState();
+
+            // Scrollbar (outside scissor)
+            renderScrollbar(contentX, contentY, contentWidth, contentHeight, themeRenderer);
+        } else if (selectedItem == null) {
             renderEmptyState(contentX, contentY, contentWidth, contentHeight);
         } else {
             Leapfrog.NANOVG.saveState();
@@ -104,6 +125,13 @@ public class TreeContentPanel {
         return false;
     }
 
+    public boolean charTyped(char character, int modifiers, SettingHolder selectedItem) {
+        if (selectedItem instanceof Module) {
+            return moduleRenderer.charTyped(character, modifiers);
+        }
+        return false;
+    }
+
     private void renderScrollbar(double x, double y, double width, double height, ContentRenderer renderer) {
         double maxScroll = renderer.getMaxScroll();
         if (maxScroll <= 0) return;
@@ -129,10 +157,18 @@ public class TreeContentPanel {
         double contentWidth = parentFrame.getWidth() - parentFrame.getSidebarWidth() - 1;
         double contentHeight = parentFrame.getHeight();
 
-        if (selectedItem != null && mouseX >= contentX && mouseX <= contentX + contentWidth &&
+        if (mouseX >= contentX && mouseX <= contentX + contentWidth &&
                 mouseY >= contentY && mouseY <= contentY + contentHeight) {
 
-            ContentRenderer renderer = getRenderer(selectedItem);
+            ContentRenderer renderer;
+            if (currentCategory.equals("Theme")) {
+                renderer = themeRenderer;
+            } else if (selectedItem != null) {
+                renderer = getRenderer(selectedItem);
+            } else {
+                return false;
+            }
+
             double newOffset = renderer.getScrollOffset() - amount * SCROLL_SPEED;
             renderer.setScrollOffset(newOffset);
             return true;
@@ -147,8 +183,13 @@ public class TreeContentPanel {
         double contentWidth = parentFrame.getWidth() - parentFrame.getSidebarWidth() - 1;
         double contentHeight = parentFrame.getHeight();
 
-        if (selectedItem != null && mouseX >= contentX && mouseX <= contentX + contentWidth &&
+        if (mouseX >= contentX && mouseX <= contentX + contentWidth &&
                 mouseY >= contentY && mouseY <= contentY + contentHeight) {
+
+            // Handle theme recommendation clicks
+            if (currentCategory.equals("Theme")) {
+                return themeRenderer.handleRecommendationClick(mouseX, mouseY, button);
+            }
 
             // Handle module setting clicks
             if (selectedItem instanceof Module) {
@@ -177,5 +218,12 @@ public class TreeContentPanel {
         moduleRenderer.resetScroll();
         elementRenderer.resetScroll();
         themeRenderer.resetScroll();
+    }
+
+    /**
+     * Update the current category
+     */
+    public void setCurrentCategory(String category) {
+        this.currentCategory = category;
     }
 }

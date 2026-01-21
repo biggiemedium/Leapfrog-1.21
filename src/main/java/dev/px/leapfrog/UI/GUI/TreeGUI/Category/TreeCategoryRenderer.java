@@ -131,14 +131,14 @@ public abstract class TreeCategoryRenderer {
             currentX += indent * INDENT_SIZE;
         }
 
-        // Expand icon (use dropdown. png for subcategories)
+        // Expand icon (use dropdown.png for subcategories)
         if (expandable) {
             Color iconColor = highlightFactor > 0.01 ?
                     blendColors(TEXT_DIM, accentMain, highlightFactor * 0.5) : TEXT_DIM;
             iconColor = withAlpha(hovered ? accentMain : iconColor, alpha);
 
             if (indent == 1) {
-                // Subcategory - use dropdown. png
+                // Subcategory - use dropdown.png
                 int dropdownIcon = loadIcon("dropdown");
                 if (dropdownIcon != 0) {
                     Leapfrog.NANOVG.saveState();
@@ -158,13 +158,19 @@ public abstract class TreeCategoryRenderer {
                     Leapfrog.NANOVG.restoreState();
                 } else {
                     // Fallback to text icon
-                    Leapfrog.NANOVG.drawText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
+                    Leapfrog.NANOVG.drawCenteredText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
                 }
             } else {
                 // Top-level category - use text arrow
-                Leapfrog.NANOVG.drawText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
+                Leapfrog.NANOVG.drawCenteredText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
             }
-            currentX += 14;
+
+            // Move subcategory text to the right of dropdown, keep module text at original position
+            if (indent == 1) {
+                currentX += DROPDOWN_SIZE + 10;  // Subcategory - move right
+            } else {
+                currentX += 14;  // Module - original spacing
+            }
         } else if (indent > 0) {
             currentX += 4;
         }
@@ -181,12 +187,9 @@ public abstract class TreeCategoryRenderer {
 
         int fontSize = indent == 0 ? 11 : 10;
 
-        // Use centered text for subcategories (indent == 1), regular text for modules (indent == 2)
-        if (indent == 1) {
-            Leapfrog.NANOVG.drawCenteredText(text, (float) currentX, (float) (y + ROW_HEIGHT / 2), fontSize, withAlpha(baseTextColor, alpha));
-        } else {
-            Leapfrog.NANOVG.drawText(text, (float) currentX, (float) (y + ROW_HEIGHT / 2), fontSize, withAlpha(baseTextColor, alpha));
-        }
+        long vg = Leapfrog.NANOVG.getContext();
+        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        Leapfrog.NANOVG.drawText(text, (float) currentX, (float) (y + ROW_HEIGHT / 2), fontSize, withAlpha(baseTextColor, alpha));
 
         // Toggle indicator
         if (item != null && item.isToggled()) {
