@@ -1,12 +1,12 @@
-package dev. px.leapfrog.UI. GUI.TreeGUI;
+package dev.px.leapfrog.UI.GUI.TreeGUI;
 
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ContentRenderer;
-import dev.px. leapfrog.UI.GUI.TreeGUI.Content.ElementContentRenderer;
-import dev.px. leapfrog.UI.GUI.TreeGUI.Content.ModuleContentRenderer;
-import dev. px.leapfrog.UI.GUI.TreeGUI.Content.ThemeContentRenderer;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ElementContentRenderer;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ModuleContentRenderer;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ThemeContentRenderer;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 
 import java.awt.Color;
@@ -57,11 +57,17 @@ public class TreeContentPanel {
             Leapfrog.NANOVG.saveState();
 
             // Apply scissor for content area
-            NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(),(float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
+            NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(), (float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
 
             // Get appropriate renderer
             ContentRenderer renderer = getRenderer(selectedItem);
-            renderer.render(contentX, contentY, contentWidth, contentHeight, selectedItem);
+
+            // Get mouse coordinates from TreeFrame
+            double mouseX = parentFrame.getMouseX();
+            double mouseY = parentFrame.getMouseY();
+
+            // Pass mouse coords to renderer
+            renderer.render(contentX, contentY, contentWidth, contentHeight, selectedItem, mouseX, mouseY);
 
             Leapfrog.NANOVG.restoreState();
 
@@ -89,6 +95,13 @@ public class TreeContentPanel {
                 11,
                 TEXT_DIM
         );
+    }
+
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers, SettingHolder selectedItem) {
+        if (selectedItem instanceof Module) {
+            return moduleRenderer.keyPressed(keyCode, scanCode, modifiers);
+        }
+        return false;
     }
 
     private void renderScrollbar(double x, double y, double width, double height, ContentRenderer renderer) {
@@ -143,6 +156,20 @@ public class TreeContentPanel {
             }
         }
 
+        return false;
+    }
+
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY, SettingHolder selectedItem) {
+        if (selectedItem instanceof Module) {
+            return moduleRenderer.handleMouseDragged(mouseX, mouseY);
+        }
+        return false;
+    }
+
+    public boolean mouseReleased(double mouseX, double mouseY, int button, SettingHolder selectedItem) {
+        if (selectedItem instanceof Module) {
+            return moduleRenderer.handleMouseReleased(mouseX, mouseY, button);
+        }
         return false;
     }
 

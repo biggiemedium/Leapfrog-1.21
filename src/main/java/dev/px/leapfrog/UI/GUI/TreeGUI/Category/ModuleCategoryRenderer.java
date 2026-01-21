@@ -1,12 +1,13 @@
-package dev.px.leapfrog. UI.GUI.TreeGUI. Category;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Category;
 
-import dev.px. leapfrog.Leapfrog;
-import dev.px.leapfrog.Module. Module;
-import dev.px. leapfrog.Module.api.SubType;
-import dev.px. leapfrog.Module.api.Type;
-import dev.px.leapfrog. Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util. Render.Animation. Easing;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
+import dev.px.leapfrog.Module.api.Type;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
 
+import java.awt.Color;
 import java.util.*;
 
 /**
@@ -27,8 +28,8 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
     public ModuleCategoryRenderer() {
         for (Type type : Type.values()) {
             typeExpanded.put(type, false);
-            typeAnimations.put(type, new Animation(250f, false, Easing. CUBIC_OUT));
-            typeHighlightAnimations.put(type, new Animation(300f, false, Easing. CUBIC_OUT));
+            typeAnimations.put(type, new Animation(250f, false, Easing.CUBIC_OUT));
+            typeHighlightAnimations.put(type, new Animation(300f, false, Easing.CUBIC_OUT));
         }
     }
 
@@ -37,7 +38,7 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
         if (selectedItem instanceof Module) {
             Module selectedModule = (Module) selectedItem;
             Type selectedType = selectedModule.getType();
-            SubType selectedSubType = selectedModule. getClass().getAnnotation(Module.ModuleInterface.class).subType();
+            SubType selectedSubType = selectedModule.getClass().getAnnotation(Module.ModuleInterface.class).subType();
             if (selectedSubType == SubType.NONE) {
                 selectedSubType = selectedType.getDefaultSubType();
             }
@@ -75,17 +76,16 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
         Map<Type, Map<SubType, List<Module>>> tree = buildModuleTree();
 
         for (Type type : Type.values()) {
-            if (! tree.containsKey(type)) continue;
+            if (!tree.containsKey(type)) continue;
 
             Map<SubType, List<Module>> subTypeMap = tree.get(type);
             boolean expanded = typeExpanded.getOrDefault(type, false);
             Animation typeAnim = typeAnimations.get(type);
-            Animation typeHighlight = typeHighlightAnimations. get(type);
+            Animation typeHighlight = typeHighlightAnimations.get(type);
 
             if (isVisible(currentY, clipTop, clipBottom)) {
-                renderNode(x + PADDING, currentY, width - PADDING * 2, type.name(), 0, expanded,
-                        isMouseOverRow(mouseX, mouseY, x, currentY, width), true, null, false, 1.0,
-                        typeHighlight. getAnimationFactor());
+                renderTypeNode(x + PADDING, currentY, width - PADDING * 2, type, expanded,
+                        isMouseOverRow(mouseX, mouseY, x, currentY, width), typeHighlight.getAnimationFactor());
             }
             currentY += ROW_HEIGHT;
 
@@ -120,7 +120,7 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
                                 renderNode(x + PADDING, currentY, width - PADDING * 2, module.getName(), 2, false,
                                         isMouseOverRow(mouseX, mouseY, x, currentY, width), false, module,
                                         j == modules.size() - 1, subExpansionFactor,
-                                        subHighlight. getAnimationFactor());
+                                        subHighlight.getAnimationFactor());
                             }
                             currentY += moduleRowHeight;
                         }
@@ -129,6 +129,52 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
             }
         }
         return currentY;
+    }
+
+    /**
+     * Render a Type node with its icon
+     */
+    private void renderTypeNode(double x, double y, double width, Type type, boolean expanded, boolean hovered, double highlightFactor) {
+        Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
+
+        // Background
+        if (hovered) {
+            Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) ROW_HEIGHT, 3, ROW_HOVER);
+        }
+
+        double currentX = x;
+
+        Color iconColor = highlightFactor > 0.01 ?
+                blendColors(TEXT_DIM, accentMain, highlightFactor * 0.5) : TEXT_DIM;
+        iconColor = hovered ? accentMain : iconColor;
+
+        // Expand arrow - use dropdown. png
+        int dropdownIcon = loadIcon("dropdown");
+        if (dropdownIcon != 0) {
+            Leapfrog.NANOVG.saveState();
+            float iconX = (float) currentX;
+            float iconY = (float) (y + ROW_HEIGHT / 2 - DROPDOWN_SIZE / 2);
+
+            if (!expanded) {
+                // Rotate 90 degrees right when collapsed
+                Leapfrog.NANOVG.translate(iconX + DROPDOWN_SIZE / 2, iconY + DROPDOWN_SIZE / 2);
+                Leapfrog.NANOVG.rotate((float) Math.toRadians(-90));
+                drawIcon(dropdownIcon, -DROPDOWN_SIZE / 2, -DROPDOWN_SIZE / 2, DROPDOWN_SIZE, iconColor);
+            } else {
+                // Down (V) when expanded
+                drawIcon(dropdownIcon, iconX, iconY, DROPDOWN_SIZE, iconColor);
+            }
+
+            Leapfrog.NANOVG.restoreState();
+        } else {
+            // Fallback to text icon
+            Leapfrog.NANOVG.drawText(expanded ? "▾" : "▸", (float) currentX, (float) (y + ROW_HEIGHT / 2), 9, iconColor);
+        }
+        currentX += 14;
+
+        // Type name - use centered text
+        Color textColor = hovered ? TEXT_COLOR : TEXT_DIM;
+        Leapfrog.NANOVG.drawCenteredText(type.name(), (float) currentX, (float) (y + ROW_HEIGHT / 2), 11, textColor);
     }
 
     @Override
@@ -147,7 +193,7 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
             if (typeAnimations.get(type).getAnimationFactor() > 0.01) {
                 double expansionFactor = typeAnimations.get(type).getAnimationFactor();
                 for (SubType subType : type.getSubTypes()) {
-                    if (! tree.get(type).containsKey(subType)) continue;
+                    if (!tree.get(type).containsKey(subType)) continue;
 
                     String key = type.name() + "_" + subType.name();
                     double rowHeight = ROW_HEIGHT * expansionFactor;
@@ -190,14 +236,14 @@ public class ModuleCategoryRenderer extends TreeCategoryRenderer {
     private void toggleSubExpansion(String key) {
         boolean newState = !subTypeExpanded.getOrDefault(key, false);
         subTypeExpanded.put(key, newState);
-        subTypeAnimations. computeIfAbsent(key, k -> new Animation(250f, false, Easing.CUBIC_OUT)).setState(newState);
+        subTypeAnimations.computeIfAbsent(key, k -> new Animation(250f, false, Easing.CUBIC_OUT)).setState(newState);
     }
 
     private Map<Type, Map<SubType, List<Module>>> buildModuleTree() {
         Map<Type, Map<SubType, List<Module>>> tree = new LinkedHashMap<>();
-        for (Module module : Leapfrog. MODULE) {
+        for (Module module : Leapfrog.MODULE) {
             Type type = module.getType();
-            SubType subType = module. getClass().getAnnotation(Module.ModuleInterface.class).subType();
+            SubType subType = module.getClass().getAnnotation(Module.ModuleInterface.class).subType();
             if (subType == SubType.NONE) subType = type.getDefaultSubType();
             tree.computeIfAbsent(type, k -> new LinkedHashMap<>())
                     .computeIfAbsent(subType, k -> new ArrayList<>()).add(module);

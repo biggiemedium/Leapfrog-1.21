@@ -1,24 +1,24 @@
 package dev.px.leapfrog.Manager.Game;
 
-import com.google.common.eventbus. Subscribe;
-import dev.px. leapfrog.Event.Network. Packet. PacketReceiveEvent;
-import dev.px. leapfrog.Leapfrog;
-import dev.px.leapfrog. Util.Game. Item.EnchantmentUtil;
-import dev.px.leapfrog. Util.Global;
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.Game.Item.EnchantmentUtil;
+import dev.px.leapfrog.Util.Global;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity. EquipmentSlot;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net. minecraft.item.Items;
-import net.minecraft.network.packet.s2c.play. ScreenHandlerSlotUpdateS2CPacket;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntry;
 
-import java.util. ArrayList;
-import java.util. Comparator;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,11 +68,12 @@ public class ArmorManager implements Global {
 
     /**
      * Equips the best armor piece for the specified slot from inventory
-     * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
-     * @param priorityEnchantment the enchantment to prioritize (can be null)
+     *
+     * @param armorSlotIndex       the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
+     * @param priorityEnchantment  the enchantment to prioritize (can be null)
      * @param minDurabilityPercent minimum durability percentage required (0-100)
-     * @param allowElytra whether to allow elytra in chestplate slot
-     * @param noBinding whether to avoid curse of binding items
+     * @param allowElytra          whether to allow elytra in chestplate slot
+     * @param noBinding            whether to avoid curse of binding items
      * @return true if armor was equipped, false otherwise
      */
     public boolean equipBestArmor(int armorSlotIndex, Enchantment priorityEnchantment,
@@ -104,28 +105,30 @@ public class ArmorManager implements Global {
 
     /**
      * Equips armor from inventory slot to armor slot
+     *
      * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
-     * @param inventorySlot the inventory slot containing the armor
+     * @param inventorySlot  the inventory slot containing the armor
      */
     public void equipArmor(int armorSlotIndex, int inventorySlot) {
-        ItemStack currentArmor = mc.player. getInventory().getArmorStack(armorSlotIndex);
+        ItemStack currentArmor = mc.player.getInventory().getArmorStack(armorSlotIndex);
         int screenHandlerSlot = 8 - armorSlotIndex; // Convert to screen handler slot
 
         inventoryManager.pickupSlot(inventorySlot);
         inventoryManager.pickupSlot(screenHandlerSlot);
 
         // If there was armor in the slot, place it back in inventory
-        if (! currentArmor.isEmpty()) {
-            inventoryManager. pickupSlot(inventorySlot);
+        if (!currentArmor.isEmpty()) {
+            inventoryManager.pickupSlot(inventorySlot);
         }
     }
 
     /**
      * Finds the best armor piece for the given slot in the player's inventory
-     * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
-     * @param priorityEnchantment the enchantment to prioritize (can be null)
+     *
+     * @param armorSlotIndex       the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
+     * @param priorityEnchantment  the enchantment to prioritize (can be null)
      * @param minDurabilityPercent minimum durability percentage required
-     * @param noBinding whether to avoid curse of binding items
+     * @param noBinding            whether to avoid curse of binding items
      * @return the inventory slot index, or -1 if none found
      */
     private int findBestArmorInInventory(int armorSlotIndex, Enchantment priorityEnchantment,
@@ -169,10 +172,11 @@ public class ArmorManager implements Global {
 
     /**
      * Determines if current armor should be replaced with new armor
-     * @param currentArmor the current armor equipped
-     * @param newArmor the potential replacement armor
-     * @param armorSlotIndex the armor slot index
-     * @param priorityEnchantment the enchantment to prioritize
+     *
+     * @param currentArmor         the current armor equipped
+     * @param newArmor             the potential replacement armor
+     * @param armorSlotIndex       the armor slot index
+     * @param priorityEnchantment  the enchantment to prioritize
      * @param minDurabilityPercent minimum durability percentage
      * @return true if armor should be replaced
      */
@@ -180,7 +184,7 @@ public class ArmorManager implements Global {
                                        int armorSlotIndex, Enchantment priorityEnchantment,
                                        float minDurabilityPercent) {
         // Always replace if slot is empty
-        if (currentArmor. isEmpty()) return true;
+        if (currentArmor.isEmpty()) return true;
 
         // Check if current armor meets durability requirement
         float currentDurability = getDurabilityPercent(currentArmor);
@@ -196,27 +200,29 @@ public class ArmorManager implements Global {
         ArmorComparator comparator = new ArmorComparator(priorityEnchantment);
 
         // Replace if new armor is better (comparator returns positive if newData > current)
-        return comparator. compare(newData, current) > 0;
+        return comparator.compare(newData, current) > 0;
     }
 
     /**
      * Calculates the durability percentage of an item stack
+     *
      * @param stack the item stack
      * @return durability percentage (0-100)
      */
     public float getDurabilityPercent(ItemStack stack) {
-        if (! stack.isDamageable()) return 100f;
+        if (!stack.isDamageable()) return 100f;
         return (stack.getMaxDamage() - stack.getDamage()) / (float) stack.getMaxDamage() * 100f;
     }
 
     /**
      * Checks if an item has curse of binding
+     *
      * @param stack the item stack to check
      * @return true if item has curse of binding
      */
     private boolean hasBindingCurse(ItemStack stack) {
-        Optional<RegistryEntry. Reference<Enchantment>> bindingCurse =
-                mc.world.getRegistryManager().get(RegistryKeys. ENCHANTMENT).getEntry(Enchantments. BINDING_CURSE);
+        Optional<RegistryEntry.Reference<Enchantment>> bindingCurse =
+                mc.world.getRegistryManager().get(RegistryKeys.ENCHANTMENT).getEntry(Enchantments.BINDING_CURSE);
 
         if (bindingCurse.isEmpty()) return false;
 
@@ -225,6 +231,7 @@ public class ArmorManager implements Global {
 
     /**
      * Gets the armor piece in the specified slot
+     *
      * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
      * @return the armor ItemStack, or empty stack if none
      */
@@ -235,6 +242,7 @@ public class ArmorManager implements Global {
 
     /**
      * Counts the total number of armor pieces of a specific type in inventory and armor slots
+     *
      * @param item the armor item to count
      * @return the total count
      */
@@ -264,6 +272,7 @@ public class ArmorManager implements Global {
 
     /**
      * Checks if any armor slot is empty
+     *
      * @return true if at least one armor slot is empty
      */
     public boolean hasEmptyArmorSlot() {
@@ -277,6 +286,7 @@ public class ArmorManager implements Global {
 
     /**
      * Checks if all armor slots are filled
+     *
      * @return true if all armor slots have items
      */
     public boolean hasFullArmor() {
@@ -285,14 +295,15 @@ public class ArmorManager implements Global {
 
     /**
      * Gets the total armor points the player currently has equipped
+     *
      * @return the total armor value
      */
     public int getTotalArmorValue() {
         int total = 0;
         for (int i = 0; i < 4; i++) {
             ItemStack stack = mc.player.getInventory().getArmorStack(i);
-            if (stack. getItem() instanceof ArmorItem armorItem) {
-                total += armorItem. getMaterial().value().getProtection(armorItem. getType());
+            if (stack.getItem() instanceof ArmorItem armorItem) {
+                total += armorItem.getMaterial().value().getProtection(armorItem.getType());
             }
         }
         return total;
@@ -300,6 +311,7 @@ public class ArmorManager implements Global {
 
     /**
      * Gets the cached armor stack for the given slot
+     *
      * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
      * @return the cached armor ItemStack
      */
@@ -310,6 +322,7 @@ public class ArmorManager implements Global {
 
     /**
      * Checks if armor in the given slot has changed since last cache update
+     *
      * @param armorSlotIndex the armor slot index (0=boots, 1=leggings, 2=chestplate, 3=helmet)
      * @return true if armor changed
      */
@@ -321,23 +334,25 @@ public class ArmorManager implements Global {
 
     /**
      * Checks if an armor piece has a specific enchantment
-     * @param stack the armor stack
+     *
+     * @param stack       the armor stack
      * @param enchantment the enchantment to check for
      * @return true if the armor has the enchantment
      */
     public boolean hasEnchantment(ItemStack stack, Enchantment enchantment) {
         Object2IntMap<Enchantment> enchants = EnchantmentUtil.getEnchantments(stack);
-        return enchants. containsKey(enchantment);
+        return enchants.containsKey(enchantment);
     }
 
     /**
      * Gets the level of a specific enchantment on an armor piece
-     * @param stack the armor stack
+     *
+     * @param stack       the armor stack
      * @param enchantment the enchantment
      * @return the enchantment level, or 0 if not present
      */
     public int getEnchantmentLevel(ItemStack stack, Enchantment enchantment) {
-        Object2IntMap<Enchantment> enchants = EnchantmentUtil. getEnchantments(stack);
+        Object2IntMap<Enchantment> enchants = EnchantmentUtil.getEnchantments(stack);
         return enchants.getOrDefault(enchantment, 0);
     }
 

@@ -1,10 +1,12 @@
-package dev.px.leapfrog. UI.GUI.TreeGUI;
+package dev.px.leapfrog.UI.GUI.TreeGUI;
 
-import dev.px.leapfrog. Leapfrog;
-import dev.px.leapfrog. Setting.SettingHolder;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.UI.GUI.TreeGUI.Category.*;
-import dev.px.leapfrog. Util.Render.Animation.Animation;
-import dev.px.leapfrog.Util. Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import net.minecraft.util.Identifier;
+import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
 import java.util.*;
@@ -64,7 +66,7 @@ public class TreeSidebar {
 
     public void render(double mouseX, double mouseY, float delta) {
         double x = parentFrame.getX();
-        double y = parentFrame. getY();
+        double y = parentFrame.getY();
         double width = parentFrame.getSidebarWidth();
         double height = parentFrame.getHeight();
 
@@ -81,7 +83,7 @@ public class TreeSidebar {
         double currentY = y + PADDING;
 
         // Header
-        Leapfrog. NANOVG.drawText("LeapFrog", (float) (x + PADDING + 4), (float) (currentY + 20), 13, accentMain);
+        Leapfrog.NANOVG.drawText("LeapFrog", (float) (x + PADDING + 4), (float) (currentY + 20), 13, accentMain);
         currentY += HEADER_HEIGHT + PADDING;
 
         // ComboBox
@@ -101,24 +103,22 @@ public class TreeSidebar {
         String category = comboBoxOptions.get(selectedComboIndex);
         if (category.equals("Module")) {
             currentRenderer = moduleRenderer;
-        } else if (category. equals("Element")) {
+        } else if (category.equals("Element")) {
             currentRenderer = elementRenderer;
         } else {
             currentRenderer = themeRenderer;
         }
     }
 
-    // Update the renderComboBox method in TreeSidebar. java
-
     private void renderComboBox(double x, double y, double width, double mouseX, double mouseY) {
-        Color accentMain = Leapfrog.COLOR. getClientColor().getMainColor();
+        Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
         double comboX = x + PADDING;
         double comboWidth = width - PADDING * 2;
         boolean isHovered = isMouseOver(mouseX, mouseY, comboX, y, comboWidth, COMBOBOX_HEIGHT);
 
-        Leapfrog. NANOVG.drawRoundedRect((float) comboX, (float) y, (float) comboWidth, (float) COMBOBOX_HEIGHT, 4,
+        Leapfrog.NANOVG.drawRoundedRect((float) comboX, (float) y, (float) comboWidth, (float) COMBOBOX_HEIGHT, 4,
                 isHovered ? new Color(32, 32, 38, 255) : COMBOBOX_BG);
-        Leapfrog. NANOVG.drawRoundedRectOutline((float) comboX, (float) y, (float) comboWidth, (float) COMBOBOX_HEIGHT, 4,
+        Leapfrog.NANOVG.drawRoundedRectOutline((float) comboX, (float) y, (float) comboWidth, (float) COMBOBOX_HEIGHT, 4,
                 isHovered ? new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), 60) : COMBOBOX_BORDER, 1.0f);
 
         String icon = categories.get(selectedComboIndex).icon;
@@ -157,7 +157,7 @@ public class TreeSidebar {
         int alpha = (int) (255 * animFactor);
         Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) totalHeight, 4,
                 new Color(28, 28, 34, alpha));
-        Leapfrog.NANOVG. drawRoundedRectOutline((float) x, (float) y, (float) width, (float) totalHeight, 4,
+        Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) totalHeight, 4,
                 new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), (int) (60 * animFactor)), 1.0f);
 
         for (int i = 0; i < comboBoxOptions.size(); i++) {
@@ -176,7 +176,7 @@ public class TreeSidebar {
             Color iconColor = withAlpha(isSelected ? accentMain : (isHovered ? TEXT_COLOR : TEXT_DIM), alpha);
 
             // Use centered Y position for dropdown items
-            Leapfrog. NANOVG.drawCenteredText(categories.get(i).icon,
+            Leapfrog.NANOVG.drawCenteredText(categories.get(i).icon,
                     (float) (x + 13),
                     (float) (optionY + visibleHeight / 2),
                     11,
@@ -221,7 +221,7 @@ public class TreeSidebar {
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double x = parentFrame.getX();
-        double y = parentFrame. getY() + PADDING + HEADER_HEIGHT + PADDING;
+        double y = parentFrame.getY() + PADDING + HEADER_HEIGHT + PADDING;
         double width = parentFrame.getSidebarWidth();
 
         double comboX = x + PADDING;
@@ -249,7 +249,7 @@ public class TreeSidebar {
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         double x = parentFrame.getX();
         double y = parentFrame.getY();
-        double width = parentFrame. getSidebarWidth();
+        double width = parentFrame.getSidebarWidth();
         double height = parentFrame.getHeight();
 
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height) {
@@ -265,7 +265,7 @@ public class TreeSidebar {
             double x = parentFrame.getX() + PADDING;
             double y = parentFrame.getY() + PADDING + HEADER_HEIGHT + PADDING;
             double width = parentFrame.getSidebarWidth() - PADDING * 2;
-            if (! isMouseOver(mouseX, mouseY, x, y, width, COMBOBOX_HEIGHT + comboBoxOptions.size() * 24 + 2)) {
+            if (!isMouseOver(mouseX, mouseY, x, y, width, COMBOBOX_HEIGHT + comboBoxOptions.size() * 24 + 2)) {
                 isComboBoxOpen = false;
             }
         }
@@ -283,6 +283,7 @@ public class TreeSidebar {
     public static class SidebarCategory {
         public String name;
         public String icon;
+
         SidebarCategory(String name, String icon) {
             this.name = name;
             this.icon = icon;
@@ -295,5 +296,9 @@ public class TreeSidebar {
 
     public SettingHolder getSelectedItem() {
         return currentRenderer.getSelectedItem();
+    }
+
+    public void cleanup() {
+        TreeCategoryRenderer.cleanup();
     }
 }

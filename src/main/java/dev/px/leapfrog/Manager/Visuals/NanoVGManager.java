@@ -80,6 +80,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Check if NanoVG is initialized
+     *
      * @return True if initialized, false otherwise
      */
     public boolean isInitialized() {
@@ -88,11 +89,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
+     *
+     * @param x      X position
+     * @param y      Y position
+     * @param width  Width
      * @param height Height
-     * @param color Fill color
+     * @param color  Fill color
      */
     public void drawRect(float x, float y, float width, float height, Color color) {
         if (!initialized) return;
@@ -101,11 +103,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a rectangle outline
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param color Stroke color
+     *
+     * @param x           X position
+     * @param y           Y position
+     * @param width       Width
+     * @param height      Height
+     * @param color       Stroke color
      * @param strokeWidth Stroke width
      */
     public void drawRectOutline(float x, float y, float width, float height, Color color, float strokeWidth) {
@@ -115,12 +118,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a rounded rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
+     *
+     * @param x      X position
+     * @param y      Y position
+     * @param width  Width
      * @param height Height
      * @param radius Corner radius
-     * @param color Fill color
+     * @param color  Fill color
      */
     public void drawRoundedRect(float x, float y, float width, float height, float radius, Color color) {
         if (!initialized) return;
@@ -129,12 +133,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a rounded rectangle outline
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param radius Corner radius
-     * @param color Stroke color
+     *
+     * @param x           X position
+     * @param y           Y position
+     * @param width       Width
+     * @param height      Height
+     * @param radius      Corner radius
+     * @param color       Stroke color
      * @param strokeWidth Stroke width
      */
     public void drawRoundedRectOutline(float x, float y, float width, float height, float radius, Color color, float strokeWidth) {
@@ -144,10 +149,11 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a circle
+     *
      * @param centerX Center X position
      * @param centerY Center Y position
-     * @param radius Circle radius
-     * @param color Fill color
+     * @param radius  Circle radius
+     * @param color   Fill color
      */
     public void drawCircle(float centerX, float centerY, float radius, Color color) {
         if (!initialized) return;
@@ -156,10 +162,11 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a circle outline
-     * @param centerX Center X position
-     * @param centerY Center Y position
-     * @param radius Circle radius
-     * @param color Stroke color
+     *
+     * @param centerX     Center X position
+     * @param centerY     Center Y position
+     * @param radius      Circle radius
+     * @param color       Stroke color
      * @param strokeWidth Stroke width
      */
     public void drawCircleOutline(float centerX, float centerY, float radius, Color color, float strokeWidth) {
@@ -169,12 +176,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws text
-     * @param text Text content
-     * @param x X position
-     * @param y Y position
+     *
+     * @param text     Text content
+     * @param x        X position
+     * @param y        Y position
      * @param fontName Font name
      * @param fontSize Font size
-     * @param color Text color
+     * @param color    Text color
      */
     public void drawText(String text, float x, float y, String fontName, float fontSize, Color color) {
         if (!initialized) return;
@@ -183,11 +191,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws text with default font
-     * @param text Text content
-     * @param x X position
-     * @param y Y position
+     *
+     * @param text     Text content
+     * @param x        X position
+     * @param y        Y position
      * @param fontSize Font size
-     * @param color Text color
+     * @param color    Text color
      */
     public void drawText(String text, float x, float y, float fontSize, Color color) {
         if (!initialized) return;
@@ -196,12 +205,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws centered text
-     * @param text Text content
-     * @param x Center X position
-     * @param y Center Y position
+     *
+     * @param text     Text content
+     * @param x        Center X position
+     * @param y        Center Y position
      * @param fontName Font name
      * @param fontSize Font size
-     * @param color Text color
+     * @param color    Text color
      */
     public void drawCenteredText(String text, float x, float y, String fontName, float fontSize, Color color) {
         if (!initialized) return;
@@ -210,11 +220,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws centered text with default font
-     * @param text Text content
-     * @param x Center X position
-     * @param y Center Y position
+     *
+     * @param text     Text content
+     * @param x        Center X position
+     * @param y        Center Y position
      * @param fontSize Font size
-     * @param color Text color
+     * @param color    Text color
      */
     public void drawCenteredText(String text, float x, float y, float fontSize, Color color) {
         if (!initialized) return;
@@ -223,11 +234,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draws a line
-     * @param x1 Start X position
-     * @param y1 Start Y position
-     * @param x2 End X position
-     * @param y2 End Y position
-     * @param color Line color
+     *
+     * @param x1          Start X position
+     * @param y1          Start Y position
+     * @param x2          End X position
+     * @param y2          End Y position
+     * @param color       Line color
      * @param strokeWidth Line width
      */
     public void drawLine(float x1, float y1, float x2, float y2, Color color, float strokeWidth) {
@@ -237,14 +249,15 @@ public class NanoVGManager implements Global {
 
     /**
      * Draw a shadow behind a shape
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param blur Blur amount
+     *
+     * @param x       X position
+     * @param y       Y position
+     * @param width   Width
+     * @param height  Height
+     * @param blur    Blur amount
      * @param offsetX X offset
      * @param offsetY Y offset
-     * @param color Shadow color
+     * @param color   Shadow color
      */
     public void drawShadow(float x, float y, float width, float height, float blur, float offsetX, float offsetY, Color color) {
         if (!initialized) return;
@@ -256,12 +269,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draw text with a shadow
-     * @param text Text content
-     * @param x X position
-     * @param y Y position
-     * @param fontSize Font size
-     * @param textColor Text color
-     * @param shadowColor Shadow color
+     *
+     * @param text         Text content
+     * @param x            X position
+     * @param y            Y position
+     * @param fontSize     Font size
+     * @param textColor    Text color
+     * @param shadowColor  Shadow color
      * @param shadowOffset Shadow offset
      */
     public void drawTextWithShadow(String text, float x, float y, float fontSize, Color textColor, Color shadowColor, float shadowOffset) {
@@ -272,12 +286,13 @@ public class NanoVGManager implements Global {
 
     /**
      * Draw a horizontal gradient.json rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
+     *
+     * @param x          X position
+     * @param y          Y position
+     * @param width      Width
+     * @param height     Height
      * @param startColor Start color
-     * @param endColor End color
+     * @param endColor   End color
      */
     public void drawGradientRect(float x, float y, float width, float height, Color startColor, Color endColor) {
         if (!initialized) return;
@@ -291,11 +306,12 @@ public class NanoVGManager implements Global {
 
     /**
      * Draw a vertical gradient.json rectangle
-     * @param x X position
-     * @param y Y position
-     * @param width Width
-     * @param height Height
-     * @param topColor Top color
+     *
+     * @param x           X position
+     * @param y           Y position
+     * @param width       Width
+     * @param height      Height
+     * @param topColor    Top color
      * @param bottomColor Bottom color
      */
     public void drawVerticalGradientRect(float x, float y, float width, float height, Color topColor, Color bottomColor) {
@@ -310,6 +326,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Creates and loads a font
+     *
      * @param name Font name
      * @param path Font file path
      * @return Font handle or -1 if failed
@@ -321,6 +338,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Gets the raw NanoVG context
+     *
      * @return NanoVG context pointer
      */
     public long getContext() {
@@ -353,6 +371,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Apply translation transformation
+     *
      * @param x X translation
      * @param y Y translation
      */
@@ -363,6 +382,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Apply rotation transformation
+     *
      * @param angle Angle in radians
      */
     public void rotate(float angle) {
@@ -372,6 +392,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Apply scale transformation
+     *
      * @param x X scale factor
      * @param y Y scale factor
      */
@@ -382,7 +403,8 @@ public class NanoVGManager implements Global {
 
     /**
      * Measure text width
-     * @param text Text to measure
+     *
+     * @param text     Text to measure
      * @param fontSize Font size
      * @return Text width in pixels
      */
@@ -398,6 +420,7 @@ public class NanoVGManager implements Global {
 
     /**
      * Set text alignment
+     *
      * @param alignment Alignment flags (NVG_ALIGN_*)
      */
     public void setTextAlign(int alignment) {
@@ -408,7 +431,7 @@ public class NanoVGManager implements Global {
     /**
      * Loads an image and creates a NanoVG image handle
      *
-     * @param path Path to the image file (can be a resource identifier string)
+     * @param path  Path to the image file (can be a resource identifier string)
      * @param flipY Whether to flip the image vertically
      * @return Image handle that can be used with drawImage, or 0 on failure
      */

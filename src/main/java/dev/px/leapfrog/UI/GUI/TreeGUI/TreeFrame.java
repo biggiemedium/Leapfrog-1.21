@@ -1,9 +1,9 @@
-package dev.px.leapfrog. UI.GUI. TreeGUI;
+package dev.px.leapfrog.UI.GUI.TreeGUI;
 
-import dev. px.leapfrog. Leapfrog;
+import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.MinecraftClient;
 
-import java.awt. Color;
+import java.awt.Color;
 
 /**
  * Main frame for the TreeGUI
@@ -35,7 +35,7 @@ public class TreeFrame {
 
     // Resizing
     private boolean isResizingFrame = false;
-    private ResizeDirection resizeDirection = ResizeDirection. NONE;
+    private ResizeDirection resizeDirection = ResizeDirection.NONE;
     private static final double RESIZE_BORDER = 5;
 
     // Colors
@@ -96,7 +96,7 @@ public class TreeFrame {
                 ? getSubtleAccent(DIVIDER_COLOR, 0.6f)
                 : DIVIDER_COLOR;
 
-        Leapfrog.NANOVG. drawRect((float) dividerX, (float) y, (float) DIVIDER_WIDTH, (float) height, dividerColor);
+        Leapfrog.NANOVG.drawRect((float) dividerX, (float) y, (float) DIVIDER_WIDTH, (float) height, dividerColor);
 
         if (isHovering || isDraggingDivider) {
             Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
@@ -123,7 +123,7 @@ public class TreeFrame {
             }
 
             // Try content panel clicks first
-            if (contentPanel.mouseClicked(mouseX, mouseY, button, sidebar. getSelectedItem())) {
+            if (contentPanel.mouseClicked(mouseX, mouseY, button, sidebar.getSelectedItem())) {
                 return true;
             }
 
@@ -140,8 +140,9 @@ public class TreeFrame {
         if (button == 0) {
             isDraggingDivider = false;
             isResizingFrame = false;
-            resizeDirection = ResizeDirection. NONE;
+            resizeDirection = ResizeDirection.NONE;
             sidebar.mouseReleased(mouseX, mouseY, button);
+            contentPanel.mouseReleased(mouseX, mouseY, button, sidebar.getSelectedItem());
             return true;
         }
         return false;
@@ -150,17 +151,24 @@ public class TreeFrame {
     public void mouseDragged(double mouseX, double mouseY) {
         if (isDraggingDivider) {
             double newSidebarWidth = mouseX - x - dragOffsetX;
-            sidebarWidth = Math.max(minSidebarWidth, Math. min(maxSidebarWidth, newSidebarWidth));
+            sidebarWidth = Math.max(minSidebarWidth, Math.min(maxSidebarWidth, newSidebarWidth));
         }
 
         if (isResizingFrame) {
             handleFrameResize(mouseX, mouseY);
         }
+
+        // Handle slider dragging
+        contentPanel.mouseDragged(mouseX, mouseY, 0, 0, 0, sidebar.getSelectedItem());
+    }
+
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        return contentPanel.keyPressed(keyCode, scanCode, modifiers, sidebar.getSelectedItem());
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         // Try content panel first
-        if (contentPanel. mouseScrolled(mouseX, mouseY, amount, sidebar.getSelectedItem())) {
+        if (contentPanel.mouseScrolled(mouseX, mouseY, amount, sidebar.getSelectedItem())) {
             return true;
         }
 
@@ -170,19 +178,29 @@ public class TreeFrame {
 
     private void handleFrameResize(double mouseX, double mouseY) {
         switch (resizeDirection) {
-            case E:  width = Math.max(minWidth, Math.min(maxWidth, mouseX - x)); break;
-            case S: height = Math.max(minHeight, Math.min(maxHeight, mouseY - y)); break;
+            case E:
+                width = Math.max(minWidth, Math.min(maxWidth, mouseX - x));
+                break;
+            case S:
+                height = Math.max(minHeight, Math.min(maxHeight, mouseY - y));
+                break;
             case SE:
                 width = Math.max(minWidth, Math.min(maxWidth, mouseX - x));
                 height = Math.max(minHeight, Math.min(maxHeight, mouseY - y));
                 break;
             case W:
                 double newWidth = width + (x - mouseX);
-                if (newWidth >= minWidth) { x = mouseX; width = newWidth; }
+                if (newWidth >= minWidth) {
+                    x = mouseX;
+                    width = newWidth;
+                }
                 break;
             case N:
                 double newHeight = height + (y - mouseY);
-                if (newHeight >= minHeight) { y = mouseY; height = newHeight; }
+                if (newHeight >= minHeight) {
+                    y = mouseY;
+                    height = newHeight;
+                }
                 break;
         }
     }
@@ -220,9 +238,31 @@ public class TreeFrame {
         return new Color(r, g, b, baseColor.getAlpha());
     }
 
-    public double getX() { return x; }
-    public double getY() { return y; }
-    public double getWidth() { return width; }
-    public double getHeight() { return height; }
-    public double getSidebarWidth() { return sidebarWidth; }
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public double getWidth() {
+        return width;
+    }
+
+    public double getHeight() {
+        return height;
+    }
+
+    public double getSidebarWidth() {
+        return sidebarWidth;
+    }
+
+    public double getMouseX() {
+        return mouseX;
+    }
+
+    public double getMouseY() {
+        return mouseY;
+    }
 }

@@ -1,7 +1,7 @@
-package dev.px.leapfrog.UI. GUI. TreeGUI. Content;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Content;
 
-import dev.px.leapfrog. Leapfrog;
-import dev.px.leapfrog. Setting. SettingHolder;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Setting.SettingHolder;
 
 import java.awt.Color;
 
@@ -28,13 +28,21 @@ public abstract class ContentRenderer {
 
     /**
      * Render the content for the given item
-     * @param x Content area X position
-     * @param y Content area Y position
-     * @param width Content area width
+     *
+     * @param x      Content area X position
+     * @param y      Content area Y position
+     * @param width  Content area width
      * @param height Content area height
-     * @param item The item to render
+     * @param item   The item to render
      */
     public abstract void render(double x, double y, double width, double height, SettingHolder item);
+
+    /**
+     * Render with mouse coordinates (for hover effects)
+     */
+    public void render(double x, double y, double width, double height, SettingHolder item, double mouseX, double mouseY) {
+        render(x, y, width, height, item);
+    }
 
     /**
      * Get the name to display for this item
@@ -55,7 +63,7 @@ public abstract class ContentRenderer {
      * Render the title section with accent bar and underline
      */
     protected double renderTitle(double x, double y, String title, double treeLineHeight) {
-        Color accentMain = Leapfrog.COLOR. getClientColor().getMainColor();
+        Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
         double currentY = y;
         double accentBarX = x + ACCENT_BAR_OFFSET;
         double titleTextX = x + PADDING + TITLE_TEXT_OFFSET;
@@ -81,7 +89,7 @@ public abstract class ContentRenderer {
         // Underline under title - connected to vertical bar
         double underlineStartX = accentBarX;
         double underlineEndX = titleTextX + getTextWidth(title, 16) + 40; // +40 for extra length
-        Leapfrog. NANOVG.drawLine(
+        Leapfrog.NANOVG.drawLine(
                 (float) underlineStartX, (float) currentY,
                 (float) underlineEndX, (float) currentY,
                 TREE_LINE_COLOR, 1.5f
@@ -96,14 +104,14 @@ public abstract class ContentRenderer {
     protected void renderTreeItem(double x, double y, double lineX, String label, String value, Color valueColor, boolean isLast) {
         // Vertical line extension (if not last)
         if (!isLast) {
-            Leapfrog. NANOVG.drawLine(
+            Leapfrog.NANOVG.drawLine(
                     (float) lineX, (float) y,
                     (float) lineX, (float) (y + 22),
                     TREE_LINE_COLOR, 1.0f
             );
         } else {
             // Half vertical line for last item
-            Leapfrog. NANOVG.drawLine(
+            Leapfrog.NANOVG.drawLine(
                     (float) lineX, (float) y,
                     (float) lineX, (float) (y + 11),
                     TREE_LINE_COLOR, 1.0f
@@ -156,7 +164,7 @@ public abstract class ContentRenderer {
      * Set scroll offset
      */
     public void setScrollOffset(double offset) {
-        this.scrollOffset = Math.max(0, Math. min(maxScroll, offset));
+        this.scrollOffset = Math.max(0, Math.min(maxScroll, offset));
     }
 
     /**

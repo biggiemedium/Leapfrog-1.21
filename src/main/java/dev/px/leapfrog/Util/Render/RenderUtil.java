@@ -114,27 +114,27 @@ public class RenderUtil implements Global {
     }
 
     public static void drawLine(MatrixStack matrix, float x, float y, float x1, float y1, float lineWidth, int color) {
-            Matrix4f posMatrix = matrix.peek().getPositionMatrix();
+        Matrix4f posMatrix = matrix.peek().getPositionMatrix();
 
-            float directionX = x1 - x;
-            float directionY = y1 - y;
+        float directionX = x1 - x;
+        float directionY = y1 - y;
 
-            float lineLength = (float) Math.sqrt(directionX * directionX + directionY * directionY);
-            float normalizedX = directionX / lineLength;
-            float normalizedY = -(directionY / lineLength);
+        float lineLength = (float) Math.sqrt(directionX * directionX + directionY * directionY);
+        float normalizedX = directionX / lineLength;
+        float normalizedY = -(directionY / lineLength);
 
-            float width = lineWidth / 2.0f;
+        float width = lineWidth / 2.0f;
 
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-            BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            bufferBuilder.vertex(posMatrix, x + normalizedY * width, y + normalizedX * width, 0.0F).color(color);
-            bufferBuilder.vertex(posMatrix, x1 + normalizedY * width, y1 + normalizedX * width, 0.0F).color(color);
-            bufferBuilder.vertex(posMatrix, x1 - normalizedY * width, y1 - normalizedX * width, 0.0F).color(color);
-            bufferBuilder.vertex(posMatrix, x - normalizedY * width, y - normalizedX * width, 0.0F).color(color);
-            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
-            RenderSystem.disableBlend();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        bufferBuilder.vertex(posMatrix, x + normalizedY * width, y + normalizedX * width, 0.0F).color(color);
+        bufferBuilder.vertex(posMatrix, x1 + normalizedY * width, y1 + normalizedX * width, 0.0F).color(color);
+        bufferBuilder.vertex(posMatrix, x1 - normalizedY * width, y1 - normalizedX * width, 0.0F).color(color);
+        bufferBuilder.vertex(posMatrix, x - normalizedY * width, y - normalizedX * width, 0.0F).color(color);
+        BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+        RenderSystem.disableBlend();
     }
 
     public static void drawArc(MatrixStack matrices, float x, float y, float width, float height, float radius, float thickness, float start, float end, Color c1, Color c2) {
@@ -179,22 +179,19 @@ public class RenderUtil implements Global {
     }
 
     public static void drawRect(MatrixStack matrix, float startX, float startY, float endX, float endY, int color, int zLevel) {
-            Matrix4f posMatrix = matrix.peek().getPositionMatrix();
+        Matrix4f posMatrix = matrix.peek().getPositionMatrix();
 
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-            BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            bufferBuilder.vertex(posMatrix, startX, endY, zLevel).color(color);
-            bufferBuilder.vertex(posMatrix, endX, endY, zLevel).color(color);
-            bufferBuilder.vertex(posMatrix, endX, startY, zLevel).color(color);
-            bufferBuilder.vertex(posMatrix, startX, startY, zLevel).color(color);
-            BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
-            RenderSystem.disableBlend();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        BufferBuilder bufferBuilder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        bufferBuilder.vertex(posMatrix, startX, endY, zLevel).color(color);
+        bufferBuilder.vertex(posMatrix, endX, endY, zLevel).color(color);
+        bufferBuilder.vertex(posMatrix, endX, startY, zLevel).color(color);
+        bufferBuilder.vertex(posMatrix, startX, startY, zLevel).color(color);
+        BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+        RenderSystem.disableBlend();
     }
-
-
-
 
     public static void drawCircleOutline(MatrixStack matrices, float x, float y, float radius, float thickness, Color color) {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -251,7 +248,7 @@ public class RenderUtil implements Global {
         RenderSystem.defaultBlendFunc();
 
         DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
-        context.drawTexture(texture, (int)x, (int)y, 0, 0, (int)width, (int)height, (int)width, (int)height);
+        context.drawTexture(texture, (int) x, (int) y, 0, 0, (int) width, (int) height, (int) width, (int) height);
 
         RenderSystem.disableBlend();
     }
@@ -260,11 +257,11 @@ public class RenderUtil implements Global {
      * Draws a BufferedImage to the screen
      *
      * @param matrices MatrixStack for rendering
-     * @param x X position on screen
-     * @param y Y position on screen
-     * @param image The BufferedImage to render
-     * @param width Target width of the image
-     * @param height Target height of the image
+     * @param x        X position on screen
+     * @param y        Y position on screen
+     * @param image    The BufferedImage to render
+     * @param width    Target width of the image
+     * @param height   Target height of the image
      */
     public static void drawImage(MatrixStack matrices, float x, float y, BufferedImage image, float width, float height) {
         if (image == null) return;
@@ -302,7 +299,7 @@ public class RenderUtil implements Global {
 
                 // Create texture
                 NativeImageBackedTexture texture = new NativeImageBackedTexture(nativeImage);
-                Identifier textureId =  Identifier.of("leapfrog", "dynamic_image_" + UUID.randomUUID());
+                Identifier textureId = Identifier.of("leapfrog", "dynamic_image_" + UUID.randomUUID());
 
                 // Register texture with Minecraft
                 mc.getTextureManager().registerTexture(textureId, texture);
@@ -325,7 +322,7 @@ public class RenderUtil implements Global {
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         DrawContext context = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
-        context.drawTexture(textureData.getTextureId(), (int)x, (int)y, 0, 0, (int)width, (int)height, (int)width, (int)height);
+        context.drawTexture(textureData.getTextureId(), (int) x, (int) y, 0, 0, (int) width, (int) height, (int) width, (int) height);
 
         RenderSystem.disableBlend();
     }

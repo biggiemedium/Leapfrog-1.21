@@ -1,4 +1,4 @@
-package dev.px.leapfrog. Setting;
+package dev.px.leapfrog.Setting;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -22,7 +22,7 @@ public abstract class Setting<T> {
         this(name, parent, defaultValue, null, true);
     }
 
-    public Setting(final String name, final Mode<? > parent, final T defaultValue) {
+    public Setting(final String name, final Mode<?> parent, final T defaultValue) {
         this(name, parent, defaultValue, null);
     }
 
@@ -31,8 +31,8 @@ public abstract class Setting<T> {
     }
 
     public Setting(final String name, final Mode<?> parent, final T defaultValue, final BooleanSupplier hideIf) {
-        this. name = name;
-        this. hideIf = hideIf;
+        this.name = name;
+        this.hideIf = hideIf;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
         parent.getSettings().add(this);
@@ -40,11 +40,12 @@ public abstract class Setting<T> {
 
     /**
      * Protected constructor with autoAdd parameter for SettingGroup wrapper
+     *
      * @param autoAdd whether to automatically add this setting to the parent's list
      */
     protected Setting(final String name, final SettingHolder parent, final T defaultValue, final BooleanSupplier hideIf, boolean autoAdd) {
         this.name = name;
-        this. hideIf = hideIf;
+        this.hideIf = hideIf;
         this.parent = parent;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
@@ -71,7 +72,7 @@ public abstract class Setting<T> {
 
     public void setValue(T value) {
         if (this.valueChangeConsumer != null) {
-            this.valueChangeConsumer. accept(value);
+            this.valueChangeConsumer.accept(value);
         }
         this.value = value;
     }
@@ -119,7 +120,14 @@ public abstract class Setting<T> {
      * Checks if this setting is a SettingGroup wrapper
      */
     public boolean isGroup() {
-        return this instanceof SettingGroup. SettingGroupWrapper;
+        return this instanceof SettingGroup.SettingGroupWrapper;
+    }
+
+    /**
+     * Checks if this setting should be hidden based on the hideIf condition
+     */
+    public boolean isHidden() {
+        return hideIf != null && hideIf.getAsBoolean();
     }
 
     /**
@@ -132,5 +140,5 @@ public abstract class Setting<T> {
         return null;
     }
 
-    public abstract List<Setting<? >> getSubValues();
+    public abstract List<Setting<?>> getSubValues();
 }

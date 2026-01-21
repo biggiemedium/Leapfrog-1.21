@@ -1,14 +1,14 @@
-package dev. px.  leapfrog.  UI.  GUI.  TreeGUI.  Content.  Settings;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings;
 
-import dev.px.leapfrog.  Leapfrog;
-import dev.px. leapfrog.  Setting. Setting;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Setting.Setting;
 
 import java.awt.Color;
 
 /**
  * Base class for rendering individual settings
  */
-public abstract class SettingRenderer<T extends Setting<? >> {
+public abstract class SettingRenderer<T extends Setting<?>> {
 
     protected final Color TEXT_COLOR = new Color(220, 220, 225, 255);
     protected final Color TEXT_DIM = new Color(140, 140, 145, 255);
@@ -21,6 +21,7 @@ public abstract class SettingRenderer<T extends Setting<? >> {
 
     /**
      * Render the setting
+     *
      * @return the height consumed by this setting
      */
     public abstract double render(double x, double y, double width, T setting, double mouseX, double mouseY);
@@ -34,7 +35,7 @@ public abstract class SettingRenderer<T extends Setting<? >> {
      * Get accent color
      */
     protected Color getAccentColor() {
-        return Leapfrog.  COLOR. getClientColor().getMainColor();
+        return Leapfrog.COLOR.getClientColor().getMainColor();
     }
 
     /**

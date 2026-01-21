@@ -33,7 +33,7 @@ public class NotificationRegisterManager extends SettingHolder {
 
     @Subscribe
     public void onServerJoin(ConnectEvent event) {
-        if(onJoin.getValue()) {
+        if (onJoin.getValue()) {
             String address = event.getAddress() != null ? event.getAddress() : "Unknown";
             Leapfrog.NOTIFICATION.dropdown("Server", "Joined server " + address, 4);
         }
@@ -41,7 +41,7 @@ public class NotificationRegisterManager extends SettingHolder {
 
     @Subscribe
     public void onToggle(ModuleToggleEvent event) {
-        if(onToggle.getValue()) {
+        if (onToggle.getValue()) {
             String status = event.getModule().isToggled() ? "On" : "Off";
             Leapfrog.NOTIFICATION.side(event.getModule().getName(), "Toggled " + status, 3);
         }
@@ -53,7 +53,7 @@ public class NotificationRegisterManager extends SettingHolder {
 
         String relationName = getRelationshipName(event.getRelationship());
 
-        Leapfrog. NOTIFICATION.side("Social", event.getName() + " added as " + relationName, 3);
+        Leapfrog.NOTIFICATION.side("Social", event.getName() + " added as " + relationName, 3);
     }
 
     @Subscribe
@@ -62,7 +62,7 @@ public class NotificationRegisterManager extends SettingHolder {
 
         String relationName = getRelationshipName(event.getPreviousRelationship());
 
-        Leapfrog. NOTIFICATION.side("Social", event.getName() + " removed (was " + relationName + ")", 3);
+        Leapfrog.NOTIFICATION.side("Social", event.getName() + " removed (was " + relationName + ")", 3);
     }
 
     @Subscribe

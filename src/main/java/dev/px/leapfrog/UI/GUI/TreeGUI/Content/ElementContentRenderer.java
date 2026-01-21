@@ -1,7 +1,7 @@
-package dev. px.leapfrog.UI.GUI.TreeGUI.Content;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Content;
 
 import dev.px.leapfrog.Leapfrog;
-import dev.px. leapfrog.Setting.SettingHolder;
+import dev.px.leapfrog.Setting.SettingHolder;
 
 import java.awt.Color;
 

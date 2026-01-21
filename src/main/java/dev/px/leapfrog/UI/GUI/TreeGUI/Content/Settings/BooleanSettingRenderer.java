@@ -1,9 +1,10 @@
-package dev.px. leapfrog.UI.    GUI.    TreeGUI.    Content.   Settings;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings;
 
-import dev.px.leapfrog.  Leapfrog;
-import dev.px.leapfrog.  Setting.    Impl.  BooleanSetting;
-import dev.px.leapfrog.  Util.  Render.  Animation. Animation;
-import dev.px.leapfrog.Util.  Render. Animation.Easing;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
 import java.util.HashMap;
@@ -25,12 +26,12 @@ public class BooleanSettingRenderer extends SettingRenderer<BooleanSetting> {
 
         // Get or create hover animation
         Animation hoverAnim = hoverAnimations.computeIfAbsent(setting,
-                s -> new Animation(150f, false, Easing.  CUBIC_OUT));
+                s -> new Animation(150f, false, Easing.CUBIC_OUT));
         hoverAnim.setState(isHovered);
 
         // Get or create toggle animation
-        Animation toggleAnim = toggleAnimations.  computeIfAbsent(setting,
-                s -> new Animation(200f, setting.getValue(), Easing. CUBIC_OUT));
+        Animation toggleAnim = toggleAnimations.computeIfAbsent(setting,
+                s -> new Animation(200f, setting.getValue(), Easing.CUBIC_OUT));
         toggleAnim.setState(setting.getValue());
 
         // Background with hover effect
@@ -43,7 +44,7 @@ public class BooleanSettingRenderer extends SettingRenderer<BooleanSetting> {
             bgColor = new Color(r, g, b, 255);
         }
 
-        Leapfrog.  NANOVG. drawRoundedRect(
+        Leapfrog.NANOVG.drawRoundedRect(
                 (float) x, (float) y,
                 (float) width, (float) MINIMAL_HEIGHT,
                 4, bgColor
@@ -58,26 +59,33 @@ public class BooleanSettingRenderer extends SettingRenderer<BooleanSetting> {
             borderColor = new Color(r, g, b, 255);
         }
 
-        Leapfrog. NANOVG. drawRoundedRectOutline(
+        Leapfrog.NANOVG.drawRoundedRectOutline(
                 (float) x, (float) y,
                 (float) width, (float) MINIMAL_HEIGHT,
                 4, borderColor, 1.0f
         );
 
-        // Centered setting name with hover color change
-        Color textColor = isHovered ? TEXT_COLOR :   TEXT_DIM;
-        Leapfrog. NANOVG.drawCenteredText(
+        // Setting name on the left - vertically centered
+        Color textColor = isHovered ? TEXT_COLOR : TEXT_DIM;
+        long vg = Leapfrog.NANOVG.getContext();
+
+        // Save state and set alignment for left-aligned text
+        Leapfrog.NANOVG.saveState();
+        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        Leapfrog.NANOVG.drawText(
                 setting.getName(),
-                (float) (x + 8 + (width - 28 - 16) / 2),
+                (float) (x + 8),
                 (float) (y + MINIMAL_HEIGHT / 2),
+                "default",
                 9,
                 textColor
         );
+        Leapfrog.NANOVG.restoreState();
 
-        // Animated toggle on the right
-        double toggleX = x + width - 28 - 6;
-        double toggleY = y + MINIMAL_HEIGHT / 2 - 7;
-        renderAnimatedToggle(toggleX, toggleY, toggleAnim.  getAnimationFactor(), isHovered);
+        // Animated toggle on the right - vertically centered
+        double toggleX = x + width - 28 - 8;  // 8px padding from right
+        double toggleY = y + MINIMAL_HEIGHT / 2 - 7;  // Centered (14px height / 2 = 7)
+        renderAnimatedToggle(toggleX, toggleY, toggleAnim.getAnimationFactor(), isHovered);
 
         return MINIMAL_HEIGHT + 4;
     }
@@ -98,7 +106,7 @@ public class BooleanSettingRenderer extends SettingRenderer<BooleanSetting> {
         int b = (int) (offColor.getBlue() + ((accentMain.getBlue() - offColor.getBlue()) * toggleFactor));
         Color bgColor = new Color(r, g, b, 255);
 
-        Leapfrog. NANOVG.drawRoundedRect(
+        Leapfrog.NANOVG.drawRoundedRect(
                 (float) x, (float) y,
                 (float) buttonWidth, (float) buttonHeight,
                 7, bgColor
@@ -109,7 +117,7 @@ public class BooleanSettingRenderer extends SettingRenderer<BooleanSetting> {
         double knobX = x + 2 + ((buttonWidth - knobSize - 4) * toggleFactor);
         double knobY = y + 2;
 
-        Leapfrog. NANOVG.drawRoundedRect(
+        Leapfrog.NANOVG.drawRoundedRect(
                 (float) knobX, (float) knobY,
                 (float) knobSize, (float) knobSize,
                 5, new Color(255, 255, 255, 255)

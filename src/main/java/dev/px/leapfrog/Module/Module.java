@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * @author PX
- *
+ * <p>
  * TODO:
  * Crystal Aura
  * Hole Snap -> Use Baritone or pathfinding method
@@ -58,10 +58,10 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
                 this.subType = type.getDefaultSubType();
             } else {
                 // Validate and get the subtype
-                if (! type.hasSubType(subTypeValue)) {
+                if (!type.hasSubType(subTypeValue)) {
                     throw new RuntimeException(
                             String.format("SubType '%s' does not exist for Type '%s' in module '%s'.  Available subtypes: %s",
-                                    subTypeValue. getDisplayName(), type, name, type.getSubTypeNames())
+                                    subTypeValue.getDisplayName(), type, name, type.getSubTypeNames())
                     );
                 }
                 this.subType = type.getSubType(subTypeValue);
@@ -154,7 +154,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
 
     public List<Setting<?>> getAllSettings() {
         ArrayList<Setting<?>> allValues = new ArrayList<>();
-        collectSettings(this. settings, allValues);
+        collectSettings(this.settings, allValues);
         return allValues;
     }
 
@@ -181,7 +181,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
         ArrayList<Setting<?>> allValues = new ArrayList<>();
 
         this.settings.forEach(value -> {
-            if (value. isGroup()) {
+            if (value.isGroup()) {
                 // Add the group wrapper
                 allValues.add(value);
                 // Add all settings within the group
@@ -199,7 +199,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
             } else {
                 allValues.add(value);
                 // Handle sub-values for non-group settings
-                List<Setting<?>> subValues = value. getSubValues();
+                List<Setting<?>> subValues = value.getSubValues();
                 if (subValues != null) {
                     allValues.addAll(subValues);
                 }
@@ -267,7 +267,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
             if (typeCompare != 0) {
                 return typeCompare;
             }
-            return this.name. compareTo(other.name);
+            return this.name.compareTo(other.name);
         }
         if (thisIsDeveloper) {
             return -1;
@@ -284,11 +284,17 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
     @Target(ElementType.TYPE)
     public @interface ModuleInterface {
         String name();
+
         String description() default "No description...";
+
         int keyBind() default -1;
+
         boolean toggled() default false;
+
         Type type();
+
         SubType subType() default SubType.NONE;
+
         boolean drawn() default false;
     }
 }

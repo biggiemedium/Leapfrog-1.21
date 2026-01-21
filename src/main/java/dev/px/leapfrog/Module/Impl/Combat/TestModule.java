@@ -47,9 +47,9 @@ public class TestModule extends Module {
     private final BooleanSetting settingA;
     private final BooleanSetting settingB;
     private final BooleanSetting settingC;
+    private final NumberSetting numberSetting;
 
     // ========== Group D Settings ==========
-    private final BooleanSetting settingD;
     private final SettingGroup groupD;
     private final BooleanSetting settingE;
     private final BooleanSetting settingF;
@@ -68,15 +68,13 @@ public class TestModule extends Module {
                 () -> ! settingA.getValue()); // Hide if SettingA = false
         settingC = new BooleanSetting("Setting C", this, false,
                 () -> !settingA.getValue()); // Hide if SettingA = false
-
+        numberSetting = new NumberSetting("Number Set", this, 0, 0, 10, 0);
         // ========== Conditional Group D ==========
-        // Setting D acts as a toggle for the group
-        settingD = new BooleanSetting("Enable Group D", this, false,
-                () -> !settingC.getValue()); // Hide if SettingC = false
+
 
         // Create group that shows when settingD is true
         groupD = new SettingGroup("Group D Settings", this,
-                () -> !settingD.getValue()); // Hide group if settingD = false
+                () -> settingC.getValue()); // Hide group if settingD = false
 
         // Settings inside Group D
         settingE = new BooleanSetting("Setting E", groupD, true);
@@ -87,7 +85,7 @@ public class TestModule extends Module {
         attackGroup = new SettingGroup("Attack Settings", this);
 
         autoAttack = new BooleanSetting("Auto Attack", attackGroup, true);
-        attackDelay = new NumberSetting("Attack Delay", attackGroup, 500, 0, 2000, 50,
+        attackDelay = new NumberSetting("Attack Delay", attackGroup, 500, 0, 2000, 0,
                 () -> !autoAttack.getValue()); // Hide if autoAttack = false
     }
 

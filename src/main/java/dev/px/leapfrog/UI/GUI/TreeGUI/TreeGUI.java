@@ -1,7 +1,7 @@
-package dev.px.leapfrog.UI. GUI. TreeGUI;
+package dev.px.leapfrog.UI.GUI.TreeGUI;
 
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft. client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 public class TreeGUI extends Screen {
@@ -46,6 +46,14 @@ public class TreeGUI extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         return (frame != null && frame.mouseScrolled(mouseX, mouseY, verticalAmount)) ||
                 super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (frame != null && frame.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

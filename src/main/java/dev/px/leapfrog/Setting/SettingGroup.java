@@ -5,7 +5,7 @@ import java.util.function.BooleanSupplier;
 /**
  * @author PX
  * @created 2026-01-20
- *
+ * <p>
  * A container for grouping related settings together.
  * Can be conditionally shown/hidden based on a parent setting's value.
  */

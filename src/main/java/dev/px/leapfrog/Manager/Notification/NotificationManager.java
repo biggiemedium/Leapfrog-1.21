@@ -1,13 +1,13 @@
 package dev.px.leapfrog.Manager.Notification;
 
 import com.google.common.eventbus.Subscribe;
-import dev.px.leapfrog.Event.Game. TickEvent;
-import dev.px.leapfrog.Event. Render. Render2DEvent;
-import dev.px.leapfrog. Leapfrog;
+import dev.px.leapfrog.Event.Game.TickEvent;
+import dev.px.leapfrog.Event.Render.Render2DEvent;
+import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.NanoVGManager;
-import dev. px.leapfrog. Util. Constructors. Notificiation. Notification;
-import dev.px. leapfrog.Util. Constructors.Notificiation. Impl.*;
-import dev.px.leapfrog.Util.Render. Notification.NotificationRenderer;
+import dev.px.leapfrog.Util.Constructors.Notificiation.Notification;
+import dev.px.leapfrog.Util.Constructors.Notificiation.Impl.*;
+import dev.px.leapfrog.Util.Render.Notification.NotificationRenderer;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.nanovg.NanoVG;
 
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Supplier;
-import java.util.stream. Collectors;
+import java.util.stream.Collectors;
 
 /**
  * Manager responsible for handling and positioning notifications
@@ -64,7 +64,7 @@ public class NotificationManager extends ArrayList<Notification> {
     @Subscribe
     public void onRender(Render2DEvent event) {
         if (client.player == null || client.world == null) return;
-        if (renderer == null || ! renderer.getNanoVGManager().isInitialized()) return;
+        if (renderer == null || !renderer.getNanoVGManager().isInitialized()) return;
         if (this.isEmpty()) return;
 
         long vg = renderer.getNanoVGManager().getContext();
@@ -77,7 +77,7 @@ public class NotificationManager extends ArrayList<Notification> {
                 } else if (notification instanceof SideNotification) {
                     renderer.renderSide((SideNotification) notification);
                 } else if (notification instanceof SystemTrayNotification) {
-                    renderer. renderSystemTray((SystemTrayNotification) notification);
+                    renderer.renderSystemTray((SystemTrayNotification) notification);
                 }
             }
         } finally {
@@ -88,7 +88,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     @Subscribe
     public void onTick(TickEvent event) {
-        if (event.getStage() != dev.px.leapfrog. Event.Event.Stage.Post) return;
+        if (event.getStage() != dev.px.leapfrog.Event.Event.Stage.Post) return;
 
         Iterator<Notification> iterator = this.iterator();
         boolean needsUpdate = false;
@@ -97,7 +97,7 @@ public class NotificationManager extends ArrayList<Notification> {
             Notification notification = iterator.next();
             notification.tick();
 
-            if (notification. isExpired()) {
+            if (notification.isExpired()) {
                 iterator.remove();
                 needsUpdate = true;
             }
@@ -115,8 +115,9 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Creates and adds a dropdown notification
-     * @param title The notification title
-     * @param text The notification text
+     *
+     * @param title   The notification title
+     * @param text    The notification text
      * @param seconds Duration in seconds
      * @return The created notification
      */
@@ -128,8 +129,9 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Creates and adds a side notification
-     * @param title The notification title
-     * @param text The notification text
+     *
+     * @param title   The notification title
+     * @param text    The notification text
      * @param seconds Duration in seconds
      * @return The created notification
      */
@@ -141,8 +143,9 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Creates and adds a system tray notification
-     * @param title The notification title
-     * @param text The notification text
+     *
+     * @param title   The notification title
+     * @param text    The notification text
      * @param seconds Duration in seconds (use -1 for persistent)
      * @return The created notification
      */
@@ -154,6 +157,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Adds a notification to the manager
+     *
      * @param notification The notification to add
      * @return true
      */
@@ -169,6 +173,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Removes a notification from the manager
+     *
      * @param notification The notification to remove
      */
     public boolean remove(Notification notification) {
@@ -183,7 +188,7 @@ public class NotificationManager extends ArrayList<Notification> {
      * Recalculates positions for all active notifications
      */
     private void updatePositions() {
-        if (client. getWindow() == null) return;
+        if (client.getWindow() == null) return;
 
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
@@ -254,6 +259,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets all notifications of a specific type
+     *
      * @param type The type of notifications to filter by
      * @return A list of notifications matching the specified type
      */
@@ -265,6 +271,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets all notifications of a specific type from a supplier
+     *
      * @param type The supplier of the notification type to filter by
      * @return A list of notifications matching the specified type
      */
@@ -276,18 +283,20 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets a notification by its title
+     *
      * @param title The title to search for
      * @return The notification or null if not found
      */
     public Notification getNotificationByTitle(String title) {
         return this.stream()
-                .filter(notification -> notification. getTitle().equalsIgnoreCase(title))
+                .filter(notification -> notification.getTitle().equalsIgnoreCase(title))
                 .findFirst()
                 .orElse(null);
     }
 
     /**
      * Gets a notification by its title from a supplier
+     *
      * @param title The supplier of the title to search for
      * @return The notification or null if not found
      */
@@ -300,6 +309,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Checks if a notification with the given title exists
+     *
      * @param title The title to search for
      * @return True if a notification with that title exists
      */
@@ -310,6 +320,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Checks if a notification with the given title exists from a supplier
+     *
      * @param title The supplier of the title to search for
      * @return True if a notification with that title exists
      */
@@ -320,6 +331,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets all active notifications
+     *
      * @return List of all notifications
      */
     public List<Notification> getActiveNotifications() {
@@ -335,6 +347,7 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets the count of active notifications
+     *
      * @return The notification count
      */
     public int getNotificationCount() {
@@ -343,10 +356,11 @@ public class NotificationManager extends ArrayList<Notification> {
 
     /**
      * Gets the count of active notifications of a specific type
+     *
      * @param type The type to count
      * @return The count of notifications of that type
      */
-    public int getNotificationCount(Notification. NotificationType type) {
+    public int getNotificationCount(Notification.NotificationType type) {
         return (int) this.stream()
                 .filter(notification -> notification.getType() == type)
                 .count();
