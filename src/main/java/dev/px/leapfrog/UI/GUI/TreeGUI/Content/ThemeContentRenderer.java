@@ -3,6 +3,8 @@ package dev.px.leapfrog.UI.GUI.TreeGUI.Content;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.Render.Color.AccentColor;
+import dev.px.leapfrog.Util.Render.Color.ColorUtil;
+import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -19,6 +21,7 @@ public class ThemeContentRenderer extends ContentRenderer {
     private static final double COLOR_SWATCH_RADIUS = 4;
     private static final double COLOR_ITEM_HEIGHT = 55;
     private static final double RECOMMENDATION_ITEM_HEIGHT = 38;
+    private static final double COMBINED_PREVIEW_HEIGHT = 80;
 
     // Store rendered recommendation items for click handling (fixed array)
     private final RecommendationItem[] recommendationItems = new RecommendationItem[3];
@@ -42,6 +45,10 @@ public class ThemeContentRenderer extends ContentRenderer {
 
         // Render theme info section
         currentY = renderThemeInfoSection(x, currentY, currentTheme, treeLineHeight);
+
+        // Combined color preview section
+        currentY += 12;
+        currentY = renderCombinedPreviewSection(x, currentY, width, currentTheme, y, height);
 
         // Color palette section
         currentY += 12;
@@ -81,13 +88,137 @@ public class ThemeContentRenderer extends ContentRenderer {
         renderTreeItem(x, currentY, lineX, "Type", "Accent Color", TEXT_COLOR, true);
     }
 
+    private double renderCombinedPreviewSection(double x, double currentY, double contentWidth, AccentColor theme, double clipY, double clipHeight) {
+        Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
+        double accentBarX = x + ACCENT_BAR_OFFSET;
+        double titleTextX = x + PADDING + TITLE_TEXT_OFFSET;
+
+        // Calculate total height for tree line
+        double sectionHeight = 14 + 10 + COMBINED_PREVIEW_HEIGHT;
+
+        // Vertical bar
+        Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY,
+                (float) accentBarX, (float) (currentY + sectionHeight), TREE_LINE_COLOR, 1.5f);
+
+        // Title
+        Leapfrog.NANOVG.drawText("Combined Preview", (float) titleTextX, (float) (currentY + 6), 11, accentMain);
+        currentY += 14;
+
+        // Underline
+        double underlineEndX = titleTextX + getTextWidth("Combined Preview", 11) + 30;
+        Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY, (float) underlineEndX, (float) currentY, TREE_LINE_COLOR, 1.5f);
+        currentY += 10;
+
+        // Render combined preview with scissor bounds
+        double previewX = x + PADDING + 20;
+        double previewWidth = contentWidth - PADDING * 2 - 30;
+
+        currentY = renderCombinedPreview(previewX, currentY, previewWidth, theme, x + TREE_LINE_OFFSET, clipY, clipHeight);
+
+        return currentY;
+    }
+
+    private double renderCombinedPreview(double x, double y, double width, AccentColor theme, double treeLineX, double clipY, double clipHeight) {
+        long vg = Leapfrog.NANOVG.getContext();
+
+        // Tree structure
+        double labelCenterY = y + 11;
+
+        // Vertical line to this item
+        Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
+                (float) treeLineX, (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
+
+        // Horizontal connector
+        Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
+                (float) (treeLineX + 8), (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
+
+        // Background container
+        double containerHeight = COMBINED_PREVIEW_HEIGHT - 10;
+        Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) containerHeight,
+                3, new Color(30, 30, 35, 255));
+        Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) containerHeight,
+                3, new Color(45, 45, 52, 255), 1.0f);
+
+        // Label
+        Leapfrog.NANOVG.drawText("Gradient Blend", (float) (x + 10), (float) (y + 9), 10, TEXT_COLOR);
+
+        // Gradient preview area
+        double gradientX = x + 10;
+        double gradientY = y + 24;
+        double gradientWidth = width - 20;
+        double gradientHeight = containerHeight - 34;
+
+        // Apply scissor for the gradient to respect clipping bounds
+        Leapfrog.NANOVG.saveState();
+        NanoVG.nvgScissor(vg, (float) gradientX, (float) Math.max(gradientY, clipY),
+                (float) gradientWidth, (float) Math.min(gradientHeight, clipY + clipHeight - gradientY));
+
+        // Get the 4 corner colors
+        Color[] cornerColors = ColorUtil.getClientColorInterpolation();
+
+        // Render 4-corner gradient with proper blending
+        renderFourCornerGradient(vg, gradientX, gradientY, gradientWidth, gradientHeight,
+                cornerColors[0], cornerColors[1], cornerColors[2], cornerColors[3]);
+
+        Leapfrog.NANOVG.restoreState();
+
+        // Border around gradient (outside scissor)
+        Leapfrog.NANOVG.drawRoundedRectOutline((float) gradientX, (float) gradientY,
+                (float) gradientWidth, (float) gradientHeight, 3,
+                new Color(255, 255, 255, 40), 1.0f);
+
+        return y + COMBINED_PREVIEW_HEIGHT;
+    }
+
+    /**
+     * Renders a 4-corner gradient with proper color interpolation
+     * color1 = top-left, color2 = top-right, color3 = bottom-left, color4 = bottom-right
+     */
+    private void renderFourCornerGradient(long vg, double x, double y, double width, double height,
+                                          Color color1, Color color2, Color color3, Color color4) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            // Draw base rectangle
+            NanoVG.nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, (float) x, (float) y, (float) width, (float) height, 3);
+
+            // First diagonal gradient (top-left to bottom-right)
+            NVGColor c1 = ColorUtil.getNVGColor(color1, stack);
+            NVGColor c4 = ColorUtil.getNVGColor(color4, stack);
+            NVGPaint paint1 = NVGPaint.calloc(stack);
+            NanoVG.nvgLinearGradient(vg, (float) x, (float) y, (float) (x + width), (float) (y + height),
+                    c1, c4, paint1);
+            NanoVG.nvgFillPaint(vg, paint1);
+            NanoVG.nvgFill(vg);
+
+            // Second diagonal gradient (top-right to bottom-left) with blending
+            NanoVG.nvgBeginPath(vg);
+            NanoVG.nvgRoundedRect(vg, (float) x, (float) y, (float) width, (float) height, 3);
+
+            NVGColor c2 = ColorUtil.getNVGColor(color2, stack);
+            NVGColor c3 = ColorUtil.getNVGColor(color3, stack);
+            NVGPaint paint2 = NVGPaint.calloc(stack);
+            NanoVG.nvgLinearGradient(vg, (float) (x + width), (float) y, (float) x, (float) (y + height),
+                    c2, c3, paint2);
+
+            // Use lighter blend mode for better color mixing
+            NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_LIGHTER);
+            NanoVG.nvgGlobalAlpha(vg, 0.5f);
+            NanoVG.nvgFillPaint(vg, paint2);
+            NanoVG.nvgFill(vg);
+
+            // Reset blend mode
+            NanoVG.nvgGlobalCompositeOperation(vg, NanoVG.NVG_SOURCE_OVER);
+            NanoVG.nvgGlobalAlpha(vg, 1.0f);
+        }
+    }
+
     private double renderColorPaletteSection(double x, double currentY, double contentWidth, AccentColor theme) {
         Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
         double accentBarX = x + ACCENT_BAR_OFFSET;
         double titleTextX = x + PADDING + TITLE_TEXT_OFFSET;
 
         // Calculate total height for tree line
-        double sectionHeight = 14 + 10 + COLOR_ITEM_HEIGHT * 2 + 6;
+        double sectionHeight = 14 + 10 + COLOR_ITEM_HEIGHT * 2;
 
         // Vertical bar
         Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY,
@@ -110,13 +241,11 @@ public class ThemeContentRenderer extends ContentRenderer {
         currentY = renderColorItem(colorX, currentY, colorWidth, "Primary Color",
                 theme.getMainColor(), x + TREE_LINE_OFFSET, false);
 
-        currentY += 6;
-
         // Secondary color
         currentY = renderColorItem(colorX, currentY, colorWidth, "Secondary Color",
                 theme.getAlternativeColor(), x + TREE_LINE_OFFSET, true);
 
-        return currentY + 6;
+        return currentY;
     }
 
     private double renderRecommendedThemesSection(double x, double currentY, double contentWidth,
@@ -139,7 +268,7 @@ public class ThemeContentRenderer extends ContentRenderer {
         }
 
         // Calculate total height for tree line
-        double sectionHeight = 14 + 10 + (RECOMMENDATION_ITEM_HEIGHT + 6) * validCount;
+        double sectionHeight = 14 + 10 + (RECOMMENDATION_ITEM_HEIGHT) * validCount;
 
         // Vertical bar
         Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY,
@@ -169,7 +298,6 @@ public class ThemeContentRenderer extends ContentRenderer {
 
             currentY = renderRecommendationItem(recX, currentY, recWidth, recTheme,
                     x + TREE_LINE_OFFSET, isLast, isHovered, mouseX, mouseY);
-            currentY += 6;
             renderedIndex++;
         }
 
@@ -187,7 +315,7 @@ public class ThemeContentRenderer extends ContentRenderer {
             Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
                     (float) treeLineX, (float) (y + RECOMMENDATION_ITEM_HEIGHT), TREE_LINE_COLOR, 1.0f);
         } else {
-            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 6),
+            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
         }
 
@@ -285,14 +413,14 @@ public class ThemeContentRenderer extends ContentRenderer {
     private double renderColorItem(double x, double y, double width, String label, Color color,
                                    double treeLineX, boolean isLast) {
         // Tree structure
-        double labelCenterY = y + 9;
+        double labelCenterY = y + 11;
 
         // Vertical line
         if (!isLast) {
             Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
                     (float) treeLineX, (float) (y + COLOR_ITEM_HEIGHT), TREE_LINE_COLOR, 1.0f);
         } else {
-            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 6),
+            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
         }
 
@@ -301,17 +429,18 @@ public class ThemeContentRenderer extends ContentRenderer {
                 (float) (treeLineX + 8), (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
 
         // Background container (compact)
-        Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) COLOR_ITEM_HEIGHT - 6,
+        double containerHeight = COLOR_ITEM_HEIGHT - 10;
+        Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) containerHeight,
                 3, new Color(30, 30, 35, 255));
-        Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) COLOR_ITEM_HEIGHT - 6,
+        Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) containerHeight,
                 3, new Color(45, 45, 52, 255), 1.0f);
 
         // Label (smaller)
         Leapfrog.NANOVG.drawText(label, (float) (x + 10), (float) (y + 9), 10, TEXT_COLOR);
 
-        // Color swatch (smaller)
+        // Color swatch (smaller) - FIXED Y POSITION
         double swatchX = x + 10;
-        double swatchY = y + 21;
+        double swatchY = y + 21;  // Fixed:  moved up from 23
         double swatchSize = COLOR_SWATCH_SIZE;
 
         Leapfrog.NANOVG.drawRoundedRect(
