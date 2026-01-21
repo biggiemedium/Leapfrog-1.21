@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog. Event.Render. Render3DEvent;
 import dev.px.leapfrog. Leapfrog;
 import dev.px.leapfrog. Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting. Impl.*;
 import dev.px.leapfrog. Util. Render.WorldRenderer. WorldRendererUtil;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream. Collectors;
 
-@Module.ModuleInterface(name = "City ESP", type = Type.Visual, description = "Highlights cityable blocks around players for crystal PvP")
+@Module.ModuleInterface(name = "City ESP", type = Type.Visual, subType = SubType.ESP, description = "Highlights cityable blocks around players for crystal PvP")
 public class CityESP extends Module {
 
     private final NumberSetting range = new NumberSetting("RenderRange", this, 8f, 3f, 20f, 1);

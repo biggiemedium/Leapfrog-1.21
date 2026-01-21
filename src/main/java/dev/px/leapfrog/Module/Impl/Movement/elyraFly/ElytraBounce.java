@@ -25,6 +25,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 
+/**
+ * @author Meteor Client
+ */
 public class ElytraBounce extends Mode<ElytraFly> {
     /**
      * Constructs a new Mode with the given name and parent.

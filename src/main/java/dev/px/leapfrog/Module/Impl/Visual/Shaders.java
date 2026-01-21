@@ -12,6 +12,7 @@ import dev.px. leapfrog.Event. Render. Shaders.RenderShaderEvent;
 import dev.px.leapfrog. Leapfrog;
 import dev. px.leapfrog.Manager. Visuals.ShaderManager;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting. Impl.*;
 import dev.px.leapfrog. Util.Game. Entity.EntityUtil;
@@ -39,7 +40,7 @@ import java.awt.*;
  * @see dev.px.leapfrog.mixin.Render.MixinWorldRenderer
  */
 
-@Module.ModuleInterface(name = "Shaders", type = Type.Visual, description = "Adds effects to items")
+@Module.ModuleInterface(name = "Shaders", type = Type.Visual, subType = SubType.ESP, description = "Adds effects to items")
 public class Shaders extends Module {
 
     // Entity filtering + color

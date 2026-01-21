@@ -14,6 +14,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.BlockRendererManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.BlockPlacementModule;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -51,7 +52,7 @@ import static dev.px.leapfrog.Util.Math.MathUtil.getAllInBox;
 /**
  * @author Shoreline
  */
-@Module.ModuleInterface(name = "Auto Trap", type = Type.Combat, description = "Traps Players in Obsidian")
+@Module.ModuleInterface(name = "Auto Trap", type = Type.Combat, subType = SubType.OFFENSE, description = "Traps Players in Obsidian")
 public class AutoTrap extends BlockPlacementModule implements TargetProvider {
 
     public AutoTrap() {

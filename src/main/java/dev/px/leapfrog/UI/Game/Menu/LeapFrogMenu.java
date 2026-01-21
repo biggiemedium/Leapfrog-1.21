@@ -77,7 +77,7 @@ public class LeapFrogMenu extends Screen {
 
         this.keybindingList.addKeybinding(Leapfrog.KEYBINDING. CSGOGUI_KEY);
         this.keybindingList.addKeybinding(Leapfrog.KEYBINDING.DROPDOWNGUI_KEY);
-        this.keybindingList.addKeybinding(Leapfrog.KEYBINDING.GLOWGUI_KEY);
+        this.keybindingList.addKeybinding(Leapfrog.KEYBINDING.TREE_GUI);
 
         // Create scrollable friends list
         this.friendsList = new FriendsListWidget(
@@ -116,7 +116,7 @@ public class LeapFrogMenu extends Screen {
             if (this.currentTab == MenuTab.KEYBINDS) {
                 Leapfrog.KEYBINDING.CSGOGUI_KEY.setBoundKey(Leapfrog. KEYBINDING.CSGOGUI_KEY.getDefaultKey());
                 Leapfrog.KEYBINDING. DROPDOWNGUI_KEY.setBoundKey(Leapfrog.KEYBINDING.DROPDOWNGUI_KEY.getDefaultKey());
-                Leapfrog.KEYBINDING. GLOWGUI_KEY.setBoundKey(Leapfrog.KEYBINDING.GLOWGUI_KEY.getDefaultKey());
+                Leapfrog.KEYBINDING. TREE_GUI.setBoundKey(Leapfrog.KEYBINDING.TREE_GUI.getDefaultKey());
 
                 this.keybindingList.update();
                 KeyBinding.updateKeysByCode();
@@ -204,7 +204,7 @@ public class LeapFrogMenu extends Screen {
                 // Update Reset All button state
                 boolean anyNonDefault = ! Leapfrog.KEYBINDING.CSGOGUI_KEY.isDefault()
                         || ! Leapfrog.KEYBINDING.DROPDOWNGUI_KEY.isDefault()
-                        || !Leapfrog. KEYBINDING.GLOWGUI_KEY.isDefault();
+                        || !Leapfrog. KEYBINDING.TREE_GUI.isDefault();
                 this.resetAllButton. active = anyNonDefault;
                 break;
             case FRIENDS:

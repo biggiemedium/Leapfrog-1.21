@@ -14,7 +14,7 @@ public class KeybindingManager implements Global {
 
     public final KeyBinding CSGOGUI_KEY;
     public final KeyBinding DROPDOWNGUI_KEY;
-    public final KeyBinding GLOWGUI_KEY;
+    public final KeyBinding TREE_GUI;
 
     /**
      * Creates and initializes the keybinding manager
@@ -34,8 +34,8 @@ public class KeybindingManager implements Global {
                 "LeapFrog"
         ));
 
-        GLOWGUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Glow GUI",
+        TREE_GUI = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Tree GUI",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_LEFT,
                 "LeapFrog"

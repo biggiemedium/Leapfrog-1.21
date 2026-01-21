@@ -12,6 +12,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.BlockRendererManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.BlockPlacementModule;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -43,7 +44,7 @@ import static dev.px.leapfrog.Util.Math.MathUtil.getAllInBox;
  * Automated obsidian placement system for player protection
  * Creates a defensive barrier around the player's position
  */
-@Module.ModuleInterface(name = "Self Trap", type = Type.Combat, description = "Traps you in Obsidian")
+@Module.ModuleInterface(name = "Self Trap", type = Type.Combat, subType = SubType.DEFENSE, description = "Traps you in Obsidian")
 public class SelfTrap extends BlockPlacementModule {
 
     private final NumberSetting blockRange = new NumberSetting("PlaceRange", this, 4.0f, 0.0f, 5.0f, 1);

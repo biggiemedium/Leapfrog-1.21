@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Entity.BoatMoveEvent;
 import dev.px.leapfrog.Event.Entity.BoatPaddleEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -12,7 +13,7 @@ import dev.px.leapfrog.Util.Release.Beta;
 import net.minecraft.network.packet.s2c.play.VehicleMoveS2CPacket;
 import net.minecraft.util.math.Vec3d;
 
-@Module.ModuleInterface(name = "Boat Fly", type = Type.Movement, description = "Lets you fly in boats")
+@Module.ModuleInterface(name = "Boat Fly", type = Type.Movement, subType = SubType.FLIGHT, description = "Lets you fly in boats")
 public class BoatFly extends Module {
 
     private NumberSetting speed = new NumberSetting("Speed", this, 10, 0, 50, 1);

@@ -4,12 +4,13 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Util.Game.Entity.CrystalUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 
-@Module.ModuleInterface(name = "Auto Log", type = Type.Combat, description = "Logs out when your about to die")
+@Module.ModuleInterface(name = "Auto Log", type = Type.Combat, subType = SubType.DEFENSE, description = "Logs out when your about to die")
 public class AutoLog extends Module {
 
     public AutoLog() {

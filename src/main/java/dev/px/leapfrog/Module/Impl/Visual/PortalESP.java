@@ -6,6 +6,7 @@ import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px. leapfrog.Event. Render. Render3DEvent;
 import dev.px.leapfrog. Leapfrog;
 import dev. px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting. Impl.*;
 import dev.px.leapfrog. Util.Math. MathUtil;
@@ -36,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author Trouser Steak Client
  * @author Etinal
  */
-@Module. ModuleInterface(name = "Portal ESP", type = Type.Visual, description = "Highlights portal patterns and blocks")
+@Module. ModuleInterface(name = "Portal ESP", type = Type.Visual, subType = SubType.ESP, description = "Highlights portal patterns and blocks")
 public class PortalESP extends Module {
 
     // Notification settings

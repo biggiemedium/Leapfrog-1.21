@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Event.Player.Movement.PlayerMoveEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
@@ -24,7 +25,7 @@ import net.minecraft.util.math.MathHelper;
  * ElytraRecast module - enhances elytra flight with various features
  * Based on the exploit: https://github.com/InLieuOfLuna/elytra-recast
  */
-@Module.ModuleInterface(name = "Elytra Recast", type = Type.Movement)
+@Module.ModuleInterface(name = "Elytra Recast", type = Type.Movement, subType = SubType.FLIGHT)
 public class ElytraRecast extends Module {
 
     /**

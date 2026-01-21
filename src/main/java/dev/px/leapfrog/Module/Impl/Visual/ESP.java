@@ -5,6 +5,7 @@ import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Visual.esp.*;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Math.MathUtil;
@@ -16,7 +17,7 @@ import net.minecraft.util.math.*;
 
 import java.awt.*;
 
-@Module.ModuleInterface(name = "ESP", type = Type.Visual, description = "Allows you to see entities through walls")
+@Module.ModuleInterface(name = "ESP", type = Type.Visual, subType = SubType.ESP, description = "Allows you to see entities through walls")
 public class ESP extends Module {
 
     private final ModeSetting mode = new ModeSetting("Mode", this)

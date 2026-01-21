@@ -14,7 +14,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
-import dev.px.leapfrog.UI.GUI.GlowGUI.GlowGUI;
+import dev.px.leapfrog.UI.GUI.TreeGUI.TreeGUI;
 import dev.px.leapfrog.Util.Global;
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.gui.screen.Screen;
@@ -38,14 +38,13 @@ public class EventManager implements Global {
 
     public final CSGOGUI CSGOGUI;
     public final DropdownGUI DROPDOWNGUI;
-    public final GlowGUI GLOWGUI;
-
+    public final TreeGUI TREEGUI;
     private final Map<UUID, String> playerNameCache = new HashMap<>();
 
     public EventManager() {
         this.CSGOGUI = new CSGOGUI();
         this.DROPDOWNGUI = new DropdownGUI();
-        this.GLOWGUI = new GlowGUI();
+        this.TREEGUI = new TreeGUI();
         Leapfrog.EVENT_BUS.register(this);
     }
 
@@ -104,8 +103,8 @@ public class EventManager implements Global {
             mc.setScreen(CSGOGUI);
         } else if (event.getKey() == Leapfrog.KEYBINDING.DROPDOWNGUI_KEY.getDefaultKey().getCode()) {
             mc.setScreen(DROPDOWNGUI);
-        } else if (event.getKey() == Leapfrog.KEYBINDING.GLOWGUI_KEY.getDefaultKey().getCode()) {
-            mc.setScreen(GLOWGUI);
+        } else if (event.getKey() == Leapfrog.KEYBINDING.TREE_GUI.getDefaultKey().getCode()) {
+            mc.setScreen(TREEGUI);
         }
     }
 

@@ -13,6 +13,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Visuals.BlockRendererManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.BlockPlacementModule;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
@@ -43,7 +44,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * I don't even care anymore im just skidding
  * This client has been in development for so fucking long im just rushing the modules
  */
-@Module.ModuleInterface(name = "Surround", type = Type.Combat, description = "Places obsidian around player to prevent crystal damage")
+@Module.ModuleInterface(name = "Surround", type = Type.Combat, subType = SubType.DEFENSE, description = "Places obsidian around player to prevent crystal damage")
 public class Surround extends BlockPlacementModule {
 
     public Surround() {

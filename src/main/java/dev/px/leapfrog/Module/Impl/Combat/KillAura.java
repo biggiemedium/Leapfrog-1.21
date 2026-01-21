@@ -9,6 +9,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Manager.Game.TPSManager;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.RotationModule;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
@@ -46,7 +47,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Module.ModuleInterface(name = "Kill Aura", type = Type.Combat, description = "Attacks entities")
+@Module.ModuleInterface(name = "Kill Aura", type = Type.Combat, subType = SubType.OFFENSE, description = "Attacks entities")
 public class KillAura extends RotationModule implements TargetProvider {
 
     private BooleanSetting players = new BooleanSetting("Players", this, true);

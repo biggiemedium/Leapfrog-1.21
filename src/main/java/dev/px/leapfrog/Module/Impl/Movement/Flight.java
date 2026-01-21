@@ -9,6 +9,7 @@ import dev.px.leapfrog.Module.Impl.Movement.flight.OldNCPFlight;
 import dev.px.leapfrog.Module.Impl.Movement.flight.VanillaFlight;
 import dev.px.leapfrog.Module.Impl.Movement.flight.NCPFlight;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
@@ -16,7 +17,7 @@ import dev.px.leapfrog.Util.Release.Beta;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 
-@Module.ModuleInterface(name = "Flight", type = Type.Movement, description = "Lets you fly")
+@Module.ModuleInterface(name = "Flight", type = Type.Movement, subType = SubType.FLIGHT, description = "Lets you fly")
 public class Flight extends Module {
 
     public Flight() {

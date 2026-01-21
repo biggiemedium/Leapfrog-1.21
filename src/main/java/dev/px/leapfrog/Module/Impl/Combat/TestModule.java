@@ -11,6 +11,7 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.Impl.*;
+import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.ADT.CircularQueue;
 import dev.px.leapfrog.Util.Interfaces.IMixinPlayerInteractEntityC2SPacket;
@@ -42,11 +43,53 @@ import java.util.Queue;
 @Module.ModuleInterface(name = "Test Module", type = Type.Combat, description = "Test Module", keyBind = 71)
 public class TestModule extends Module {
 
-    BooleanSetting settingA = new BooleanSetting("Setting A", this, true);
-    BooleanSetting settingB = new BooleanSetting("Setting B", this, false,
-            () -> !settingA.getValue()); // Hide If -> SettingA = false
-    BooleanSetting settingC = new BooleanSetting("Setting C", this, false,
-            () -> !settingA.getValue()); // Hide If -> SettingA = false
+    // ========== General/Default Settings ==========
+    private final BooleanSetting settingA;
+    private final BooleanSetting settingB;
+    private final BooleanSetting settingC;
+
+    // ========== Group D Settings ==========
+    private final BooleanSetting settingD;
+    private final SettingGroup groupD;
+    private final BooleanSetting settingE;
+    private final BooleanSetting settingF;
+
+    // ========== Group Attack Settings ==========
+    private final SettingGroup attackGroup;
+    private final BooleanSetting autoAttack;
+    private final NumberSetting attackDelay;
+
+    public TestModule() {
+        super();
+
+        // ========== General Settings (always visible) ==========
+        settingA = new BooleanSetting("Setting A", this, true);
+        settingB = new BooleanSetting("Setting B", this, false,
+                () -> ! settingA.getValue()); // Hide if SettingA = false
+        settingC = new BooleanSetting("Setting C", this, false,
+                () -> !settingA.getValue()); // Hide if SettingA = false
+
+        // ========== Conditional Group D ==========
+        // Setting D acts as a toggle for the group
+        settingD = new BooleanSetting("Enable Group D", this, false,
+                () -> !settingC.getValue()); // Hide if SettingC = false
+
+        // Create group that shows when settingD is true
+        groupD = new SettingGroup("Group D Settings", this,
+                () -> !settingD.getValue()); // Hide group if settingD = false
+
+        // Settings inside Group D
+        settingE = new BooleanSetting("Setting E", groupD, true);
+        settingF = new BooleanSetting("Setting F", groupD, false,
+                () -> !settingE.getValue()); // Hide if SettingE = false
+
+        // ========== Always Visible Group ==========
+        attackGroup = new SettingGroup("Attack Settings", this);
+
+        autoAttack = new BooleanSetting("Auto Attack", attackGroup, true);
+        attackDelay = new NumberSetting("Attack Delay", attackGroup, 500, 0, 2000, 50,
+                () -> !autoAttack.getValue()); // Hide if autoAttack = false
+    }
 
     @Override
     protected void onEnable() {

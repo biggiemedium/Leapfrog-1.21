@@ -1,4 +1,4 @@
-package dev.px.leapfrog.Setting;
+package dev.px.leapfrog. Setting;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -19,28 +19,38 @@ public abstract class Setting<T> {
     private T defaultValue;
 
     public Setting(final String name, final SettingHolder parent, final T defaultValue) {
-        this(name, parent, defaultValue, null);
+        this(name, parent, defaultValue, null, true);
     }
 
-    public Setting(final String name, final Mode<?> parent, final T defaultValue) {
+    public Setting(final String name, final Mode<? > parent, final T defaultValue) {
         this(name, parent, defaultValue, null);
     }
 
     public Setting(final String name, final SettingHolder parent, final T defaultValue, final BooleanSupplier hideIf) {
-        this.name = name;
-        this.hideIf = hideIf;
-        this.parent = parent;
+        this(name, parent, defaultValue, hideIf, true);
+    }
+
+    public Setting(final String name, final Mode<?> parent, final T defaultValue, final BooleanSupplier hideIf) {
+        this. name = name;
+        this. hideIf = hideIf;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
         parent.getSettings().add(this);
     }
 
-    public Setting(final String name, final Mode<?> parent, final T defaultValue, final BooleanSupplier hideIf) {
+    /**
+     * Protected constructor with autoAdd parameter for SettingGroup wrapper
+     * @param autoAdd whether to automatically add this setting to the parent's list
+     */
+    protected Setting(final String name, final SettingHolder parent, final T defaultValue, final BooleanSupplier hideIf, boolean autoAdd) {
         this.name = name;
-        this.hideIf = hideIf;
+        this. hideIf = hideIf;
+        this.parent = parent;
         this.defaultValue = defaultValue;
         this.setValue(defaultValue);
-        parent.getSettings().add(this);
+        if (autoAdd && parent != null) {
+            parent.getSettings().add(this);
+        }
     }
 
     public String getName() {
@@ -61,7 +71,7 @@ public abstract class Setting<T> {
 
     public void setValue(T value) {
         if (this.valueChangeConsumer != null) {
-            this.valueChangeConsumer.accept(value);
+            this.valueChangeConsumer. accept(value);
         }
         this.value = value;
     }
@@ -105,5 +115,22 @@ public abstract class Setting<T> {
         this.defaultValue = defaultValue;
     }
 
-    public abstract List<Setting<?>> getSubValues();
+    /**
+     * Checks if this setting is a SettingGroup wrapper
+     */
+    public boolean isGroup() {
+        return this instanceof SettingGroup. SettingGroupWrapper;
+    }
+
+    /**
+     * Gets the SettingGroup if this is a group wrapper
+     */
+    public SettingGroup asGroup() {
+        if (this instanceof SettingGroup.SettingGroupWrapper) {
+            return ((SettingGroup.SettingGroupWrapper) this).getGroup();
+        }
+        return null;
+    }
+
+    public abstract List<Setting<? >> getSubValues();
 }

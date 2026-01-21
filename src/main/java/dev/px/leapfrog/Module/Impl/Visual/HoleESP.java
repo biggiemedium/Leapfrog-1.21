@@ -6,6 +6,7 @@ import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Event.World.WorldBlockBreakEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Hole.Hole;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
 
-@Module.ModuleInterface(name = "HoleESP", type = Type.Visual)
+@Module.ModuleInterface(name = "HoleESP", type = Type.Visual, subType = SubType.ESP, description = "Displays holes that can reduce explosion damage")
 public class HoleESP extends Module {
 
 

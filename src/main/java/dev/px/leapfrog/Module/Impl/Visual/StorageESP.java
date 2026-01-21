@@ -4,6 +4,7 @@ import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Render.Render2DEvent;
 import dev.px.leapfrog.Event.Render.Render3DEvent;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Math.MathUtil;
@@ -18,7 +19,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-@Module.ModuleInterface(name = "Storage ESP", type = Type.Visual, description = "Displays storage containers")
+@Module.ModuleInterface(name = "Storage ESP", type = Type.Visual, subType = SubType.ESP, description = "Displays storage containers")
 public class StorageESP extends Module {
 
     // Tracer settings

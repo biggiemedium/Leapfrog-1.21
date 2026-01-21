@@ -14,6 +14,7 @@ import dev.px.leapfrog.Event.World.WorldChangeEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.RotationModule;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
@@ -70,7 +71,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * I swear im not a bad dev I don't usually skid :(
  */
-@Module.ModuleInterface(name = "Crystal Aura", type = Type.Combat, description = "Automatically places and breaks end crystals to attack enemies")
+@Module.ModuleInterface(name = "Crystal Aura", type = Type.Combat, subType = SubType.OFFENSE, description = "Automatically places and breaks end crystals to attack enemies")
 public class CrystalAura extends RotationModule implements TargetProvider {
 
     public CrystalAura() {

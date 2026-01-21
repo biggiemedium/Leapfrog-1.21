@@ -2,11 +2,13 @@ package dev.px.leapfrog.Module;
 
 import dev.px.leapfrog.Event.Client.ModuleToggleEvent;
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BindSetting;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Setting;
+import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.Util.ADT.Bind;
 import dev.px.leapfrog.Util.Interfaces.MetaData;
@@ -35,6 +37,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
     protected String name;
     protected String description;
     private Type type;
+    private SubType subType;
     protected BindSetting keybind;
     protected BooleanSetting drawn;
 
@@ -48,6 +51,21 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
             this.toggled = moduleInfo.toggled();
             this.keybind = new BindSetting("Keybind", this, new Bind(getModule().keyBind()));
             this.drawn = new BooleanSetting("Drawn", this, false);
+
+            SubType subTypeValue = moduleInfo.subType();
+            if (subTypeValue == SubType.NONE) {
+                // Default to first subtype (usually "General")
+                this.subType = type.getDefaultSubType();
+            } else {
+                // Validate and get the subtype
+                if (! type.hasSubType(subTypeValue)) {
+                    throw new RuntimeException(
+                            String.format("SubType '%s' does not exist for Type '%s' in module '%s'.  Available subtypes: %s",
+                                    subTypeValue. getDisplayName(), type, name, type.getSubTypeNames())
+                    );
+                }
+                this.subType = type.getSubType(subTypeValue);
+            }
         } else {
             throw new RuntimeException("No ModuleInterface annotation in class " + this.getClass().getName());
         }
@@ -136,14 +154,55 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
 
     public List<Setting<?>> getAllSettings() {
         ArrayList<Setting<?>> allValues = new ArrayList<>();
+        collectSettings(this. settings, allValues);
+        return allValues;
+    }
+
+    /**
+     * Recursively collects all settings including those in groups
+     */
+    private void collectSettings(List<Setting<?>> settingsList, ArrayList<Setting<?>> collector) {
+        settingsList.forEach(value -> {
+            collector.add(value);
+
+            // Get sub-values (for modes, boolean settings with modes, etc.)
+            List<Setting<?>> subValues = value.getSubValues();
+            if (subValues != null && !subValues.isEmpty()) {
+                collectSettings(subValues, collector);
+            }
+        });
+    }
+
+    /**
+     * Gets all settings organized by groups
+     * Returns a flat list but you can identify groups using isGroup()
+     */
+    public List<Setting<?>> getAllSettingsFlattened() {
+        ArrayList<Setting<?>> allValues = new ArrayList<>();
 
         this.settings.forEach(value -> {
-            List<Setting<?>> subValues = value.getSubValues();
-
-            allValues.add(value);
-
-            if (subValues != null) {
-                allValues.addAll(subValues);
+            if (value. isGroup()) {
+                // Add the group wrapper
+                allValues.add(value);
+                // Add all settings within the group
+                SettingGroup group = value.asGroup();
+                if (group != null) {
+                    group.getSettings().forEach(groupSetting -> {
+                        allValues.add(groupSetting);
+                        // Handle nested sub-values
+                        List<Setting<?>> subValues = groupSetting.getSubValues();
+                        if (subValues != null) {
+                            allValues.addAll(subValues);
+                        }
+                    });
+                }
+            } else {
+                allValues.add(value);
+                // Handle sub-values for non-group settings
+                List<Setting<?>> subValues = value. getSubValues();
+                if (subValues != null) {
+                    allValues.addAll(subValues);
+                }
             }
         });
 
@@ -204,7 +263,11 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
         boolean thisIsDeveloper = this.getClass().isAnnotationPresent(Development.class);
         boolean otherIsDeveloper = other.getClass().isAnnotationPresent(Development.class);
         if (thisIsDeveloper == otherIsDeveloper) {
-            return this.name.compareTo(other.name);
+            int typeCompare = this.type.compareTo(other.type);
+            if (typeCompare != 0) {
+                return typeCompare;
+            }
+            return this.name. compareTo(other.name);
         }
         if (thisIsDeveloper) {
             return -1;
@@ -225,6 +288,7 @@ public class Module extends SettingHolder implements Comparable<Module>, MetaDat
         int keyBind() default -1;
         boolean toggled() default false;
         Type type();
+        SubType subType() default SubType.NONE;
         boolean drawn() default false;
     }
 }

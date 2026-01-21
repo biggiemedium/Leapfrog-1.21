@@ -7,6 +7,7 @@ import dev.px.leapfrog.Event.Render.Entity.RenderArmEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderCrystalEvent;
 import dev.px.leapfrog.Event.Render.Entity.RenderEntityEvent;
 import dev.px.leapfrog.Module.Module;
+import dev.px.leapfrog.Module.api.SubType;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
@@ -56,7 +57,7 @@ import java.awt.*;
  * @link net.minecraft.client.render.entity.LivingEntityRenderer#setupTransforms(LivingEntity, MatrixStack, float, float, float, float)
  *      Protected method responsible for entity transformations in the rendering pipeline
  */
-@Module.ModuleInterface(name = "Chams", type = Type.Visual, description = "Changes shaders of entities")
+@Module.ModuleInterface(name = "Chams", type = Type.Visual, subType = SubType.ESP, description = "Changes shaders of entities")
 public class Chams extends Module {
 
     private final BooleanSetting arm = new BooleanSetting("Arm", this, true);
