@@ -32,6 +32,7 @@ public class TreeSidebar {
 
     // State
     private int selectedComboIndex = 0;
+
     private boolean isComboBoxOpen = false;
     private Animation comboBoxAnimation = new Animation(200f, false, Easing.CUBIC_OUT);
 
@@ -391,5 +392,18 @@ public class TreeSidebar {
         if (dropdownIconHandle != 0) Leapfrog.NANOVG.deleteImage(dropdownIconHandle);
 
         imageCache.clear();
+    }
+
+    public int getSelectedCategoryIndex() {
+        return selectedComboIndex;
+    }
+
+    public void setSelectedCategoryIndex(int index) {
+        if (index >= 0 && index < comboBoxOptions.size()) {
+            this.selectedComboIndex = index;
+            if (contentPanel != null) {
+                contentPanel.setCurrentCategory(comboBoxOptions.get(index));
+            }
+        }
     }
 }

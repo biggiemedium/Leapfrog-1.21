@@ -34,7 +34,7 @@ public class Leapfrog implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	public static EventBus EVENT_BUS = new EventBus();
 	public static Leapfrog LEAPFROG = new Leapfrog();
-	public static ReleaseHandler RELEASE = ReleaseHandler.initialize(Release.DEVELOPMENT);
+	public static ReleaseHandler RELEASE = ReleaseHandler.initialize(Release.RELEASE);
 
 	public static ThreadManager THREAD;
 	public static ModuleManager MODULE;

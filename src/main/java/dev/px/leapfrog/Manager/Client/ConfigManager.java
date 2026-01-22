@@ -26,6 +26,7 @@ public class ConfigManager {
         register(new StashConfig());
         register(new SocialConfig());
         register(new NotificationConfig());
+        register(new TreeGUIConfig());
 
         loadAll();
     }

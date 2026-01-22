@@ -1,6 +1,7 @@
 package dev.px.leapfrog.UI.GUI.TreeGUI;
 
 import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.File.Impl.TreeGUIConfig;
 import net.minecraft.client.MinecraftClient;
 
 import java.awt.Color;
@@ -37,6 +38,12 @@ public class TreeFrame {
     private boolean isResizingFrame = false;
     private ResizeDirection resizeDirection = ResizeDirection.NONE;
     private static final double RESIZE_BORDER = 5;
+
+    // Dragging (NEW)
+    private boolean isDraggingFrame = false;
+    private double dragStartX = 0;
+    private double dragStartY = 0;
+    private static final double DRAG_BAR_HEIGHT = 32; // Height of draggable top area
 
     // Colors
     private final Color FRAME_BG = new Color(18, 18, 22, 255);
@@ -76,6 +83,13 @@ public class TreeFrame {
         Color accentBorder = getSubtleAccent(BORDER_COLOR, 0.35f);
         Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) height, 6, accentBorder, 1.0f);
 
+        // Draggable top bar indicator (subtle highlight when hovering)
+        if (isMouseOverDragBar()) {
+            Color accentMain = Leapfrog.COLOR.getClientColor().getMainColor();
+            Leapfrog.NANOVG.drawRect((float) x, (float) y, (float) width, 1,
+                    new Color(accentMain.getRed(), accentMain.getGreen(), accentMain.getBlue(), 40));
+        }
+
         // Content panel (render first, behind sidebar)
         contentPanel.render(sidebar.getSelectedItem());
 
@@ -105,10 +119,16 @@ public class TreeFrame {
         }
     }
 
-    // In TreeFrame.java, update mouseClicked method:
-
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 || button == 1) {
+            // Check if clicking on drag bar (top area)
+            if (isMouseOverDragBar()) {
+                isDraggingFrame = true;
+                dragStartX = mouseX - x;
+                dragStartY = mouseY - y;
+                return true;
+            }
+
             if (isMouseOverDivider()) {
                 isDraggingDivider = true;
                 dragOffsetX = mouseX - (x + sidebarWidth);
@@ -139,6 +159,7 @@ public class TreeFrame {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) {
             isDraggingDivider = false;
+            isDraggingFrame = false;
             isResizingFrame = false;
             resizeDirection = ResizeDirection.NONE;
             sidebar.mouseReleased(mouseX, mouseY, button);
@@ -149,6 +170,17 @@ public class TreeFrame {
     }
 
     public void mouseDragged(double mouseX, double mouseY) {
+        // Handle frame dragging
+        if (isDraggingFrame) {
+            x = mouseX - dragStartX;
+            y = mouseY - dragStartY;
+
+            // Clamp to screen bounds
+            x = Math.max(0, Math.min(maxWidth - width, x));
+            y = Math.max(0, Math.min(maxHeight - height, y));
+            return;
+        }
+
         if (isDraggingDivider) {
             double newSidebarWidth = mouseX - x - dragOffsetX;
             sidebarWidth = Math.max(minSidebarWidth, Math.min(maxSidebarWidth, newSidebarWidth));
@@ -216,6 +248,16 @@ public class TreeFrame {
                 mouseY >= y && mouseY <= y + height;
     }
 
+    /**
+     * Check if mouse is over the draggable top bar area
+     */
+    private boolean isMouseOverDragBar() {
+        return mouseX >= x && mouseX <= x + width &&
+                mouseY >= y && mouseY <= y + DRAG_BAR_HEIGHT &&
+                !isMouseOverDivider() &&
+                getResizeDirection(mouseX, mouseY) == ResizeDirection.NONE;
+    }
+
     private ResizeDirection getResizeDirection(double mouseX, double mouseY) {
         boolean onLeft = mouseX >= x - RESIZE_BORDER && mouseX <= x + RESIZE_BORDER;
         boolean onRight = mouseX >= x + width - RESIZE_BORDER && mouseX <= x + width + RESIZE_BORDER;
@@ -240,6 +282,22 @@ public class TreeFrame {
         int g = (int) (baseColor.getGreen() * (1 - strength) + accent.getGreen() * strength);
         int b = (int) (baseColor.getBlue() * (1 - strength) + accent.getBlue() * strength);
         return new Color(r, g, b, baseColor.getAlpha());
+    }
+
+    public void saveState() {
+        TreeGUIConfig config = Leapfrog.CONFIG.getConfig(TreeGUIConfig.class);
+        if (config != null) {
+            config.updateWindowState(x, y, width, height, sidebarWidth);
+            config.setSelectedCategoryIndex(sidebar.getSelectedCategoryIndex());
+
+            // Save selected item if available
+            var selectedItem = sidebar.getSelectedItem();
+            if (selectedItem != null) {
+                config.setSelectedItemId(selectedItem.getClass().getSimpleName());
+            }
+
+            config.save();
+        }
     }
 
     public double getX() {

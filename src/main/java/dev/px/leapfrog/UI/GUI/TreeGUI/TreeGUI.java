@@ -192,6 +192,10 @@ public class TreeGUI extends Screen {
         if (showingHudEditor) {
             closeHudEditor();
         } else {
+            // Save state before closing
+            if (frame != null) {
+                frame.saveState();
+            }
             super.close();
         }
     }

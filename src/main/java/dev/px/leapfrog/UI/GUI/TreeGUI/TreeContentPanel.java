@@ -113,7 +113,7 @@ public class TreeContentPanel {
 
     private void renderEmptyState(double x, double y, double width, double height) {
         Leapfrog.NANOVG.drawCenteredText(
-                "Right-click a module to view details",
+                "Left-click a module to view details",
                 (float) (x + width / 2),
                 (float) (y + height / 2),
                 11,
