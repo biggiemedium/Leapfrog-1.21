@@ -23,9 +23,9 @@ public class ThemeCategoryRenderer extends TreeCategoryRenderer {
     private Map<String, Animation> themeHighlightAnimations = new HashMap<>();
 
     // Layout - following tree structure
-    private static final double GRADIENT_BAR_HEIGHT = 18;
+    private static final double GRADIENT_BAR_HEIGHT = 16; // Changed from 18 to 16
     private static final double GRADIENT_BAR_RADIUS = 3;
-    private static final double TOP_SPACING = 10; // Extra spacing from top
+    private static final double TOP_SPACING = 10;
 
     public ThemeCategoryRenderer() {
         allThemes = new ArrayList<>(Leapfrog.COLOR.getColors());
@@ -105,9 +105,10 @@ public class ThemeCategoryRenderer extends TreeCategoryRenderer {
         drawTreeLines(x, y, 1, isLast, 1.0, highlightFactor);
         currentX += INDENT_SIZE;
 
-        // Draw gradient bar (similar to HUD display)
+        // Draw gradient bar - FIXED CENTERING
         double gradientX = currentX + 8;
-        double gradientY = y + (ROW_HEIGHT - GRADIENT_BAR_HEIGHT) / 2;
+        // This centers the gradient bar vertically in the row
+        double gradientY = y + (ROW_HEIGHT - GRADIENT_BAR_HEIGHT) / 2.0;
         double gradientWidth = 60;
 
         renderGradientBar(gradientX, gradientY, gradientWidth, GRADIENT_BAR_HEIGHT, theme, isSelected);

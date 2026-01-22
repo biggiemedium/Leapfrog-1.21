@@ -1,16 +1,18 @@
-package dev.px.leapfrog.UI. GUI. TreeGUI. Content;
+package dev.px.leapfrog.UI.GUI.TreeGUI.Content;
 
-import dev.px.leapfrog. Leapfrog;
-import dev.px.leapfrog. Module. Module;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.SubType;
-import dev.px. leapfrog.Setting. Impl.*;
+import dev.px.leapfrog.Setting.Impl.*;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Setting.Setting;
 import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog.Setting.SettingHolder;
 import dev.px.leapfrog.UI.GUI.TreeGUI.Content.Settings.*;
-import dev.px.leapfrog. Util. Render. Animation. Animation;
-import dev.px.leapfrog.Util. Render.Animation.Easing;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
+import net.minecraft.util.Identifier;
+import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
 import java.util.*;
@@ -22,6 +24,8 @@ public class ModuleContentRenderer extends ContentRenderer {
     private final NumberSettingRenderer numberRenderer = new NumberSettingRenderer();
     private final ModeSettingRenderer modeRenderer = new ModeSettingRenderer();
     private final StringSettingRenderer stringRenderer = new StringSettingRenderer();
+    private final ColorPickerSettingRenderer colorPickerRenderer = new ColorPickerSettingRenderer();
+    private final BoundNumberSettingRenderer boundNumberRenderer = new BoundNumberSettingRenderer();
 
     private double drawnSettingX, drawnSettingY, drawnSettingWidth;
     private double keybindSettingX, keybindSettingY, keybindSettingWidth;
@@ -31,10 +35,14 @@ public class ModuleContentRenderer extends ContentRenderer {
     private static final int GRID_COLUMNS = 2;
     private static final double GRID_GAP = 16;
     private static final double SETTING_HEIGHT = 24;
+    private static final int DROPDOWN_SIZE = 8;
 
     private final List<RenderedItem> renderedItems = new ArrayList<>();
     private final Map<SettingGroup, Boolean> groupExpanded = new HashMap<>();
     private final Map<SettingGroup, Animation> groupAnimations = new HashMap<>();
+
+    // Dropdown icon cache
+    private static Integer dropdownIconHandle = null;
 
     @Override
     public void render(double x, double y, double width, double height, SettingHolder item) {
@@ -77,7 +85,7 @@ public class ModuleContentRenderer extends ContentRenderer {
                 (float) accentBarX, (float) (currentY + treeLineHeight), TREE_LINE_COLOR, 1.5f);
 
         // Title
-        Leapfrog. NANOVG.drawText(module.getName(), (float) titleTextX, (float) (currentY + 8), 16, accentMain);
+        Leapfrog.NANOVG.drawText(module.getName(), (float) titleTextX, (float) (currentY + 8), 16, accentMain);
         currentY += 20;
 
         // Underline
@@ -130,7 +138,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
     private double renderClientSettingsSection(double x, double currentY, double contentWidth, Module module,
                                                double mouseX, double mouseY) {
-        List<Setting<? >> moduleSettings = new ArrayList<>();
+        List<Setting<?>> moduleSettings = new ArrayList<>();
 
         // Get all settings except Drawn and Keybind
         for (Setting<?> setting : module.getSettings()) {
@@ -157,12 +165,12 @@ public class ModuleContentRenderer extends ContentRenderer {
         double sectionStartY = currentY;
 
         // Title
-        Leapfrog. NANOVG.drawText("Client Settings", (float) titleTextX, (float) (currentY + 8), 13, accentMain);
+        Leapfrog.NANOVG.drawText("Client Settings", (float) titleTextX, (float) (currentY + 8), 13, accentMain);
         currentY += 18;
 
         // Underline
         double underlineEndX = titleTextX + getTextWidth("Client Settings", 13) + 40;
-        Leapfrog.NANOVG. drawLine((float) accentBarX, (float) currentY, (float) underlineEndX, (float) currentY, TREE_LINE_COLOR, 1.5f);
+        Leapfrog.NANOVG.drawLine((float) accentBarX, (float) currentY, (float) underlineEndX, (float) currentY, TREE_LINE_COLOR, 1.5f);
         currentY += 12;
 
         // Render settings grid
@@ -178,7 +186,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         return currentY;
     }
 
-    private double renderSettingsGrid(double x, double y, double width, List<Setting<? >> settings,
+    private double renderSettingsGrid(double x, double y, double width, List<Setting<?>> settings,
                                       double mouseX, double mouseY) {
         double currentY = y;
         double columnWidth = (width - GRID_GAP) / GRID_COLUMNS;
@@ -196,7 +204,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         // Filter visible settings first
         List<Setting<?>> visibleSettings = new ArrayList<>();
         for (Setting<?> setting : settings) {
-            if (! setting.isHidden()) {
+            if (!setting.isHidden()) {
                 visibleSettings.add(setting);
             }
         }
@@ -212,9 +220,9 @@ public class ModuleContentRenderer extends ContentRenderer {
 
                 // Count total visible mode sub-settings
                 totalVisibleModeSubSettings = 0;
-                for (Mode<? > mode : lastModeSetting. getModes()) {
+                for (Mode<?> mode : lastModeSetting.getModes()) {
                     for (Setting<?> modeSetting : mode.getSettings()) {
-                        if (! modeSetting.isHidden()) {
+                        if (!modeSetting.isHidden()) {
                             totalVisibleModeSubSettings++;
                         }
                     }
@@ -224,7 +232,7 @@ public class ModuleContentRenderer extends ContentRenderer {
             // Check if this setting belongs to a mode
             boolean isModeSubSetting = false;
             if (lastModeSetting != null) {
-                for (Mode<?> mode :  lastModeSetting.getModes()) {
+                for (Mode<?> mode : lastModeSetting.getModes()) {
                     if (mode.getSettings().contains(setting)) {
                         isModeSubSetting = true;
                         break;
@@ -233,7 +241,7 @@ public class ModuleContentRenderer extends ContentRenderer {
             }
 
             // Handle groups - always start on new row
-            if (setting. isGroup()) {
+            if (setting.isGroup()) {
                 if (column != 0) {
                     currentY = rowStartY + maxRowHeight;
                     column = 0;
@@ -243,7 +251,7 @@ public class ModuleContentRenderer extends ContentRenderer {
                 }
 
                 currentY += 6;
-                currentY = renderSettingGroup(x, currentY, width, setting. asGroup(), mouseX, mouseY);
+                currentY = renderSettingGroup(x, currentY, width, setting.asGroup(), mouseX, mouseY);
                 currentY += 6;
 
                 rowStartY = currentY;
@@ -304,7 +312,7 @@ public class ModuleContentRenderer extends ContentRenderer {
                     }
 
                     // Horizontal connector
-                    Leapfrog. NANOVG.drawLine(
+                    Leapfrog.NANOVG.drawLine(
                             (float) treeLineX, (float) (rowStartY + 11),
                             (float) (treeLineX + 8), (float) (rowStartY + 11),
                             TREE_LINE_COLOR, 1.0f
@@ -312,7 +320,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
                     // If NOT the last row, extend vertical line down
                     if (!isLastRow) {
-                        Leapfrog.NANOVG. drawLine(
+                        Leapfrog.NANOVG.drawLine(
                                 (float) treeLineX, (float) (rowStartY + 11),
                                 (float) treeLineX, (float) (rowStartY + SETTING_HEIGHT + 4),
                                 TREE_LINE_COLOR, 1.0f
@@ -345,7 +353,7 @@ public class ModuleContentRenderer extends ContentRenderer {
                 settingHeight = 20;
                 renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
             } else if (setting instanceof BindSetting) {
-                bindRenderer. render(settingX, rowStartY, settingWidth, (BindSetting) setting, mouseX, mouseY);
+                bindRenderer.render(settingX, rowStartY, settingWidth, (BindSetting) setting, mouseX, mouseY);
                 settingHeight = 20;
                 renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
             } else if (setting instanceof NumberSetting) {
@@ -360,6 +368,14 @@ public class ModuleContentRenderer extends ContentRenderer {
             } else if (setting instanceof StringSetting) {
                 double stringHeight = stringRenderer.render(settingX, rowStartY, settingWidth, (StringSetting) setting, mouseX, mouseY);
                 settingHeight = stringHeight - 4;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof ColorSetting) {
+                double colorHeight = colorPickerRenderer.render(settingX, rowStartY, settingWidth, (ColorSetting) setting, mouseX, mouseY);
+                settingHeight = colorHeight;
+                renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
+            } else if (setting instanceof BoundNumberSetting) {
+                boundNumberRenderer.render(settingX, rowStartY, settingWidth, (BoundNumberSetting) setting, mouseX, mouseY);
+                settingHeight = 28;
                 renderedItems.add(new RenderedItem(setting, settingX, rowStartY, settingWidth, settingHeight, false));
             }
 
@@ -388,7 +404,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         boolean isExpanded = groupExpanded.getOrDefault(group, false);
         Animation expandAnim = groupAnimations.computeIfAbsent(group,
-                g -> new Animation(200f, isExpanded, Easing. CUBIC_OUT));
+                g -> new Animation(200f, isExpanded, Easing.CUBIC_OUT));
         expandAnim.setState(isExpanded);
 
         // Group header
@@ -397,15 +413,17 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         // Background & border
         Color bgColor = isHovered ? new Color(35, 35, 40, 255) : new Color(30, 30, 35, 255);
-        Leapfrog. NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) headerHeight, 4, bgColor);
+        Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) headerHeight, 4, bgColor);
 
         Color borderColor = isHovered ? new Color(55, 55, 65, 255) : new Color(45, 45, 52, 255);
         Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) headerHeight, 4, borderColor, 1.0f);
 
-        // Arrow & name
-        String arrow = isExpanded ? "▼" : "▶";
-        Leapfrog.NANOVG.drawText(arrow, (float) (x + 8), (float) (y + headerHeight / 2 + 1), "default", 10, TEXT_COLOR);
-        Leapfrog. NANOVG.drawText(group.getName(), (float) (x + 24), (float) (y + headerHeight / 2 + 1), "default", 10,
+        // Dropdown icon
+        Color iconColor = isHovered ? TEXT_COLOR : TEXT_DIM;
+        renderDropdownIcon(x + 8, y + headerHeight / 2 - DROPDOWN_SIZE / 2, isExpanded, iconColor);
+
+        // Group name
+        Leapfrog.NANOVG.drawText(group.getName(), (float) (x + 8 + DROPDOWN_SIZE + 6), (float) (y + headerHeight / 2 + 1), "default", 10,
                 isHovered ? TEXT_COLOR : TEXT_DIM);
 
         renderedItems.add(new RenderedItem(group, x, y, width, headerHeight, true));
@@ -421,7 +439,7 @@ public class ModuleContentRenderer extends ContentRenderer {
             // Small gap after header
             double contentStartY = currentY + 4;
             double contentEndY = renderSettingsGrid(groupSettingsX, contentStartY, groupSettingsWidth,
-                    group. getSettings(), mouseX, mouseY);
+                    group.getSettings(), mouseX, mouseY);
 
             // Calculate actual content height
             double contentHeight = contentEndY - contentStartY;
@@ -434,6 +452,67 @@ public class ModuleContentRenderer extends ContentRenderer {
         }
 
         return currentY;
+    }
+
+    /**
+     * Render the dropdown icon using the dropdown. png texture
+     */
+    private void renderDropdownIcon(double x, double y, boolean isExpanded, Color tintColor) {
+        // Load icon if not cached
+        if (dropdownIconHandle == null) {
+            Identifier iconIdentifier = Identifier.of("leapfrog", "textures/icons/dropdown.png");
+            dropdownIconHandle = Leapfrog.NANOVG.createImage(iconIdentifier.toString(), false);
+
+            if (dropdownIconHandle == 0) {
+                Leapfrog.LOGGER.error("Failed to load dropdown icon");
+                // Fallback to text
+                String arrow = isExpanded ? "▼" : "▶";
+                Leapfrog.NANOVG.drawText(arrow, (float) x, (float) (y + DROPDOWN_SIZE / 2 + 1), "default", 10, tintColor);
+                return;
+            }
+        }
+
+        long vg = Leapfrog.NANOVG.getContext();
+
+        Leapfrog.NANOVG.saveState();
+
+        float iconX = (float) x;
+        float iconY = (float) y;
+
+        if (!isExpanded) {
+            // Rotate 90 degrees right when collapsed (pointing right >)
+            Leapfrog.NANOVG.translate(iconX + DROPDOWN_SIZE / 2, iconY + DROPDOWN_SIZE / 2);
+            Leapfrog.NANOVG.rotate((float) Math.toRadians(-90));
+            drawIcon(dropdownIconHandle, -DROPDOWN_SIZE / 2, -DROPDOWN_SIZE / 2, DROPDOWN_SIZE, tintColor);
+        } else {
+            // Down (V) when expanded
+            drawIcon(dropdownIconHandle, iconX, iconY, DROPDOWN_SIZE, tintColor);
+        }
+
+        Leapfrog.NANOVG.restoreState();
+    }
+
+    /**
+     * Draw an image icon with color tinting
+     */
+    private void drawIcon(int imageHandle, float x, float y, float size, Color tintColor) {
+        if (imageHandle == 0) return;
+
+        long vg = Leapfrog.NANOVG.getContext();
+
+        // Create image pattern
+        org.lwjgl.nanovg.NVGPaint paint = org.lwjgl.nanovg.NVGPaint.create();
+        NanoVG.nvgImagePattern(vg, x, y, size, size, 0, imageHandle, 1.0f, paint);
+
+        // Apply color tint
+        NanoVG.nvgBeginPath(vg);
+        NanoVG.nvgRect(vg, x, y, size, size);
+
+        // Set global alpha for tinting
+        NanoVG.nvgGlobalAlpha(vg, tintColor.getAlpha() / 255.0f);
+        NanoVG.nvgFillPaint(vg, paint);
+        NanoVG.nvgFill(vg);
+        NanoVG.nvgGlobalAlpha(vg, 1.0f);
     }
 
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -451,7 +530,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         if (currentModule == null) return false;
 
         // Check default settings
-        if (currentModule. getDrawn() != null && booleanRenderer.mouseClicked(drawnSettingX, drawnSettingY,
+        if (currentModule.getDrawn() != null && booleanRenderer.mouseClicked(drawnSettingX, drawnSettingY,
                 drawnSettingWidth, currentModule.getDrawn(), mouseX, mouseY, button)) return true;
 
         if (currentModule.getKeybind() != null && bindRenderer.mouseClicked(keybindSettingX, keybindSettingY,
@@ -459,7 +538,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         // Check rendered items
         for (RenderedItem item : renderedItems) {
-            if (mouseX < item.x || mouseX > item.x + item.width || mouseY < item. y || mouseY > item.y + item.height)
+            if (mouseX < item.x || mouseX > item.x + item.width || mouseY < item.y || mouseY > item.y + item.height)
                 continue;
 
             if (item.isGroup && item.setting instanceof SettingGroup) {
@@ -479,7 +558,7 @@ public class ModuleContentRenderer extends ContentRenderer {
             }
 
             if (item.setting instanceof NumberSetting) {
-                return numberRenderer. mouseClicked(item.x, item.y, item.width,
+                return numberRenderer.mouseClicked(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY, button);
             }
             if (item.setting instanceof ModeSetting) {
@@ -490,6 +569,14 @@ public class ModuleContentRenderer extends ContentRenderer {
                 return stringRenderer.mouseClicked(item.x, item.y, item.width,
                         (StringSetting) item.setting, mouseX, mouseY, button);
             }
+            if (item.setting instanceof ColorSetting) {
+                return colorPickerRenderer.mouseClicked(item.x, item.y, item.width,
+                        (ColorSetting) item.setting, mouseX, mouseY, button);
+            }
+            if (item.setting instanceof BoundNumberSetting) {
+                return boundNumberRenderer.mouseClicked(item.x, item.y, item.width,
+                        (BoundNumberSetting) item.setting, mouseX, mouseY, button);
+            }
         }
 
         return false;
@@ -497,9 +584,22 @@ public class ModuleContentRenderer extends ContentRenderer {
 
     public boolean handleMouseDragged(double mouseX, double mouseY) {
         for (RenderedItem item : renderedItems) {
+
             if (item.setting instanceof NumberSetting) {
                 if (numberRenderer.mouseDragged(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY)) {
+                    return true;
+                }
+            }
+            if (item.setting instanceof ColorSetting) {
+                if (colorPickerRenderer.mouseDragged(item.x, item.y, item.width,
+                        (ColorSetting) item.setting, mouseX, mouseY)) {
+                    return true;
+                }
+            }
+            if (item.setting instanceof BoundNumberSetting) {
+                if (boundNumberRenderer.mouseDragged(item.x, item.y, item.width,
+                        (BoundNumberSetting) item.setting, mouseX, mouseY)) {
                     return true;
                 }
             }
@@ -510,9 +610,19 @@ public class ModuleContentRenderer extends ContentRenderer {
     public boolean handleMouseReleased(double mouseX, double mouseY, int button) {
         boolean handled = false;
         for (RenderedItem item : renderedItems) {
-            if (item. setting instanceof NumberSetting) {
+
+            if (item.setting instanceof NumberSetting) {
                 if (numberRenderer.mouseReleased(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY, button)) {
+                    handled = true;
+                }
+            }
+            if (colorPickerRenderer.mouseReleased(button)) {
+                handled = true;
+            }
+            if (item.setting instanceof BoundNumberSetting) {
+                if (boundNumberRenderer.mouseReleased(item.x, item.y, item.width,
+                        (BoundNumberSetting) item.setting, mouseX, mouseY, button)) {
                     handled = true;
                 }
             }
@@ -545,7 +655,7 @@ public class ModuleContentRenderer extends ContentRenderer {
         int rowIndex = 0;
         int totalRows = getMetadataRowCount(module);
 
-        if (module.getDescription() != null && ! module.getDescription().isEmpty()) {
+        if (module.getDescription() != null && !module.getDescription().isEmpty()) {
             renderTreeItem(x, currentY, lineX, "Description", module.getDescription(), TEXT_COLOR, rowIndex == totalRows - 1);
             currentY += 22;
             rowIndex++;
@@ -557,7 +667,7 @@ public class ModuleContentRenderer extends ContentRenderer {
 
         SubType subType = module.getClass().getAnnotation(Module.ModuleInterface.class).subType();
         if (subType == SubType.NONE) subType = module.getType().getDefaultSubType();
-        if (subType != SubType. NONE) {
+        if (subType != SubType.NONE) {
             renderTreeItem(x, currentY, lineX, "SubType", subType.getDisplayName(), TEXT_COLOR, rowIndex == totalRows - 1);
             currentY += 22;
             rowIndex++;
@@ -576,6 +686,16 @@ public class ModuleContentRenderer extends ContentRenderer {
         if (subType != SubType.NONE) count++;
 
         return count;
+    }
+
+    /**
+     * Cleanup image resources
+     */
+    public static void cleanup() {
+        if (dropdownIconHandle != null && dropdownIconHandle != 0) {
+            Leapfrog.NANOVG.deleteImage(dropdownIconHandle);
+            dropdownIconHandle = null;
+        }
     }
 
     // Unified rendered item class

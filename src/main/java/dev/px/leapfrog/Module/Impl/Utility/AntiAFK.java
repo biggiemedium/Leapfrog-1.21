@@ -33,7 +33,7 @@ public class AntiAFK extends Module {
     /**
      * Min-Max range for how long each action lasts (in milliseconds)
      */
-    private final BoundNumberSetting actionDuration = new BoundNumberSetting("Action Duration", this, 200, 800, 100, 1500, 100);
+    private final BoundNumberSetting actionDuration = new BoundNumberSetting("Action Duration", this, 200, 800, 100, 1500, 0);
 
     /**
      * Toggle for jump simulation

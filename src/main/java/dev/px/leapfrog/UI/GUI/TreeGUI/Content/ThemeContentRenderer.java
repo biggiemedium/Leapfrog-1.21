@@ -17,7 +17,7 @@ import java.awt.Color;
  */
 public class ThemeContentRenderer extends ContentRenderer {
 
-    private static final double COLOR_SWATCH_SIZE = 35;
+    private static final double COLOR_SWATCH_SIZE = 28;
     private static final double COLOR_SWATCH_RADIUS = 4;
     private static final double COLOR_ITEM_HEIGHT = 55;
     private static final double RECOMMENDATION_ITEM_HEIGHT = 38;
@@ -312,9 +312,11 @@ public class ThemeContentRenderer extends ContentRenderer {
 
         // Vertical line
         if (!isLast) {
-            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
+            // Draw from previous connection to next
+            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) (y + RECOMMENDATION_ITEM_HEIGHT), TREE_LINE_COLOR, 1.0f);
         } else {
+            // Last item - only draw to horizontal connector
             Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
         }
@@ -323,7 +325,7 @@ public class ThemeContentRenderer extends ContentRenderer {
         Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
                 (float) (treeLineX + 8), (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
 
-        // Background container (compact)
+        // Background container
         Color bgColor = isHovered ? new Color(35, 35, 40, 255) : new Color(30, 30, 35, 255);
         Leapfrog.NANOVG.drawRoundedRect((float) x, (float) y, (float) width, (float) RECOMMENDATION_ITEM_HEIGHT - 6,
                 3, bgColor);
@@ -332,7 +334,7 @@ public class ThemeContentRenderer extends ContentRenderer {
         Leapfrog.NANOVG.drawRoundedRectOutline((float) x, (float) y, (float) width, (float) RECOMMENDATION_ITEM_HEIGHT - 6,
                 3, borderColor, 1.0f);
 
-        // Gradient bar preview (smaller)
+        // Gradient bar preview
         double gradientX = x + 10;
         double gradientY = y + 8;
         double gradientWidth = 32;
@@ -340,12 +342,12 @@ public class ThemeContentRenderer extends ContentRenderer {
 
         renderSmallGradientBar(gradientX, gradientY, gradientWidth, gradientHeight, theme);
 
-        // Theme name (smaller font)
+        // Theme name
         double nameX = gradientX + gradientWidth + 10;
         Leapfrog.NANOVG.drawText(theme.getName(), (float) nameX, (float) (y + 16), 9,
                 isHovered ? TEXT_COLOR : TEXT_DIM);
 
-        // Store for click handling (fixed array)
+        // Store for click handling
         if (recommendationCount < 3) {
             if (recommendationItems[recommendationCount] == null) {
                 recommendationItems[recommendationCount] = new RecommendationItem();
@@ -413,13 +415,15 @@ public class ThemeContentRenderer extends ContentRenderer {
     private double renderColorItem(double x, double y, double width, String label, Color color,
                                    double treeLineX, boolean isLast) {
         // Tree structure
-        double labelCenterY = y + 11;
+        double labelCenterY = y + 9;
 
-        // Vertical line
+        // Vertical line - FIXED TO CONNECT ALL NODES LIKE RECOMMENDED THEMES
         if (!isLast) {
-            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) labelCenterY,
+            // Draw from previous connection to next
+            Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) (y + COLOR_ITEM_HEIGHT), TREE_LINE_COLOR, 1.0f);
         } else {
+            // Last item - only draw to horizontal connector
             Leapfrog.NANOVG.drawLine((float) treeLineX, (float) (y - 10),
                     (float) treeLineX, (float) labelCenterY, TREE_LINE_COLOR, 1.0f);
         }
@@ -438,10 +442,11 @@ public class ThemeContentRenderer extends ContentRenderer {
         // Label (smaller)
         Leapfrog.NANOVG.drawText(label, (float) (x + 10), (float) (y + 9), 10, TEXT_COLOR);
 
-        // Color swatch (smaller) - FIXED Y POSITION
+        // Color swatch - MOVED UP
         double swatchX = x + 10;
-        double swatchY = y + 21;  // Fixed:  moved up from 23
         double swatchSize = COLOR_SWATCH_SIZE;
+        // Moved up by positioning closer to label
+        double swatchY = y + 15; // Moved up from previous calculation
 
         Leapfrog.NANOVG.drawRoundedRect(
                 (float) swatchX,
@@ -463,18 +468,18 @@ public class ThemeContentRenderer extends ContentRenderer {
                 1.0f
         );
 
-        // Color info (compact)
+        // Color info (compact) - position relative to swatch
         double infoX = swatchX + swatchSize + 10;
 
-        // RGB values (smaller)
+        // RGB values - vertically centered with swatch
         String rgbText = String.format("RGB(%d, %d, %d)",
                 color.getRed(), color.getGreen(), color.getBlue());
-        Leapfrog.NANOVG.drawText(rgbText, (float) infoX, (float) (swatchY + 10), 9, TEXT_COLOR);
+        Leapfrog.NANOVG.drawText(rgbText, (float) infoX, (float) (swatchY + 8), 9, TEXT_COLOR);
 
-        // Hex value (smaller)
+        // Hex value
         String hexText = String.format("#%02X%02X%02X",
                 color.getRed(), color.getGreen(), color.getBlue());
-        Leapfrog.NANOVG.drawText(hexText, (float) infoX, (float) (swatchY + 22), 8, TEXT_DIM);
+        Leapfrog.NANOVG.drawText(hexText, (float) infoX, (float) (swatchY + 20), 8, TEXT_DIM);
 
         return y + COLOR_ITEM_HEIGHT;
     }

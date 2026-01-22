@@ -7,6 +7,7 @@ import dev.px. leapfrog. Leapfrog;
 import dev.px.leapfrog. Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting. Impl.*;
+import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog. Util.ADT. Bind;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.enchantment. Enchantment;
@@ -20,25 +21,26 @@ import org.lwjgl.glfw.GLFW;
 @Module.ModuleInterface(name = "Auto Armor", type = Type.Combat, description = "Puts on armour for you")
 public class AutoArmor extends Module {
 
-    public ModeSetting helmet = new ModeSetting("Helmet", this)
+    SettingGroup slotGroup = new SettingGroup("Slot Enchantment", this);
+    public ModeSetting helmet = new ModeSetting("Helmet", slotGroup)
             .add(new SubMode("Blast"))
             .add(new SubMode("Protection"))
             .add(new SubMode("Projectile"))
             .setDefault("Protection");
 
-    public ModeSetting chestplate = new ModeSetting("Chestplate", this)
+    public ModeSetting chestplate = new ModeSetting("Chestplate", slotGroup)
             .add(new SubMode("Blast"))
             .add(new SubMode("Protection"))
             .add(new SubMode("Projectile"))
             .setDefault("Protection");
 
-    public ModeSetting leggings = new ModeSetting("Leggings", this)
+    public ModeSetting leggings = new ModeSetting("Leggings", slotGroup)
             .add(new SubMode("Blast"))
             .add(new SubMode("Protection"))
             .add(new SubMode("Projectile"))
             .setDefault("Blast");
 
-    public ModeSetting boots = new ModeSetting("Boots", this)
+    public ModeSetting boots = new ModeSetting("Boots", slotGroup)
             .add(new SubMode("Blast"))
             .add(new SubMode("Protection"))
             .add(new SubMode("Projectile"))

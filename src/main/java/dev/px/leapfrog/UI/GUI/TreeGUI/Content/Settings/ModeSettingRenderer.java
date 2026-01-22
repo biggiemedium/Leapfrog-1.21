@@ -5,6 +5,7 @@ import dev.px.leapfrog.Setting.Impl.ModeSetting;
 import dev.px.leapfrog.Setting.Mode;
 import dev.px.leapfrog.Util.Render.Animation.Animation;
 import dev.px.leapfrog.Util.Render.Animation.Easing;
+import net.minecraft.util.Identifier;
 import org.lwjgl.nanovg.NanoVG;
 
 import java.awt.Color;
@@ -20,11 +21,15 @@ public class ModeSettingRenderer extends SettingRenderer<ModeSetting> {
     private static final double MINIMAL_HEIGHT = 20;
     private static final double OPTION_HEIGHT = 18;
     private static final double MAX_VISIBLE_OPTIONS = 5;
+    private static final int DROPDOWN_SIZE = 8;
 
     private final Map<ModeSetting, Animation> hoverAnimations = new HashMap<>();
     private final Map<ModeSetting, Boolean> expandedStates = new HashMap<>();
     private final Map<ModeSetting, Animation> expandAnimations = new HashMap<>();
     private final Map<ModeSetting, Integer> hoveredOptionIndex = new HashMap<>();
+
+    // Image cache for dropdown icon
+    private static Integer dropdownIconHandle = null;
 
     @Override
     public double render(double x, double y, double width, ModeSetting setting, double mouseX, double mouseY) {
@@ -105,19 +110,9 @@ public class ModeSettingRenderer extends SettingRenderer<ModeSetting> {
         );
         Leapfrog.NANOVG.restoreState();
 
-        // Animated arrow indicator
-        String arrow = isExpanded ? "▲" : "▼";
-        Leapfrog.NANOVG.saveState();
-        NanoVG.nvgTextAlign(vg, NanoVG.NVG_ALIGN_RIGHT | NanoVG.NVG_ALIGN_MIDDLE);
-        Leapfrog.NANOVG.drawText(
-                arrow,
-                (float) (x + width - 8),
-                (float) (y + MINIMAL_HEIGHT / 2),
-                "default",
-                8,
-                isHeaderHovered ? TEXT_COLOR : TEXT_DIM
-        );
-        Leapfrog.NANOVG.restoreState();
+        // Animated dropdown icon
+        Color iconColor = isHeaderHovered ? accentMain : TEXT_DIM;
+        renderDropdownIcon(x + width - 8 - DROPDOWN_SIZE, y + MINIMAL_HEIGHT / 2 - DROPDOWN_SIZE / 2, isExpanded, iconColor);
 
         // Calculate total height with animation
         double expandFactor = expandAnim.getAnimationFactor();
@@ -155,6 +150,64 @@ public class ModeSettingRenderer extends SettingRenderer<ModeSetting> {
         }
 
         return totalHeight + 4;
+    }
+
+    /**
+     * Render the dropdown icon using the dropdown. png texture
+     */
+    private void renderDropdownIcon(double x, double y, boolean isExpanded, Color tintColor) {
+        // Load icon if not cached
+        if (dropdownIconHandle == null) {
+            Identifier iconIdentifier = Identifier.of("leapfrog", "textures/icons/dropdown.png");
+            dropdownIconHandle = Leapfrog.NANOVG.createImage(iconIdentifier.toString(), false);
+
+            if (dropdownIconHandle == 0) {
+                Leapfrog.LOGGER.error("Failed to load dropdown icon");
+                return;
+            }
+        }
+
+        long vg = Leapfrog.NANOVG.getContext();
+
+        Leapfrog.NANOVG.saveState();
+
+        float iconX = (float) x;
+        float iconY = (float) y;
+
+        if (!isExpanded) {
+            // Rotate 90 degrees right when collapsed (pointing right >)
+            Leapfrog.NANOVG.translate(iconX + DROPDOWN_SIZE / 2, iconY + DROPDOWN_SIZE / 2);
+            Leapfrog.NANOVG.rotate((float) Math.toRadians(-90));
+            drawIcon(dropdownIconHandle, -DROPDOWN_SIZE / 2, -DROPDOWN_SIZE / 2, DROPDOWN_SIZE, tintColor);
+        } else {
+            // Down (V) when expanded
+            drawIcon(dropdownIconHandle, iconX, iconY, DROPDOWN_SIZE, tintColor);
+        }
+
+        Leapfrog.NANOVG.restoreState();
+    }
+
+    /**
+     * Draw an image icon with color tinting
+     */
+    private void drawIcon(int imageHandle, float x, float y, float size, Color tintColor) {
+        if (imageHandle == 0) return;
+
+        long vg = Leapfrog.NANOVG.getContext();
+
+        // Create image pattern
+        org.lwjgl.nanovg.NVGPaint paint = org.lwjgl.nanovg.NVGPaint.create();
+        NanoVG.nvgImagePattern(vg, x, y, size, size, 0, imageHandle, 1.0f, paint);
+
+        // Apply color tint
+        NanoVG.nvgBeginPath(vg);
+        NanoVG.nvgRect(vg, x, y, size, size);
+
+        // Set global alpha for tinting
+        NanoVG.nvgGlobalAlpha(vg, tintColor.getAlpha() / 255.0f);
+        NanoVG.nvgFillPaint(vg, paint);
+        NanoVG.nvgFill(vg);
+        NanoVG.nvgGlobalAlpha(vg, 1.0f);
     }
 
     private void renderOptions(double x, double y, double width, ModeSetting setting,
@@ -270,5 +323,15 @@ public class ModeSettingRenderer extends SettingRenderer<ModeSetting> {
 
     public boolean isExpanded(ModeSetting setting) {
         return expandedStates.getOrDefault(setting, false);
+    }
+
+    /**
+     * Cleanup image resources
+     */
+    public static void cleanup() {
+        if (dropdownIconHandle != null && dropdownIconHandle != 0) {
+            Leapfrog.NANOVG.deleteImage(dropdownIconHandle);
+            dropdownIconHandle = null;
+        }
     }
 }
