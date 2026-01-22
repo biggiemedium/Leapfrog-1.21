@@ -20,7 +20,7 @@ public class TreeFrame {
 
     // Sidebar & Content
     public final TreeSidebar sidebar;
-    private final TreeContentPanel contentPanel;
+    public final TreeContentPanel contentPanel;
     private double sidebarWidth = 140;
     private double minSidebarWidth = 100;
     private double maxSidebarWidth = 250;

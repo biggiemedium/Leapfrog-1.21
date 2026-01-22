@@ -3,10 +3,8 @@ package dev.px.leapfrog.UI.GUI.TreeGUI;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Setting.SettingHolder;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ContentRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ElementContentRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ModuleContentRenderer;
-import dev.px.leapfrog.UI.GUI.TreeGUI.Content.ThemeContentRenderer;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Category.ElementCategoryRenderer;
+import dev.px.leapfrog.UI.GUI.TreeGUI.Content.*;
 import dev.px.leapfrog.Util.Render.NanoVG.NanoVGRenderer;
 
 import java.awt.Color;
@@ -23,6 +21,7 @@ public class TreeContentPanel {
     private final ModuleContentRenderer moduleRenderer;
     private final ElementContentRenderer elementRenderer;
     private final ThemeContentRenderer themeRenderer;
+    private final GeneralSettingsContentRenderer generalSettingsRenderer;
 
     // Colors
     private final Color CONTENT_BG = new Color(22, 22, 27, 255);
@@ -38,6 +37,14 @@ public class TreeContentPanel {
         this.moduleRenderer = new ModuleContentRenderer();
         this.elementRenderer = new ElementContentRenderer();
         this.themeRenderer = new ThemeContentRenderer();
+        this.generalSettingsRenderer = new GeneralSettingsContentRenderer();
+    }
+
+    /**
+     * Set callback for when EDIT HUD button is clicked
+     */
+    public void setOnEditHudClicked(Runnable callback) {
+        generalSettingsRenderer.setOnEditHudClicked(callback);
     }
 
     public void render(SettingHolder selectedItem) {
@@ -57,42 +64,38 @@ public class TreeContentPanel {
         // Check if we're in Theme category - always render theme content
         if (currentCategory.equals("Theme")) {
             Leapfrog.NANOVG.saveState();
-
-            // Apply scissor for content area
             NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(), (float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
 
-            // Get mouse coordinates from TreeFrame
             double mouseX = parentFrame.getMouseX();
             double mouseY = parentFrame.getMouseY();
 
-            // Always render theme content (pass null as item since themes don't use SettingHolder)
             themeRenderer.render(contentX, contentY, contentWidth, contentHeight, null, mouseX, mouseY);
-
             Leapfrog.NANOVG.restoreState();
-
-            // Scrollbar (outside scissor)
             renderScrollbar(contentX, contentY, contentWidth, contentHeight, themeRenderer);
+        }
+        // Check if General Settings is selected
+        else if (selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem) {
+            Leapfrog.NANOVG.saveState();
+            NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(), (float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
+
+            double mouseX = parentFrame.getMouseX();
+            double mouseY = parentFrame.getMouseY();
+
+            generalSettingsRenderer.render(contentX, contentY, contentWidth, contentHeight, selectedItem, mouseX, mouseY);
+            Leapfrog.NANOVG.restoreState();
+            renderScrollbar(contentX, contentY, contentWidth, contentHeight, generalSettingsRenderer);
         } else if (selectedItem == null) {
             renderEmptyState(contentX, contentY, contentWidth, contentHeight);
         } else {
             Leapfrog.NANOVG.saveState();
-
-            // Apply scissor for content area
             NanoVGRenderer.scissor(Leapfrog.NANOVG.getContext(), (float) contentX, (float) contentY, (float) contentWidth, (float) contentHeight);
 
-            // Get appropriate renderer
             ContentRenderer renderer = getRenderer(selectedItem);
-
-            // Get mouse coordinates from TreeFrame
             double mouseX = parentFrame.getMouseX();
             double mouseY = parentFrame.getMouseY();
 
-            // Pass mouse coords to renderer
             renderer.render(contentX, contentY, contentWidth, contentHeight, selectedItem, mouseX, mouseY);
-
             Leapfrog.NANOVG.restoreState();
-
-            // Scrollbar (outside scissor)
             renderScrollbar(contentX, contentY, contentWidth, contentHeight, renderer);
         }
     }
@@ -122,12 +125,18 @@ public class TreeContentPanel {
         if (selectedItem instanceof Module) {
             return moduleRenderer.keyPressed(keyCode, scanCode, modifiers);
         }
+        if (selectedItem != null && !(selectedItem instanceof Module) && !(selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem)) {
+            return elementRenderer.keyPressed(keyCode, scanCode, modifiers);
+        }
         return false;
     }
 
     public boolean charTyped(char character, int modifiers, SettingHolder selectedItem) {
         if (selectedItem instanceof Module) {
             return moduleRenderer.charTyped(character, modifiers);
+        }
+        if (selectedItem != null && !(selectedItem instanceof Module) && !(selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem)) {
+            return elementRenderer.charTyped(character, modifiers);
         }
         return false;
     }
@@ -163,6 +172,8 @@ public class TreeContentPanel {
             ContentRenderer renderer;
             if (currentCategory.equals("Theme")) {
                 renderer = themeRenderer;
+            } else if (selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem) {
+                renderer = generalSettingsRenderer;
             } else if (selectedItem != null) {
                 renderer = getRenderer(selectedItem);
             } else {
@@ -191,9 +202,19 @@ public class TreeContentPanel {
                 return themeRenderer.handleRecommendationClick(mouseX, mouseY, button);
             }
 
+            // Handle general settings clicks
+            if (selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem) {
+                return generalSettingsRenderer.handleClick(mouseX, mouseY, button);
+            }
+
             // Handle module setting clicks
             if (selectedItem instanceof Module) {
                 return moduleRenderer.handleSettingClick(mouseX, mouseY, button);
+            }
+
+            // Handle element setting clicks
+            if (selectedItem != null && !(selectedItem instanceof Module)) {
+                return elementRenderer.handleSettingClick(mouseX, mouseY, button);
             }
         }
 
@@ -201,16 +222,39 @@ public class TreeContentPanel {
     }
 
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY, SettingHolder selectedItem) {
+        // Handle general settings dragging
+        if (selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem) {
+            return generalSettingsRenderer.handleMouseDragged(mouseX, mouseY);
+        }
+
         if (selectedItem instanceof Module) {
             return moduleRenderer.handleMouseDragged(mouseX, mouseY);
         }
+
+        // Handle element slider dragging
+        if (selectedItem != null && !(selectedItem instanceof Module)) {
+            return elementRenderer.handleMouseDragged(mouseX, mouseY);
+        }
+
         return false;
     }
 
+
     public boolean mouseReleased(double mouseX, double mouseY, int button, SettingHolder selectedItem) {
+        // Handle general settings release
+        if (selectedItem instanceof ElementCategoryRenderer.GeneralSettingsItem) {
+            return generalSettingsRenderer.handleMouseReleased(mouseX, mouseY, button);
+        }
+
         if (selectedItem instanceof Module) {
             return moduleRenderer.handleMouseReleased(mouseX, mouseY, button);
         }
+
+        // Handle element mouse release
+        if (selectedItem != null && !(selectedItem instanceof Module)) {
+            return elementRenderer.handleMouseReleased(mouseX, mouseY, button);
+        }
+
         return false;
     }
 
@@ -220,9 +264,6 @@ public class TreeContentPanel {
         themeRenderer.resetScroll();
     }
 
-    /**
-     * Update the current category
-     */
     public void setCurrentCategory(String category) {
         this.currentCategory = category;
     }

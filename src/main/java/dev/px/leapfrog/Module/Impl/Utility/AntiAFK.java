@@ -20,82 +20,35 @@ import java.util.Random;
 @Module.ModuleInterface(name = "AntiAFK", type = Type.Utility, description = "Prevent server from kicking you for being AFK")
 public class AntiAFK extends Module {
 
-    /**
-     * How many seconds of inactivity before anti-AFK activates
-     */
-    private final NumberSetting delay = new NumberSetting("Delay", this, 10, 1, 60, 1);
-
-    /**
-     * Min-Max range for how often to perform movements (in seconds)
-     */
+    private final NumberSetting delay = new NumberSetting("Delay", this, 10, 1, 60, 0);
     private final BoundNumberSetting actionInterval = new BoundNumberSetting("Action Interval", this, 2, 4, 1, 10, 1);
-
-    /**
-     * Min-Max range for how long each action lasts (in milliseconds)
-     */
     private final BoundNumberSetting actionDuration = new BoundNumberSetting("Action Duration", this, 200, 800, 100, 1500, 0);
-
-    /**
-     * Toggle for jump simulation
-     */
     private final BooleanSetting jump = new BooleanSetting("Jump", this, true);
-
-    /**
-     * Toggle for movement simulation
-     */
     private final BooleanSetting movement = new BooleanSetting("Movement", this, true);
-
-    /**
-     * Toggle for sneak simulation
-     */
     private final BooleanSetting sneak = new BooleanSetting("Sneak", this, true);
 
-    /**
-     * Timer to track inactivity
-     */
+
     private CountdownTimer inactivityTimer;
-
-    /**
-     * Timer to control how often actions are performed
-     */
     private IntervalTimer actionTimer;
-
-    /**
-     * Timer for how long to perform each action
-     */
     private CountdownTimer actionDurationTimer;
-
-    /**
-     * Flag to indicate if the module is currently performing an automated action
-     */
     private boolean isPerformingAction = false;
-
-    /**
-     * Random number generator for movements
-     */
     private final Random random = new Random();
 
-    /**
-     * Constructor initializes timers
-     */
+
     public AntiAFK() {
         inactivityTimer = new CountdownTimer(10000);
         actionTimer = new IntervalTimer(2000);
         actionDurationTimer = new CountdownTimer(500);
     }
 
-    /**
-     * Initialize timers when module is enabled
-     */
+
     @Override
     public void onEnable() {
         resetTimers();
         isPerformingAction = false;
     }
 
-    /**
-     * Reset all timers
-     */
+
     private void resetTimers() {
         long delayMs = (long)(delay.getValue().floatValue() * 1000);
 
@@ -120,24 +73,18 @@ public class AntiAFK extends Module {
         }
     }
 
-    /**
-     * Updates the action timer with a new random interval
-     */
+
     private void updateActionTimer() {
         long intervalMs = (long)(actionInterval.getRandomBetween().floatValue() * 1000);
         actionTimer = new IntervalTimer(intervalMs);
     }
 
-    /**
-     * Updates the action duration timer with a new random duration
-     */
+
     private void updateActionDuration() {
         actionDurationTimer = new CountdownTimer(actionDuration.getRandomBetween().longValue());
     }
 
-    /**
-     * Handles player tick events to detect inactivity and simulate movement
-     */
+
     @Subscribe
     public void onPlayerTick(PlayerTickEvent event) {
         if (mc.player == null) return;
@@ -178,9 +125,7 @@ public class AntiAFK extends Module {
         }
     }
 
-    /**
-     * Starts a random action to prevent AFK detection
-     */
+
     private void startRandomAction() {
         isPerformingAction = true;
         actionDurationTimer.reset();
@@ -221,9 +166,7 @@ public class AntiAFK extends Module {
         }
     }
 
-    /**
-     * Cancels the current action being performed
-     */
+
     private void cancelCurrentAction() {
         isPerformingAction = false;
 
@@ -235,9 +178,6 @@ public class AntiAFK extends Module {
         mc.options.sneakKey.setPressed(false);
     }
 
-    /**
-     * Resets key states when the module is disabled
-     */
     @Override
     public void onDisable() {
         if (isPerformingAction) {

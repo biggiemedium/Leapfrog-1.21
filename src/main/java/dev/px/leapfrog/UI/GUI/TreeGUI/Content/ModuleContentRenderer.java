@@ -529,6 +529,7 @@ public class ModuleContentRenderer extends ContentRenderer {
     public boolean handleSettingClick(double mouseX, double mouseY, int button) {
         if (currentModule == null) return false;
 
+        // NO adjustment - RenderedItem positions are already in screen space
         // Check default settings
         if (currentModule.getDrawn() != null && booleanRenderer.mouseClicked(drawnSettingX, drawnSettingY,
                 drawnSettingWidth, currentModule.getDrawn(), mouseX, mouseY, button)) return true;
@@ -583,8 +584,8 @@ public class ModuleContentRenderer extends ContentRenderer {
     }
 
     public boolean handleMouseDragged(double mouseX, double mouseY) {
+        // NO adjustment needed
         for (RenderedItem item : renderedItems) {
-
             if (item.setting instanceof NumberSetting) {
                 if (numberRenderer.mouseDragged(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY)) {
@@ -608,9 +609,9 @@ public class ModuleContentRenderer extends ContentRenderer {
     }
 
     public boolean handleMouseReleased(double mouseX, double mouseY, int button) {
+        // NO adjustment needed
         boolean handled = false;
         for (RenderedItem item : renderedItems) {
-
             if (item.setting instanceof NumberSetting) {
                 if (numberRenderer.mouseReleased(item.x, item.y, item.width,
                         (NumberSetting) item.setting, mouseX, mouseY, button)) {
