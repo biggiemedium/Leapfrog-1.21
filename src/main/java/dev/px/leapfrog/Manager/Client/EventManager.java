@@ -8,27 +8,19 @@ import dev.px.leapfrog.Event.Network.DisconnectEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.PlayerConnectEvent;
 import dev.px.leapfrog.Event.Network.PlayerDisconnectEvent;
-import dev.px.leapfrog.Event.Player.PlayerDeathEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
 import dev.px.leapfrog.Leapfrog;
-import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.UI.GUI.CSGOGUI.CSGOGUI;
 import dev.px.leapfrog.UI.GUI.DropdownGUI.DropdownGUI;
 import dev.px.leapfrog.UI.GUI.TreeGUI.TreeGUI;
 import dev.px.leapfrog.Util.Global;
-import net.minecraft.client.Keyboard;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.util.InputUtil;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
-
-import static net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.Action.ADD_PLAYER;
 
 
 /**
@@ -99,13 +91,14 @@ public class EventManager implements Global {
             }
         });
 
-        if (event.getKey() == Leapfrog.KEYBINDING.CSGOGUI_KEY.getDefaultKey().getCode()) {
+        if(event.getKey() ==  KeyBindingHelper.getBoundKeyOf(Leapfrog.KEYBINDING.CSGOGUI_KEY).getCode()) {
             mc.setScreen(CSGOGUI);
-        } else if (event.getKey() == Leapfrog.KEYBINDING.DROPDOWNGUI_KEY.getDefaultKey().getCode()) {
+        } else if(event.getKey() ==  KeyBindingHelper.getBoundKeyOf(Leapfrog.KEYBINDING.DROPDOWNGUI_KEY).getCode()) {
             mc.setScreen(DROPDOWNGUI);
-        } else if (event.getKey() == Leapfrog.KEYBINDING.TREE_GUI.getDefaultKey().getCode()) {
+        } else if(event.getKey() ==  KeyBindingHelper.getBoundKeyOf(Leapfrog.KEYBINDING.TREEGUI_KEY).getCode()) {
             mc.setScreen(TREEGUI);
         }
+
     }
 
     /**

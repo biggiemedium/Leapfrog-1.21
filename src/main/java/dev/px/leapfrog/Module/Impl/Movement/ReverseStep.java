@@ -5,7 +5,9 @@ import dev.px.leapfrog.Event.Player.Movement.PlayerMotionEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.SettingGroup;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 

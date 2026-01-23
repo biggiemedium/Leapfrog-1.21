@@ -66,6 +66,7 @@ public class ModuleManager extends ArrayList<Module> {
         register(new Jesus());
         register(new NoSlow());
         register(new ReverseStep());
+        register(new RotationLock());
         register(new Scaffold());
         register(new Speed());
         register(new WallClimb());

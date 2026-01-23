@@ -1,6 +1,5 @@
 package dev.px.leapfrog.Manager.Client;
 
-import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.option.KeyBinding;
@@ -14,7 +13,7 @@ public class KeybindingManager implements Global {
 
     public final KeyBinding CSGOGUI_KEY;
     public final KeyBinding DROPDOWNGUI_KEY;
-    public final KeyBinding TREE_GUI;
+    public final KeyBinding TREEGUI_KEY;
 
     /**
      * Creates and initializes the keybinding manager
@@ -34,7 +33,7 @@ public class KeybindingManager implements Global {
                 "LeapFrog"
         ));
 
-        TREE_GUI = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        TREEGUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Tree GUI",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_LEFT,

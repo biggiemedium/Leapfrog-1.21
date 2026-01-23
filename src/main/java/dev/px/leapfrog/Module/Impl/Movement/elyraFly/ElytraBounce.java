@@ -2,10 +2,13 @@ package dev.px.leapfrog.Module.Impl.Movement.elyraFly;
 
 import com.google.common.eventbus.Subscribe;
 import dev.px.leapfrog.Event.Event;
+import dev.px.leapfrog.Event.Input.InputMouseUpdateEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
+import dev.px.leapfrog.Event.Player.Movement.PlayerTravelEvent;
 import dev.px.leapfrog.Event.Player.PlayerRecastEvent;
 import dev.px.leapfrog.Event.Player.PlayerTickEvent;
+import dev.px.leapfrog.Event.Render.Camera.RenderCameraRotationEvent;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Impl.Movement.ElytraFly;
 import dev.px.leapfrog.Module.Impl.Visual.FreeLook;
@@ -24,6 +27,7 @@ import net.minecraft.item.ElytraItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * @author Meteor Client
@@ -50,7 +54,6 @@ public class ElytraBounce extends Mode<ElytraFly> {
     private BooleanSetting lockPitch = new BooleanSetting("Lock Pitch", this, false);
     private NumberSetting pitch = new NumberSetting("Yaw", this, 85, 0, 90, 0, () -> !lockPitch.getValue());
 
-
     private boolean rubberbanded = false;
 
     private int tickDelay = restartDelay.getValue().intValue();
@@ -67,13 +70,14 @@ public class ElytraBounce extends Mode<ElytraFly> {
         if (prevFov != 0 && !sprint.getValue()) {
             mc.options.getFovEffectScale().setValue(prevFov);
         }
-
+        setPressed(mc.options.jumpKey, false);
+        setPressed(mc.options.forwardKey, false);
     }
 
     @Subscribe
     public void onTick(PlayerTickEvent event) {
         if (mc.options.jumpKey.isPressed() && !mc.player.isFallFlying()) {
-            mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+            getParent().sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
         }
 
         if(event.getStage() == Event.Stage.Pre) {
@@ -108,7 +112,7 @@ public class ElytraBounce extends Mode<ElytraFly> {
                 if (tickDelay > 0) {
                     tickDelay--;
                 } else {
-                    mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+                    getParent().sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
                     rubberbanded = false;
                     tickDelay = restartDelay.getValue().intValue();
                 }
@@ -152,12 +156,6 @@ public class ElytraBounce extends Mode<ElytraFly> {
                 return true;
             } else return false;
         } else return false;
-    }
-    private void unpress() {
-        setPressed(mc.options.forwardKey, false);
-        if (autoJump.getValue()) {
-            setPressed(mc.options.jumpKey, false);
-        }
     }
 
     private void setPressed(KeyBinding key, boolean pressed) {

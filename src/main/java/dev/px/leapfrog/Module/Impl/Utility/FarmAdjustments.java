@@ -11,11 +11,13 @@ import dev.px.leapfrog.Module.api.RotationModule;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
 import dev.px.leapfrog.Setting.Impl.NumberSetting;
+import dev.px.leapfrog.Setting.SettingGroup;
 import dev.px.leapfrog.Util.Game.Block.BlockUtil;
 import dev.px.leapfrog.Util.Math.Rotations.RotationUtil;
 import net.minecraft.block.*;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /*
@@ -28,11 +30,12 @@ public class FarmAdjustments extends RotationModule {
     private BooleanSetting protectCrops = new BooleanSetting("No Crop Break", this, false); // buggy ?
 
     private BooleanSetting lawnMower = new BooleanSetting("Lawn Mower", this, false);
-    private BooleanSetting flowers = new BooleanSetting("Flowers", this, false,
+    private SettingGroup mowerSettings = new SettingGroup("Mower Settings", this, () -> !lawnMower.getValue());
+    private BooleanSetting flowers = new BooleanSetting("Flowers", mowerSettings, false,
             () -> !lawnMower.getValue());
-    private NumberSetting range = new NumberSetting("Lawn Mower Range", this, 3.5, 2.5, 4.5, 1,
+    private NumberSetting range = new NumberSetting("Lawn Mower Range", mowerSettings, 3.5, 2.5, 4.5, 1,
             () -> !lawnMower.getValue());
-    private BooleanSetting renderBreak = new BooleanSetting("Render Break", this, true,
+    private BooleanSetting renderBreak = new BooleanSetting("Render Break", mowerSettings, true,
             () -> !lawnMower.getValue());
 
     @Subscribe
@@ -59,8 +62,8 @@ public class FarmAdjustments extends RotationModule {
                         mowerBlock.getZ() + 0.5));
 
                 this.setRotation(getLookAt[0], getLookAt[1]);
-                mc.player.swingHand(Hand.MAIN_HAND);
-                mc.interactionManager.breakBlock(mowerBlock);
+                mc.interactionManager.updateBlockBreakingProgress(mowerBlock, Direction.DOWN);
+
 
                 if(renderBreak.getValue()) {
                     Leapfrog.RENDERER.addPlacement(mowerBlock, 1_000);
