@@ -1,5 +1,6 @@
 package dev.px.leapfrog.mixin.Render;
 
+import dev.px.leapfrog.Event.Game.TickCounterEvent;
 import dev.px.leapfrog.Leapfrog;
 import net.minecraft.client.render.RenderTickCounter;
 import org.spongepowered.asm.mixin.Final;
@@ -21,12 +22,18 @@ public class MixinRenderTickCounter {
 
     @Shadow private float tickDelta;
 
-    @Inject(method = "beginRenderTick", at = @At(value = "HEAD"), cancellable = true)
+    /**
+     * @author Shoreline
+     *
+     * @param timeMillis
+     * @param cir
+     */
+    @Inject(method = "beginRenderTick(J)I", at = @At(value = "HEAD"), cancellable = true)
     private void hookBeginRenderTick(long timeMillis, CallbackInfoReturnable<Integer> cir) {
-        float adjustedTickRate = Leapfrog.TICK.getClientTick();
-
-        if(adjustedTickRate != 1.0f) {
-            lastFrameDuration = ((timeMillis - prevTimeMillis) / tickTime) * adjustedTickRate;
+        TickCounterEvent tickCounterEvent = new TickCounterEvent();
+        Leapfrog.EVENT_BUS.register(tickCounterEvent);
+        if (tickCounterEvent.isCancelled()) {
+            lastFrameDuration = ((timeMillis - prevTimeMillis) / tickTime) * tickCounterEvent.getTicks();
             prevTimeMillis = timeMillis;
             tickDelta += lastFrameDuration;
             int i = (int) tickDelta;

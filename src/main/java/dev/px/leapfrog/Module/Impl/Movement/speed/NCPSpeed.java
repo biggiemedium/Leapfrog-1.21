@@ -54,13 +54,13 @@ public class NCPSpeed extends Mode<Speed> {
             }
 
        //     mc.timer.timerSpeed = timer.getValue().floatValue();
-            Leapfrog.TICK.adjustTick().rate(timer.getValue().floatValue()).highPriority();
+            Leapfrog.TICK.setClientTick(timer.getValue().floatValue());
 
             reset = false;
         } else if (!reset) {
             speed = MovementUtil.getAllowedHorizontalDistance();
          //   mc.timer.timerSpeed = 1;
-            Leapfrog.TICK.adjustTick().rate(1.0F).highPriority();
+            Leapfrog.TICK.setClientTick(1.0F);
             reset = true;
         }
 
@@ -77,6 +77,6 @@ public class NCPSpeed extends Mode<Speed> {
     @Override
     public void onDisable() {
         this.speed = 0;
-        Leapfrog.TICK.adjustTick().rate(1.0F).highPriority();
+        Leapfrog.TICK.setClientTick(1.0F);
     }
 }

@@ -1,279 +1,146 @@
 package dev.px.leapfrog.Manager.Game;
 
-import java.util.ArrayList;
-import java.util.ConcurrentModificationException;
-import java.util.Deque;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
+import com.google.common.collect.Lists;
+import com.google.common.eventbus.Subscribe;
+import dev.px.leapfrog.Event.Game.TickCounterEvent;
+import dev.px.leapfrog.Event.Network.DisconnectEvent;
+import dev.px.leapfrog.Event.Network.Packet.PacketReceiveEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Util.ADT.CircularDequeue;
+import dev.px.leapfrog.Util.Global;
+import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+
+import java.util.*;
 
 /**
  * Manages TPS (Ticks Per Second) tracking and client tick synchronization with priority-based adjustments.
  */
-public class TPSManager {
-    private static final int MAX_SAMPLES = 20;
-    private static final float DEFAULT_TICK_RATE = 1.0f;
+public class TPSManager implements Global {
+    private final CircularDequeue<Float> ticks = new CircularDequeue<>(20);
+    // The TPS tick handler.
+    //
+    private long time;
+    //
+    private float clientTick = 1.0f;
 
-    private final Deque<Float> ticks = new ConcurrentLinkedDeque<>();
-    private final Map<String, TickAdjustment> activeAdjustments = new ConcurrentHashMap<>();
-    private long lastUpdateTime;
-    private volatile float currentClientTick = DEFAULT_TICK_RATE;
-
+    /**
+     *
+     */
     public TPSManager() {
-        this.lastUpdateTime = System.currentTimeMillis();
+        Leapfrog.EVENT_BUS.register(this);
+    }
+
+    @Subscribe
+    public void onDisconnect(DisconnectEvent event) {
+        ticks.clear();
     }
 
     /**
-     * Represents a tick rate adjustment with priority and source information
+     * @param event
+     * @see WorldTimeUpdateS2CPacket
      */
-    public static class TickAdjustment {
-        private final String source;
-        private final float tickRate;
-        private final Priority priority;
-        private final long timestamp;
-
-        private TickAdjustment(String source, float tickRate, Priority priority) {
-            this.source = source;
-            this.tickRate = tickRate;
-            this.priority = priority;
-            this.timestamp = System.currentTimeMillis();
+    @Subscribe
+    public void onPacketInbound(PacketReceiveEvent event) {
+        if (mc.player == null || mc.world == null) {
+            return;
         }
-
-        public String getSource() { return source; }
-        public float getTickRate() { return tickRate; }
-        public Priority getPriority() { return priority; }
-        public long getTimestamp() { return timestamp; }
-    }
-
-    /**
-     * Priority levels for tick adjustments
-     */
-    public enum Priority {
-        LOW(1),        // Elytra, aesthetic modules
-        MEDIUM(2),     // Flight, movement assists
-        HIGH(3),       // Speed, critical movement modules
-        CRITICAL(4);   // Emergency overrides, admin controls
-
-        private final int level;
-
-        Priority(int level) {
-            this.level = level;
-        }
-
-        public int getLevel() { return level; }
-    }
-
-    /**
-     * Builder for creating tick adjustments with fluent API
-     */
-    public static class TickAdjustmentBuilder {
-        private final TPSManager manager;
-        private String source;
-        private float tickRate = DEFAULT_TICK_RATE;
-        private Priority priority = Priority.MEDIUM;
-
-        private TickAdjustmentBuilder(TPSManager manager) {
-            this.manager = manager;
-        }
-
-        public TickAdjustmentBuilder from(String source) {
-            this.source = source;
-            return this;
-        }
-
-        public TickAdjustmentBuilder rate(float tickRate) {
-            this.tickRate = Math.max(0.1f, Math.min(10.0f, tickRate)); // Clamp between 0.1x and 10x
-            return this;
-        }
-
-        public TickAdjustmentBuilder priority(Priority priority) {
-            this.priority = priority;
-            return this;
-        }
-
-        public TickAdjustmentBuilder lowPriority() {
-            return priority(Priority.LOW);
-        }
-
-        public TickAdjustmentBuilder mediumPriority() {
-            return priority(Priority.MEDIUM);
-        }
-
-        public TickAdjustmentBuilder highPriority() {
-            return priority(Priority.HIGH);
-        }
-
-        public TickAdjustmentBuilder criticalPriority() {
-            return priority(Priority.CRITICAL);
-        }
-
-        public void apply() {
-            if (source == null || source.isEmpty()) {
-                throw new IllegalArgumentException("Source must be specified");
-            }
-            manager.setTickAdjustment(source, tickRate, priority);
+        // ticks/actual
+        if (event.getPacket() instanceof WorldTimeUpdateS2CPacket) {
+            float last = 20000.0f / (System.currentTimeMillis() - time);
+            ticks.addFirst(last);
+            time = System.currentTimeMillis();
         }
     }
 
     /**
-     * TPS synchronization modes
+     * @param ticks
      */
-    public enum TickSync {
-        AVERAGE,
-        CURRENT,
-        MINIMAL,
-        NONE
+    public void setClientTick(float ticks) {
+        clientTick = ticks;
     }
 
     /**
-     * Create a new tick adjustment builder
+     * @param event
      */
-    public TickAdjustmentBuilder adjustTick() {
-        return new TickAdjustmentBuilder(this);
-    }
-
-    /**
-     * Set a tick adjustment with priority handling
-     */
-    private void setTickAdjustment(String source, float tickRate, Priority priority) {
-        TickAdjustment adjustment = new TickAdjustment(source, tickRate, priority);
-        activeAdjustments.put(source, adjustment);
-        recalculateClientTick();
-    }
-
-    /**
-     * Remove a tick adjustment by source
-     */
-    public void removeTickAdjustment(String source) {
-        if (activeAdjustments.remove(source) != null) {
-            recalculateClientTick();
+    @Subscribe
+    public void onTickCounter(TickCounterEvent event) {
+        if (clientTick != 1.0f) {
+            event.cancel();
+            event.setTicks(clientTick);
         }
     }
 
     /**
-     * Clear all tick adjustments and reset to default
+     * @return
      */
-    public void clearAllAdjustments() {
-        activeAdjustments.clear();
-        currentClientTick = DEFAULT_TICK_RATE;
+    public Queue<Float> getTicks() {
+        return ticks;
     }
 
-    /**
-     * Get information about active adjustments
-     */
-    public Map<String, TickAdjustment> getActiveAdjustments() {
-        return new ConcurrentHashMap<>(activeAdjustments);
-    }
+    // So many fucking issues with the EvictingQueue fuck stackoverflow
+    // Im just gonna try catch everything atp
 
     /**
-     * Get the currently active adjustment (highest priority)
-     */
-    public TickAdjustment getActiveAdjustment() {
-        return activeAdjustments.values().stream()
-                .max((a, b) -> {
-                    int priorityCompare = Integer.compare(a.getPriority().getLevel(), b.getPriority().getLevel());
-                    if (priorityCompare == 0) {
-                        // If same priority, prefer more recent
-                        return Long.compare(a.getTimestamp(), b.getTimestamp());
-                    }
-                    return priorityCompare;
-                })
-                .orElse(null);
-    }
-
-    /**
-     * Recalculate the effective client tick rate based on priorities
-     */
-    private void recalculateClientTick() {
-        TickAdjustment activeAdjustment = getActiveAdjustment();
-        currentClientTick = activeAdjustment != null ? activeAdjustment.getTickRate() : DEFAULT_TICK_RATE;
-    }
-
-    /**
-     * Process a world time update packet to calculate and record the current TPS
-     */
-    public void onWorldTimeUpdate() {
-        long currentTime = System.currentTimeMillis();
-        float tps = 20000.0f / (currentTime - lastUpdateTime);
-
-        ticks.addFirst(tps);
-
-        while (ticks.size() > MAX_SAMPLES) {
-            ticks.removeLast();
-        }
-
-        lastUpdateTime = currentTime;
-    }
-
-    /**
-     * Get the current client tick rate
-     */
-    public float getClientTick() {
-        return currentClientTick;
-    }
-
-    /**
-     * Get the adjusted tick rate (alias for consistency)
-     */
-    public float getAdjustedTickRate() {
-        return currentClientTick;
-    }
-
-    /**
-     * Get all TPS samples
-     */
-    public Deque<Float> getTicks() {
-        return new ConcurrentLinkedDeque<>(ticks);
-    }
-
-    /**
-     * Calculate the average TPS from all samples
+     * @return
      */
     public float getTpsAverage() {
+        float avg = 0.0f;
         try {
-            ArrayList<Float> ticksCopy = new ArrayList<>(ticks);
-            if (ticksCopy.isEmpty()) {
-                return 20.0f;
+            // fix ConcurrentModificationException
+            ArrayList<Float> ticksCopy = Lists.newArrayList(ticks);
+            if (!ticksCopy.isEmpty()) {
+                for (float t : ticksCopy) {
+                    avg += t;
+                }
+                avg /= Math.max(ticksCopy.size(), 1.0f);
             }
+        } catch (NullPointerException e) {
 
-            float sum = ticksCopy.stream()
-                    .reduce(0.0f, Float::sum);
-            return Math.min(20.0f, sum / ticksCopy.size());
-        } catch (ConcurrentModificationException e) {
-            return 20.0f;
         }
+        return Math.min(100.0f, avg); // Server may compensate
     }
 
     /**
-     * Get the most recent TPS value
+     * @return
      */
     public float getTpsCurrent() {
         try {
-            return ticks.isEmpty() ? 20.0f : ticks.getFirst();
-        } catch (NoSuchElementException e) {
-            return 20.0f;
+            if (!ticks.isEmpty()) {
+                return Math.min(100.0f, ticks.peekLast());
+            }
+        } catch (NoSuchElementException ignored) {
+
         }
+        return 20.0f;
     }
 
     /**
-     * Find the minimum TPS from all samples
+     * @return
      */
     public float getTpsMin() {
+        float min = 20.0f;
         try {
-            return ticks.stream()
-                    .min(Float::compareTo)
-                    .orElse(20.0f);
-        } catch (ConcurrentModificationException e) {
-            return 20.0f;
+            for (float t : ticks) {
+                if (t < min) {
+                    min = t;
+                }
+            }
+        } catch (NullPointerException e) {
+
         }
+        return min;
+    }
+
+    public boolean isTicksFilled() {
+        return ticks.size() >= 20;
     }
 
     /**
-     * Get TPS based on the specified synchronization mode
+     * @param tps
+     * @return
      */
-    public float getTickSync(TickSync syncMode) {
-        return switch (syncMode) {
+    public float getTickSync(TickSync tps) {
+        return switch (tps) {
             case AVERAGE -> getTpsAverage();
             case CURRENT -> getTpsCurrent();
             case MINIMAL -> getTpsMin();
@@ -281,19 +148,10 @@ public class TPSManager {
         };
     }
 
-    /**
-     * Reset the TPS tracking but preserve tick adjustments
-     */
-    public void reset() {
-        ticks.clear();
-        lastUpdateTime = System.currentTimeMillis();
-    }
-
-    /**
-     * Reset everything including tick adjustments
-     */
-    public void fullReset() {
-        reset();
-        clearAllAdjustments();
+    public enum TickSync {
+        CURRENT,
+        AVERAGE,
+        MINIMAL,
+        NONE
     }
 }

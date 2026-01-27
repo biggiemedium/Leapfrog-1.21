@@ -28,14 +28,12 @@ public class CoordinateElement extends TextElement {
     private final BooleanSetting showDirection = new BooleanSetting("Show Direction", this, true);
 
     private final NumberSetting decimalPlaces = new NumberSetting("Decimal Places", this, 1, 0, 3, 0);
-    private final NumberSetting updateRate = new NumberSetting("Update Rate", this, 0.1f, 0.05f, 1.0f, 1);
 
     // Coordinate tracking
     private double currentX = 0;
     private double currentY = 0;
     private double currentZ = 0;
     private String currentDirection = "";
-    private long lastUpdateTime = 0;
     private DecimalFormat decimalFormat;
 
     // Display states
@@ -48,13 +46,7 @@ public class CoordinateElement extends TextElement {
 
     @Override
     protected String getText() {
-        // Update coordinates based on update rate
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - lastUpdateTime >= (updateRate.getValue().floatValue() * 1000)) {
-            updateCoordinates();
-            lastUpdateTime = currentTime;
-        }
-
+        updateCoordinates();
         return formatCoordinateText();
     }
 

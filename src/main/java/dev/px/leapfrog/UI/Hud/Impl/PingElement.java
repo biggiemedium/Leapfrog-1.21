@@ -23,11 +23,9 @@ public class PingElement extends TextElement {
             .setDefault("Ping");
 
     private final BooleanSetting showLabel = new BooleanSetting("Show Label", this, true);
-    private final NumberSetting updateRate = new NumberSetting("Update Rate", this, 1.0f, 0.5f, 5.0f, 1);
 
     // Ping tracking
     private int currentPing = 0;
-    private long lastUpdateTime = 0;
 
     // Display states
     private static final String NO_CONNECTION_TEXT = "N/A";
@@ -38,13 +36,7 @@ public class PingElement extends TextElement {
 
     @Override
     protected String getText() {
-        // Update ping based on update rate
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - lastUpdateTime >= (updateRate.getValue().floatValue() * 1000)) {
-            updatePing();
-            lastUpdateTime = currentTime;
-        }
-
+        updatePing();
         return formatPingText();
     }
 

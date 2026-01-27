@@ -49,6 +49,7 @@ public class ElementManager extends ArrayList<Element> implements Global {
         register(new SpotifyElement());
         //register(new TargetHudElement());
         register(new StorageElement());
+        register(new TPSElement());
         register(new WatermarkElement());
     }
 

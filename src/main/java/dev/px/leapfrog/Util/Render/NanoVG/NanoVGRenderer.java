@@ -43,8 +43,6 @@ public class NanoVGRenderer implements Global {
     private static boolean previousDepthTestEnabled;
     private static boolean previousScissorTestEnabled;
 
-
-
     /**
      * Initializes the NanoVG context
      */
@@ -71,7 +69,7 @@ public class NanoVGRenderer implements Global {
 
         RenderSystem.assertOnRenderThread();
 
-        // Save COMPLETE GL state
+        // Backup current GL state before NVG messes with it
         previousFramebuffer = GlStateManager._getInteger(GL30.GL_FRAMEBUFFER_BINDING);
         previousTexture = GlStateManager._getInteger(GL11.GL_TEXTURE_BINDING_2D);
         previousActiveTexture = GlStateManager._getActiveTexture();
@@ -83,19 +81,18 @@ public class NanoVGRenderer implements Global {
         // Save viewport
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, previousViewport);
 
-        // Save blend/depth/cull state
         previousBlendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
         previousCullFaceEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         previousDepthTestEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         previousScissorTestEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
-        // Setup GL state for NanoVG
+        // Prep state for NanoVG
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
 
-        // Critical: Clear shader to prevent conflicts
+        // Wipe active shader so we don't get conflicts
         RenderSystem.setShader(() -> null);
 
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -113,44 +110,29 @@ public class NanoVGRenderer implements Global {
     public static void endFrame() {
         if (nvgContext == 0) return;
 
-        // End NanoVG frame (this causes the texture corruption)
+        // End NVG frame -> this is usually where texture corruption happens
         NanoVG.nvgEndFrame(nvgContext);
 
-        // CRITICAL: Unbind everything NanoVG touched
-        // NanoVG binds its own VAO, VBOs, textures, and framebuffer
-
-        // Unbind NanoVG's VAO first
+        // Nuke everything NanoVG touched (VAO, VBOs, Shaders)
         GlStateManager._glBindVertexArray(0);
-
-        // Unbind all buffer objects
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
         GlStateManager._glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
-
-        // Unbind shader program
         GlStateManager._glUseProgram(0);
 
-        // Reset ALL texture units (NanoVG can use multiple)
+        // NanoVG uses multiple texture units -> reset them all
         for (int i = 0; i < 8; i++) {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
             GlStateManager._bindTexture(0);
         }
 
-        // CRITICAL: Restore the framebuffer binding
-        // This is what causes the texture corruption - NanoVG might unbind the framebuffer
+        // Put things back the way we found them
+        // Rebinding the framebuffer is the most important part to prevent corruption
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
-
-        // Restore previous texture state
         GlStateManager._activeTexture(previousActiveTexture);
         GlStateManager._bindTexture(previousTexture);
-
-        // Restore buffer bindings
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         GlStateManager._glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, previousElementArrayBuffer);
-
-        // Restore VAO
         GlStateManager._glBindVertexArray(previousVertexArray);
-
-        // Restore shader
         GlStateManager._glUseProgram(previousProgram);
 
         // Restore viewport
@@ -184,24 +166,20 @@ public class NanoVGRenderer implements Global {
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
         }
 
-        // Reset to Minecraft defaults (in case something is still wrong)
+        // Force reset to MC defaults
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
-
-        // Clear shader again
         RenderSystem.setShader(() -> null);
 
-        // Force a texture rebind for safety
+        // Kick the framebuffer to force a rebind
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.getFramebuffer() != null) {
             mc.getFramebuffer().beginRead();
             mc.getFramebuffer().endRead();
         }
     }
-
-
 
     /**
      * Cleans up NanoVG resources

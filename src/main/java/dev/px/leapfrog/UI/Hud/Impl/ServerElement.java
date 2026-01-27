@@ -31,11 +31,8 @@ public class ServerElement extends TextElement {
     private final NumberSetting maxLength = new NumberSetting("Max Length", this, 20, 10, 50, 0,
             () -> !truncateAddress.getValue());
 
-    private final NumberSetting updateRate = new NumberSetting("Update Rate", this, 1.0f, 0.5f, 5.0f, 1);
-
     // Server tracking
     private String currentServerText = "";
-    private long lastUpdateTime = 0;
 
     // Display states
     private static final String SINGLEPLAYER_TEXT = "Singleplayer";
@@ -48,13 +45,7 @@ public class ServerElement extends TextElement {
 
     @Override
     protected String getText() {
-        // Update server info based on update rate
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - lastUpdateTime >= (updateRate.getValue().floatValue() * 1000)) {
-            updateServerInfo();
-            lastUpdateTime = currentTime;
-        }
-
+        updateServerInfo();
         return formatServerText();
     }
 
