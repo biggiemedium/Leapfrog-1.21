@@ -1,29 +1,32 @@
-package dev.px.leapfrog. Module.Impl.Visual;
+package dev.px.leapfrog.Module.Impl.Visual;
 
 import com.google.common.eventbus.Subscribe;
 import com.mojang.authlib.GameProfile;
-import dev.px.leapfrog. Event. Game.Chat.ChatReceiveEvent;
-import dev.px. leapfrog.Event.Game.ChatClearEvent;
-import dev.px. leapfrog.Event.Network. Packet.PacketSendEvent;
-import dev.px.leapfrog.Event. Render.RenderChatBackgroundEvent;
-import dev.px.leapfrog. Leapfrog;
-import dev.px.leapfrog. Module. Module;
+import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
+import dev.px.leapfrog.Event.Game.ChatClearEvent;
+import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
+import dev.px.leapfrog.Event.Render.RenderChatBackgroundEvent;
+import dev.px.leapfrog.Leapfrog;
+import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
-import dev.px.leapfrog.Setting. Impl.BooleanSetting;
-import dev.px.leapfrog. Util.Render.ChatUtil;
+import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Util.Render.ChatUtil;
+import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft. client.gui.PlayerSkinDrawer;
-import net. minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft. client.network.PlayerListEntry;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.gui.hud.ChatHudLine;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.text.OrderedText;
-import net.minecraft. util. Identifier;
+import net.minecraft.util.Identifier;
 
+import java.awt.*;
 import java.util.*;
-import java.util.regex. Matcher;
-import java.util. regex.Pattern;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-@Module. ModuleInterface(name = "Chat Adjustments", type = Type.Visual, description = "Modifies chat")
+@Module.ModuleInterface(name = "Chat Adjustments", type = Type.Visual, description = "Modifies chat")
 public class ChatAdjustments extends Module {
 
     private final BooleanSetting clearChat = new BooleanSetting("Clear Chat", this, false);
@@ -51,39 +54,57 @@ public class ChatAdjustments extends Module {
 
     public ChatHudLine.Visible currentLine;
 
-    private record CustomHeadEntry(String prefix, Identifier texture) {}
+    private record CustomHeadEntry(String prefix, Identifier texture) {
+    }
+
     private static final List<CustomHeadEntry> CUSTOM_HEAD_ENTRIES = new ArrayList<>();
 
     static {
-        registerCustomHead("[Leapfrog]", Identifier.of("leapfrog", "textures/leapfrog_icon.png"));
+        registerCustomHead("[Leapfrog]", Identifier.of("leapfrog", "/froggyupscaled.png"));
         registerCustomHead("[Server]", Identifier.of("minecraft", "textures/gui/server_selection.png"));
     }
 
     public static void registerCustomHead(String prefix, Identifier texture) {
-        CUSTOM_HEAD_ENTRIES. add(new CustomHeadEntry(prefix, texture));
+        CUSTOM_HEAD_ENTRIES.add(new CustomHeadEntry(prefix, texture));
     }
 
     @Subscribe
     public void onRenderChatBackground(RenderChatBackgroundEvent event) {
         if (clearChat.getValue()) {
             event.cancel();
+
+            int alpha = (event.getOriginalColor() >> 24) & 0xFF;
+            float alphaFloat = alpha / 255.0f;
+
+            // Draw rounded rectangle shader
+            RenderUtil.drawRoundedRectShader(
+                    event.getMatrices(),
+                    event.getX(),
+                    event.getY(),
+                    event.getWidth(),
+                    event.getHeight(),
+                    4.0f,  // radius
+                    alphaFloat,  // Use original alpha
+                    new Color(0, 0, 0)  // Black background
+            );
         }
     }
 
     @Subscribe
     public void onLongerChat(ChatClearEvent event) {
-        if(longerChat.getValue()) {
+        if (longerChat.getValue()) {
             event.cancel();
         }
     }
 
     @Subscribe
     public void onChatSend(PacketSendEvent event) {
-        if(event.getPacket() instanceof ChatMessageC2SPacket packet) {
-            if(retardChat.getValue()) {
+        if (event.getPacket() instanceof ChatMessageC2SPacket packet) {
+            if (retardChat.getValue()) {
                 String message = packet.chatMessage();
 
-                if (packet.chatMessage().startsWith("/") || packet.chatMessage().startsWith(Leapfrog.COMMAND. getPrefix())) return;
+                if (packet.chatMessage().startsWith("/") || packet.chatMessage().startsWith(Leapfrog.COMMAND.getPrefix()))
+                    return;
 
                 if (processedMessages.contains(message)) {
                     processedMessages.remove(message);
@@ -124,11 +145,11 @@ public class ChatAdjustments extends Module {
     }
 
     public void beforeDrawMessage(DrawContext context, int y, int color) {
-        if (! isToggled() || !chatHeads.getValue() || currentLine == null) {
+        if (!isToggled() || !chatHeads.getValue() || currentLine == null) {
             return;
         }
 
-        String messageText = orderedTextToString(currentLine. content()).trim();
+        String messageText = orderedTextToString(currentLine.content()).trim();
         String cleanText = removeTimestamp(messageText);
 
         drawTexture(context, cleanText, y, color);
@@ -153,7 +174,8 @@ public class ChatAdjustments extends Module {
         try {
             Matcher m = TIMESTAMP_PATTERN.matcher(text);
             if (m.find()) startOffset = m.end() + 1;
-        } catch (IllegalStateException ignored) {}
+        } catch (IllegalStateException ignored) {
+        }
 
         int alpha = (color >> 24) & 0xFF;
 
@@ -167,7 +189,7 @@ public class ChatAdjustments extends Module {
                         HEAD_SIZE, HEAD_SIZE,
                         HEAD_SIZE, HEAD_SIZE
                 );
-                context. setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                context.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
                 return;
             }
         }
@@ -178,13 +200,13 @@ public class ChatAdjustments extends Module {
         }
 
         if (mc.getNetworkHandler() == null) return;
-        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(sender. getId());
+        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(sender.getId());
         if (entry == null) {
             return;
         }
 
         context.setShaderColor(1.0f, 1.0f, 1.0f, alpha / 255.0f);
-        PlayerSkinDrawer.draw(context, entry. getSkinTextures(), 0, y, HEAD_SIZE);
+        PlayerSkinDrawer.draw(context, entry.getSkinTextures(), 0, y, HEAD_SIZE);
         context.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
@@ -197,7 +219,7 @@ public class ChatAdjustments extends Module {
         if (matcher.find()) {
             username = matcher.group(1);
         } else {
-            matcher = USERNAME_PATTERN_ARROW. matcher(text);
+            matcher = USERNAME_PATTERN_ARROW.matcher(text);
             if (matcher.find()) {
                 username = matcher.group(1).trim();
             } else {
@@ -212,7 +234,7 @@ public class ChatAdjustments extends Module {
 
         PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(username);
         if (entry != null) {
-            return entry. getProfile();
+            return entry.getProfile();
         }
 
         return null;

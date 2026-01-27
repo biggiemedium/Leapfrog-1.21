@@ -29,7 +29,8 @@ public class RotationLock extends RotationModule {
     private SettingGroup yawGroup = new SettingGroup("Yaw Settings", this, () -> !yaw.getValue());
     private ModeSetting yawMode = new ModeSetting("Yaw Mode", yawGroup, () -> !yaw.getValue())
             .add(new SubMode("Cardinal")) // snaps to nearest 45 degrees ((rotationYaw + 1.0f) / 45.0f) * 45.0f
-            .add(new SubMode("Lock"));
+            .add(new SubMode("Lock"))
+            .setDefault("Cardinal");
     private NumberSetting yawLock = new NumberSetting("Yaw Lock", yawGroup, 0, -180, 180, 0,
             () -> !yaw.getValue() || !yawMode.getValue().getName().equalsIgnoreCase("Lock"));
 
@@ -39,7 +40,8 @@ public class RotationLock extends RotationModule {
     private SettingGroup pitchGroup = new SettingGroup("Pitch Settings", this, () -> !pitch.getValue());
     private ModeSetting pitchMode = new ModeSetting("Pitch Mode", pitchGroup, () -> !pitch.getValue())
             .add(new SubMode("Cardinal")) // snaps to nearest 30 degrees ((rotationYaw + 1.0f) / 30.0f) * 30.0f
-            .add(new SubMode("Lock"));
+            .add(new SubMode("Lock"))
+            .setDefault("Cardinal");
     private NumberSetting pitchLock = new NumberSetting("Pitch Lock", pitchGroup, 0, -180, 180, 0,
             () -> !pitch.getValue() || !pitchMode.getValue().getName().equalsIgnoreCase("Lock"));
 

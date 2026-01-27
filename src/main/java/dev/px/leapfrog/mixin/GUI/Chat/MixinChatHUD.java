@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm. mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org. spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.util.List;
 
@@ -28,6 +30,26 @@ public class MixinChatHUD {
 
     @Unique
     private Module chatModule;
+
+    // Chat Background
+    @Unique
+    private DrawContext capturedContext;
+
+    @Unique
+    private int minX = Integer.MAX_VALUE;
+    @Unique
+    private int minY = Integer.MAX_VALUE;
+    @Unique
+    private int maxX = Integer.MIN_VALUE;
+    @Unique
+    private int maxY = Integer.MIN_VALUE;
+
+    @Unique
+    private int backgroundColor = 0;
+
+    @Unique
+    private int linesProcessed = 0;
+
 
     @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
     private void onReceiveMessage(Text message, CallbackInfo ci) {
@@ -57,6 +79,71 @@ public class MixinChatHUD {
         }
     }
 
+    @Inject(
+            method = "render",
+            at = @At("HEAD")
+    )
+    private void resetBounds(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        this.capturedContext = context;
+        this.minX = Integer.MAX_VALUE;
+        this.minY = Integer.MAX_VALUE;
+        this.maxX = Integer.MIN_VALUE;
+        this.maxY = Integer.MIN_VALUE;
+        this.linesProcessed = 0;
+    }
+
+    @ModifyArg(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            ),
+            index = 0
+    )
+    private int captureX(int x) {
+        minX = Math.min(minX, x);
+        return x;
+    }
+
+    @ModifyArg(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            ),
+            index = 1
+    )
+    private int captureY(int y) {
+        minY = Math.min(minY, y);
+        return y;
+    }
+
+    @ModifyArg(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            ),
+            index = 2
+    )
+    private int captureEndX(int endX) {
+        maxX = Math.max(maxX, endX);
+        return endX;
+    }
+
+    @ModifyArg(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
+            ),
+            index = 3
+    )
+    private int captureEndY(int endY) {
+        maxY = Math.max(maxY, endY);
+        return endY;
+    }
+
     @ModifyArg(
             method = "render",
             at = @At(
@@ -66,12 +153,35 @@ public class MixinChatHUD {
             index = 4
     )
     private int modifyChatBackgroundColor(int originalColor) {
-        RenderChatBackgroundEvent event = new RenderChatBackgroundEvent();
-        Leapfrog.EVENT_BUS.post(event);
-        if (event.isCancelled()) {
-            return 0;
+        // Save the background color from the first line
+        if (linesProcessed == 0) {
+            backgroundColor = originalColor;
         }
-        return originalColor;
+        linesProcessed++;
+
+        // Return transparent to hide individual line backgrounds
+        return 0;
+    }
+
+    // Inject at the RETURN of the render method to draw once at the end
+    @Inject(
+            method = "render",
+            at = @At("RETURN")
+    )
+    private void renderCombinedBackground(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        // Only render if we processed at least one line
+        if (linesProcessed > 0 && minX != Integer.MAX_VALUE) {
+            int width = maxX - minX;
+            int height = maxY - minY;
+
+            RenderChatBackgroundEvent event = new RenderChatBackgroundEvent(
+                    context.getMatrices(),
+                    minX, minY, width, height,
+                    backgroundColor
+            );
+
+            Leapfrog.EVENT_BUS.post(event);
+        }
     }
 
     // == Chat Heads ==

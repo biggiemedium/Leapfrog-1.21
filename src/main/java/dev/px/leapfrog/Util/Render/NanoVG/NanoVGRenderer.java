@@ -1,17 +1,17 @@
 package dev.px.leapfrog.Util.Render.NanoVG;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Util.Global;
 import dev.px.leapfrog.Util.Render.Color.ColorUtil;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferRenderer;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.*;
 import org.lwjgl.system.MemoryStack;
 
 import java.awt.*;
@@ -28,6 +28,22 @@ public class NanoVGRenderer implements Global {
 
     private static long nvgContext;
     private static float ratio;
+
+    // Store GL state to restore after NanoVG rendering
+    private static int previousFramebuffer;
+    private static int previousTexture;
+    private static int previousActiveTexture;
+    private static int previousArrayBuffer;
+    private static int previousElementArrayBuffer;
+    private static int previousProgram;
+    private static int previousVertexArray;
+    private static int[] previousViewport = new int[4];
+    private static boolean previousBlendEnabled;
+    private static boolean previousCullFaceEnabled;
+    private static boolean previousDepthTestEnabled;
+    private static boolean previousScissorTestEnabled;
+
+
 
     /**
      * Initializes the NanoVG context
@@ -53,17 +69,33 @@ public class NanoVGRenderer implements Global {
     public static void beginFrame() {
         if (nvgContext == 0) return;
 
-        // Ensure we're on render thread
         RenderSystem.assertOnRenderThread();
 
-        // Save current GL state more thoroughly
+        // Save COMPLETE GL state
+        previousFramebuffer = GlStateManager._getInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        previousTexture = GlStateManager._getInteger(GL11.GL_TEXTURE_BINDING_2D);
+        previousActiveTexture = GlStateManager._getActiveTexture();
+        previousArrayBuffer = GlStateManager._getInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        previousElementArrayBuffer = GlStateManager._getInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+        previousProgram = GlStateManager._getInteger(GL20.GL_CURRENT_PROGRAM);
+        previousVertexArray = GlStateManager._getInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
+        // Save viewport
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, previousViewport);
+
+        // Save blend/depth/cull state
+        previousBlendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
+        previousCullFaceEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        previousDepthTestEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        previousScissorTestEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+        // Setup GL state for NanoVG
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-
-        // Disable depth testing for UI rendering
         RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
 
-        // Clear any bound shaders
+        // Critical: Clear shader to prevent conflicts
         RenderSystem.setShader(() -> null);
 
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -78,63 +110,97 @@ public class NanoVGRenderer implements Global {
         NanoVG.nvgScale(nvgContext, uiScale, uiScale);
     }
 
-
     public static void endFrame() {
         if (nvgContext == 0) return;
 
+        // End NanoVG frame (this causes the texture corruption)
         NanoVG.nvgEndFrame(nvgContext);
 
-        // Reset OpenGL state to Minecraft defaults
-        RenderSystem.enableBlend();
+        // CRITICAL: Unbind everything NanoVG touched
+        // NanoVG binds its own VAO, VBOs, textures, and framebuffer
+
+        // Unbind NanoVG's VAO first
+        GlStateManager._glBindVertexArray(0);
+
+        // Unbind all buffer objects
+        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        GlStateManager._glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, 0);
+
+        // Unbind shader program
+        GlStateManager._glUseProgram(0);
+
+        // Reset ALL texture units (NanoVG can use multiple)
+        for (int i = 0; i < 8; i++) {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            GlStateManager._bindTexture(0);
+        }
+
+        // CRITICAL: Restore the framebuffer binding
+        // This is what causes the texture corruption - NanoVG might unbind the framebuffer
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
+
+        // Restore previous texture state
+        GlStateManager._activeTexture(previousActiveTexture);
+        GlStateManager._bindTexture(previousTexture);
+
+        // Restore buffer bindings
+        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+        GlStateManager._glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, previousElementArrayBuffer);
+
+        // Restore VAO
+        GlStateManager._glBindVertexArray(previousVertexArray);
+
+        // Restore shader
+        GlStateManager._glUseProgram(previousProgram);
+
+        // Restore viewport
+        GlStateManager._viewport(
+                previousViewport[0],
+                previousViewport[1],
+                previousViewport[2],
+                previousViewport[3]
+        );
+
+        // Restore blend/depth/cull state
+        if (previousBlendEnabled) {
+            GlStateManager._enableBlend();
+        } else {
+            GlStateManager._disableBlend();
+        }
+
+        if (previousDepthTestEnabled) {
+            GlStateManager._enableDepthTest();
+        } else {
+            GlStateManager._disableDepthTest();
+        }
+
+        if (previousCullFaceEnabled) {
+            GlStateManager._enableCull();
+        } else {
+            GlStateManager._disableCull();
+        }
+
+        if (!previousScissorTestEnabled) {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        }
+
+        // Reset to Minecraft defaults (in case something is still wrong)
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
-    }
 
-    /**
-     * Draws text with FontRenderer-compatible sizing
-     * Use this when you need text to match your existing FontRenderer
-     */
-    public static void drawTextCompatibleWithFontRenderer(String text, float x, float y, String fontName, float fontSize, Color color) {
-        if (nvgContext == 0) return;
+        // Clear shader again
+        RenderSystem.setShader(() -> null);
 
-        // Compensate for the scaling difference between NanoVG and FontRenderer
-        float scaleFactor = (float) mc.getWindow().getScaleFactor();
-        float adjustedFontSize = fontSize / scaleFactor;
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            NVGColor nvgColor = NVGColor.mallocStack(stack);
-            nvgColor.r(color.getRed() / 255f);
-            nvgColor.g(color.getGreen() / 255f);
-            nvgColor.b(color.getBlue() / 255f);
-            nvgColor.a(color.getAlpha() / 255f);
-
-            NanoVG.nvgFontSize(nvgContext, adjustedFontSize);
-            NanoVG.nvgFontFace(nvgContext, fontName);
-            NanoVG.nvgFillColor(nvgContext, nvgColor);
-            NanoVG.nvgText(nvgContext, x, y, text);
+        // Force a texture rebind for safety
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.getFramebuffer() != null) {
+            mc.getFramebuffer().beginRead();
+            mc.getFramebuffer().endRead();
         }
     }
 
-    /**
-     * Measures text width with FontRenderer-compatible sizing
-     */
-    public static float getTextWidthCompatibleWithFontRenderer(String text, float fontSize) {
-        if (nvgContext == 0) return 0;
-
-        float scaleFactor = (float) mc.getWindow().getScaleFactor();
-        float adjustedFontSize = fontSize / scaleFactor;
-
-        NanoVG.nvgSave(nvgContext);
-        NanoVG.nvgFontSize(nvgContext, adjustedFontSize);
-        NanoVG.nvgFontFace(nvgContext, "default");
-
-        float width = NanoVG.nvgTextBounds(nvgContext, 0, 0, text, (float[])null);
-        NanoVG.nvgRestore(nvgContext);
-
-        return width * scaleFactor; // Scale back to match FontRenderer measurements
-    }
 
 
     /**
