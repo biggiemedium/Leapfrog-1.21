@@ -1,6 +1,8 @@
 package dev.px. leapfrog.mixin.GUI. Chat;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
 import dev.px. leapfrog.Event. Render.RenderChatBackgroundEvent;
 import dev.px. leapfrog.Leapfrog;
@@ -9,6 +11,7 @@ import dev.px.leapfrog.Module.Module;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft. client.gui.hud.ChatHud;
 import net.minecraft.client.gui.hud.ChatHudLine;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import org.spongepowered. asm.mixin. Mixin;
 import org.spongepowered.asm. mixin.Shadow;
@@ -16,9 +19,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm. mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org. spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.util.List;
 
@@ -26,7 +27,7 @@ import java.util.List;
 public class MixinChatHUD {
 
     @Shadow
-    private List<ChatHudLine. Visible> visibleMessages;
+    private List<ChatHudLine.Visible> visibleMessages;
 
     @Unique
     private Module chatModule;
@@ -50,22 +51,28 @@ public class MixinChatHUD {
     @Unique
     private int linesProcessed = 0;
 
+    @Unique
+    private int currentTick = 0;
+
+    @Unique
+    private boolean pushedMatrix = false;
+
 
     @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
     private void onReceiveMessage(Text message, CallbackInfo ci) {
         String messageStr = message.getString();
         String sender = "Unknown";
-        ChatReceiveEvent. MessageType type = ChatReceiveEvent.MessageType.CHAT;
+        ChatReceiveEvent.MessageType type = ChatReceiveEvent.MessageType.CHAT;
 
         if(messageStr.startsWith("<")) {
             int endIndex = messageStr.indexOf(">");
             if(endIndex != -1) {
                 sender = messageStr.substring(1, endIndex);
-                type = ChatReceiveEvent.MessageType. CHAT;
+                type = ChatReceiveEvent.MessageType.CHAT;
             }
         } else if(messageStr.startsWith("[Server]")) {
             sender = "Server";
-            type = ChatReceiveEvent.MessageType. SYSTEM;
+            type = ChatReceiveEvent.MessageType.SYSTEM;
         } else if(messageStr.contains("whispers to you: ")) {
             sender = messageStr.substring(0, messageStr.indexOf(" whispers"));
             type = ChatReceiveEvent.MessageType.WHISPER;
@@ -85,11 +92,13 @@ public class MixinChatHUD {
     )
     private void resetBounds(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
         this.capturedContext = context;
+        this.currentTick = currentTick;
         this.minX = Integer.MAX_VALUE;
         this.minY = Integer.MAX_VALUE;
         this.maxX = Integer.MIN_VALUE;
         this.maxY = Integer.MIN_VALUE;
         this.linesProcessed = 0;
+        this.pushedMatrix = false;
     }
 
     @ModifyArg(
@@ -160,6 +169,7 @@ public class MixinChatHUD {
         linesProcessed++;
 
         // Return transparent to hide individual line backgrounds
+        // We'll handle rendering via the event
         return 0;
     }
 
@@ -181,8 +191,45 @@ public class MixinChatHUD {
             );
 
             Leapfrog.EVENT_BUS.post(event);
+
+            // If event was not cancelled, render the default background
+            if (!event.isCancelled()) {
+                context.fill(minX, minY, maxX, maxY, backgroundColor);
+            }
         }
     }
+
+    // Intercept text rendering to apply slide animation
+    @Inject(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/OrderedText;III)I"
+            )
+    )
+    private void beforeDrawText(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        this.pushedMatrix = false;
+
+        // We need to find which line is currently being rendered
+        // This is tricky since we're inside a loop
+        // We'll use a counter approach
+    }
+
+    @Inject(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/OrderedText;III)I",
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void afterDrawText(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        if (this.pushedMatrix) {
+            context.getMatrices().pop();
+            this.pushedMatrix = false;
+        }
+    }
+
 
     // == Chat Heads ==
 
@@ -201,7 +248,7 @@ public class MixinChatHUD {
     @Unique
     private ChatAdjustments getChatModule() {
         if (chatModule == null) {
-            chatModule = Leapfrog.MODULE. getModule(ChatAdjustments. class);
+            chatModule = Leapfrog.MODULE.getModule(ChatAdjustments.class);
         }
         return (ChatAdjustments) chatModule;
     }

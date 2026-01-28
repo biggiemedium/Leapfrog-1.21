@@ -2,7 +2,6 @@ package dev.px.leapfrog.Module.Impl.Visual;
 
 import com.google.common.eventbus.Subscribe;
 import com.mojang.authlib.GameProfile;
-import dev.px.leapfrog.Event.Game.Chat.ChatReceiveEvent;
 import dev.px.leapfrog.Event.Game.ChatClearEvent;
 import dev.px.leapfrog.Event.Network.Packet.PacketSendEvent;
 import dev.px.leapfrog.Event.Render.RenderChatBackgroundEvent;
@@ -10,6 +9,10 @@ import dev.px.leapfrog.Leapfrog;
 import dev.px.leapfrog.Module.Module;
 import dev.px.leapfrog.Module.api.Type;
 import dev.px.leapfrog.Setting.Impl.BooleanSetting;
+import dev.px.leapfrog.Setting.Impl.ModeSetting;
+import dev.px.leapfrog.Setting.Impl.SubMode;
+import dev.px.leapfrog.Util.Render.Animation.Animation;
+import dev.px.leapfrog.Util.Render.Animation.Easing;
 import dev.px.leapfrog.Util.Render.ChatUtil;
 import dev.px.leapfrog.Util.Render.RenderUtil;
 import net.minecraft.client.gui.DrawContext;
@@ -29,7 +32,14 @@ import java.util.regex.Pattern;
 @Module.ModuleInterface(name = "Chat Adjustments", type = Type.Visual, description = "Modifies chat")
 public class ChatAdjustments extends Module {
 
-    private final BooleanSetting clearChat = new BooleanSetting("Clear Chat", this, false);
+    private ModeSetting appearance = new ModeSetting("Appearance", this)
+            .add(new SubMode("Normal"))
+            .add(new SubMode("Clear"))
+            .add(new SubMode("Rounded"))
+            .add(new SubMode("Outline"))
+            .add(new SubMode("Blur"))
+            .setDefault("Clear");
+
     private BooleanSetting longerChat = new BooleanSetting("Longer Chat", this, true);
 
     /**
@@ -58,6 +68,7 @@ public class ChatAdjustments extends Module {
     }
 
     private static final List<CustomHeadEntry> CUSTOM_HEAD_ENTRIES = new ArrayList<>();
+    private final Animation slideAnimation = new Animation(200f, false, Easing.CUBIC_OUT);
 
     static {
         registerCustomHead("[Leapfrog]", Identifier.of("leapfrog", "/froggyupscaled.png"));
@@ -70,23 +81,62 @@ public class ChatAdjustments extends Module {
 
     @Subscribe
     public void onRenderChatBackground(RenderChatBackgroundEvent event) {
-        if (clearChat.getValue()) {
-            event.cancel();
+        switch (this.appearance.getValue().getName()) {
+            case "Normal" -> {
+                // do nothing
+            }
+            case "Clear" -> {
+                event.cancel();
+            }
+            case "Rounded" -> {
+                event.cancel();
+                int alpha = (event.getOriginalColor() >> 24) & 0xFF;
+                float alphaFloat = alpha / 255.0f;
 
-            int alpha = (event.getOriginalColor() >> 24) & 0xFF;
-            float alphaFloat = alpha / 255.0f;
+                // Draw rounded rectangle shader
+                RenderUtil.drawRoundedRectShader(
+                        event.getMatrices(),
+                        event.getX(),
+                        event.getY(),
+                        event.getWidth(),
+                        event.getHeight(),
+                        4.0f,
+                        alphaFloat,
+                        new Color(0, 0, 0)
+                );
+            }
+            case "Outline" -> {
+                event.cancel();
+                Leapfrog.NANOVG.beginRender();
+                Leapfrog.NANOVG.drawRoundedRectOutline(
+                        event.getX(),
+                        event.getY(),
+                        event.getWidth(),
+                        event.getHeight(),
+                        4f,
+                        new Color(255, 255, 255),
+                        1.0f
+                );
+                Leapfrog.NANOVG.endRender();
+            }
+            case "Blur" -> {
+                event.cancel();
+                int alpha = (event.getOriginalColor() >> 24) & 0xFF;
+                float alphaFloat = alpha / 255.0f;
 
-            // Draw rounded rectangle shader
-            RenderUtil.drawRoundedRectShader(
-                    event.getMatrices(),
-                    event.getX(),
-                    event.getY(),
-                    event.getWidth(),
-                    event.getHeight(),
-                    4.0f,  // radius
-                    alphaFloat,  // Use original alpha
-                    new Color(0, 0, 0)  // Black background
-            );
+                // Draw rounded rectangle shader
+                RenderUtil.drawRoundedBlur(
+                        event.getMatrices(),
+                        event.getX(),
+                        event.getY(),
+                        event.getWidth(),
+                        event.getHeight(),
+                        4.0f,
+                        new Color(26, 26, 26),
+                        5,
+                        0.5f
+                );
+            }
         }
     }
 

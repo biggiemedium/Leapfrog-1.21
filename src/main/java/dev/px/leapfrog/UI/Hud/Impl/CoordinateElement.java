@@ -27,7 +27,6 @@ public class CoordinateElement extends TextElement {
     private final BooleanSetting compactMode = new BooleanSetting("Compact Mode", this, false);
     private final BooleanSetting showDirection = new BooleanSetting("Show Direction", this, true);
 
-    private final NumberSetting decimalPlaces = new NumberSetting("Decimal Places", this, 1, 0, 3, 0);
 
     // Coordinate tracking
     private double currentX = 0;
@@ -52,11 +51,7 @@ public class CoordinateElement extends TextElement {
 
     @Override
     public void render(MatrixStack matrices, double mouseX, double mouseY, float delta) {
-        // Update decimal format if setting changed
-        if (decimalFormat.getMaximumFractionDigits() != decimalPlaces.getValue().intValue()) {
-            updateDecimalFormat();
-        }
-
+        updateDecimalFormat();
         super.render(matrices, mouseX, mouseY, delta);
     }
 
@@ -102,12 +97,7 @@ public class CoordinateElement extends TextElement {
     }
 
     private void updateDecimalFormat() {
-        StringBuilder pattern = new StringBuilder("0");
-        if (decimalPlaces.getValue().intValue() > 0) {
-            pattern.append(".");
-            pattern.append("0".repeat(decimalPlaces.getValue().intValue()));
-        }
-        decimalFormat = new DecimalFormat(pattern.toString());
+        decimalFormat = new DecimalFormat("0");
     }
 
     private String formatCoordinateText() {

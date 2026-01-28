@@ -46,7 +46,7 @@ public class StashFinder extends Module {
     private final BooleanSetting showCoordinates = new BooleanSetting("Show Coordinates", this, true);
     private final BooleanSetting notifyOnImportantStash = new BooleanSetting("Notify Important Stash", this, true);
     private final NumberSetting importantStashThreshold = new NumberSetting("Important Threshold", this, 20, 10, 60, 0,
-            () -> ! notifyOnImportantStash. getValue());
+            () -> !notifyOnImportantStash.getValue());
 
     private final BooleanSetting autoRegisterStashes = new BooleanSetting("Auto-Register Stashes", this, true);
     private final BooleanSetting onlyRegisterImportant = new BooleanSetting("Only Register Important", this, false,
@@ -54,7 +54,8 @@ public class StashFinder extends Module {
 
     public List<Chunk> chunks = new ArrayList<>();
 
-    public StashFinder() {}
+    public StashFinder() {
+    }
 
     @Override
     public void onEnable() {
@@ -66,7 +67,7 @@ public class StashFinder extends Module {
     public void onDisable() {
         if (showNotifications.getValue()) {
             NotificationUtil.info()
-                    . title("StashFinder")
+                    .title("StashFinder")
                     .text("Stash scanning disabled")
                     .displayTime(3000)
                     .send();
@@ -77,9 +78,9 @@ public class StashFinder extends Module {
 
     @Subscribe
     public void onChunkData(WorldLoadChunkEvent event) {
-        WorldChunk worldChunk = event. getChunk();
+        WorldChunk worldChunk = event.getChunk();
 
-        if(logRare.getValue()) {
+        if (logRare.getValue()) {
             checkForRareContainers(worldChunk);
         }
 
@@ -92,7 +93,7 @@ public class StashFinder extends Module {
 
         // Count all block entities in the chunk
         for (BlockEntity blockEntity : worldChunk.getBlockEntities().values()) {
-            if (! isTargetBlockEntity(blockEntity)) continue;
+            if (!isTargetBlockEntity(blockEntity)) continue;
 
             if (blockEntity instanceof ChestBlockEntity) chunk.chests++;
             else if (blockEntity instanceof BarrelBlockEntity) chunk.barrels++;
@@ -116,7 +117,7 @@ public class StashFinder extends Module {
             }
 
             // Send notifications only if chunk is new or counts changed
-            if ((! chunk.equals(prevChunk) || !chunk.countsEqual(prevChunk))) {
+            if ((!chunk.equals(prevChunk) || !chunk.countsEqual(prevChunk))) {
                 logStash(chunk, isNew);
 
                 // Register to StashManager if enabled
@@ -124,7 +125,7 @@ public class StashFinder extends Module {
                     boolean isImportant = chunk.getTotal() >= importantStashThreshold.getValue().intValue();
 
                     // Only register if it passes the importance filter
-                    if (! onlyRegisterImportant. getValue() || isImportant) {
+                    if (!onlyRegisterImportant.getValue() || isImportant) {
                         registerStashToManager(chunk, isNew, isImportant);
                     }
                 }
@@ -142,7 +143,7 @@ public class StashFinder extends Module {
 
         // Check if this stash already exists in the manager
         boolean alreadyRegistered = Leapfrog.STASH.stream()
-                .anyMatch(stash -> stash. getPos().equals(centerPos)
+                .anyMatch(stash -> stash.getPos().equals(centerPos)
                         && stash.getDimension().equals(mc.world.getRegistryKey()));
 
         if (alreadyRegistered && !isNew) {
@@ -169,14 +170,14 @@ public class StashFinder extends Module {
             Leapfrog.STASH.register(stash);
 
             if (showNotifications.getValue()) {
-                if(Leapfrog.NOTIFICATION != null) {
+                if (Leapfrog.NOTIFICATION != null) {
                     Leapfrog.NOTIFICATION.side("Stash Found", "Dupe stash has been found!", 5);
                 }
             }
 
             ChatUtil.message()
                     .prefix("StashFinder")
-                    . text("Registered to StashManager: ", Formatting.GREEN)
+                    .text("Registered to StashManager: ", Formatting.GREEN)
                     .text(tag, Formatting.YELLOW)
                     .text(" (" + chunk.getTotal() + " containers)", Formatting.WHITE)
                     .send();
@@ -231,7 +232,7 @@ public class StashFinder extends Module {
         if (chunk.hoppers > 0) parts.add(chunk.hoppers + " hoppers");
 
         note.append("Auto-discovered:  ");
-        note.append(String. join(", ", parts));
+        note.append(String.join(", ", parts));
 
         return note.toString();
     }
@@ -269,7 +270,7 @@ public class StashFinder extends Module {
 
                 // Log to chat
                 ChatUtil.message()
-                        . prefix("StashFinder")
+                        .prefix("StashFinder")
                         .text(blockType + " found in Overworld at ", Formatting.GOLD)
                         .text("(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")", Formatting.YELLOW)
                         .send();
@@ -278,11 +279,11 @@ public class StashFinder extends Module {
                     mc.world.playSound(
                             mc.player.getX(), mc.player.getY(), mc.player.getZ(),
                             SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                            SoundCategory. PLAYERS, 1.0F, 1.0F, false
+                            SoundCategory.PLAYERS, 1.0F, 1.0F, false
                     );
                 }
                 if (showNotifications.getValue()) {
-                    if(Leapfrog.NOTIFICATION != null) {
+                    if (Leapfrog.NOTIFICATION != null) {
                         Leapfrog.NOTIFICATION.side("Rare Container", blockType + " found in Overworld", 5);
                     }
                 }
@@ -299,7 +300,7 @@ public class StashFinder extends Module {
         if (enderChests.getValue() && blockEntity instanceof EnderChestBlockEntity) return true;
         if (shulkers.getValue() && blockEntity instanceof ShulkerBoxBlockEntity) return true;
         if (dispensers.getValue() && blockEntity instanceof DispenserBlockEntity) return true;
-        if (hoppers. getValue() && blockEntity instanceof HopperBlockEntity) return true;
+        if (hoppers.getValue() && blockEntity instanceof HopperBlockEntity) return true;
         if (furnaces.getValue() && blockEntity instanceof AbstractFurnaceBlockEntity) return true;
         return false;
     }
@@ -310,7 +311,7 @@ public class StashFinder extends Module {
     private Set<String> getContainerTypesInChunk(Chunk chunk) {
         Set<String> types = new HashSet<>();
         if (chunk.chests > 0) types.add("Chests");
-        if (chunk. barrels > 0) types.add("Barrels");
+        if (chunk.barrels > 0) types.add("Barrels");
         if (chunk.shulkers > 0) types.add("Shulkers");
         if (chunk.enderChests > 0) types.add("Ender Chests");
         if (chunk.furnaces > 0) types.add("Furnaces");
@@ -325,13 +326,13 @@ public class StashFinder extends Module {
     private void logStash(Chunk chunk, boolean isNew) {
         boolean isImportant = chunk.getTotal() >= importantStashThreshold.getValue().intValue();
 
-        if(playSound.getValue()) {
+        if (playSound.getValue()) {
             mc.world.playSound(
                     mc.player.getX(),
                     mc.player.getY(),
                     mc.player.getZ(),
                     SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                    SoundCategory. PLAYERS,
+                    SoundCategory.PLAYERS,
                     1.0F, 1.0F,
                     false
             );
@@ -349,21 +350,21 @@ public class StashFinder extends Module {
                 .prefix("StashFinder");
 
         if (isImportant) {
-            message.text("IMPORTANT STASH " + (isNew ? "FOUND" :  "UPDATED") + "! ", Formatting.GOLD, Formatting.BOLD);
+            message.text("IMPORTANT STASH " + (isNew ? "FOUND" : "UPDATED") + "! ", Formatting.GOLD, Formatting.BOLD);
         } else {
-            message.text("Stash " + (isNew ?  "found" : "updated") + "! ", Formatting.GREEN);
+            message.text("Stash " + (isNew ? "found" : "updated") + "! ", Formatting.GREEN);
         }
 
         if (showCoordinates.getValue()) {
             message.text("(" + chunk.x + ", " + chunk.z + ") ", Formatting.YELLOW);
         }
 
-        message. text("(" + chunk.getTotal() + " containers)", Formatting.WHITE);
+        message.text("(" + chunk.getTotal() + " containers)", Formatting.WHITE);
 
         Set<String> types = getContainerTypesInChunk(chunk);
         if (!types.isEmpty()) {
             message.text(" [", Formatting.GRAY)
-                    . text(String.join(", ", types), Formatting.AQUA)
+                    .text(String.join(", ", types), Formatting.AQUA)
                     .text("]", Formatting.GRAY);
         }
 
@@ -421,7 +422,7 @@ public class StashFinder extends Module {
             sb.append(x).append(',').append(z).append(',');
             sb.append(chests).append(',').append(barrels).append(',').append(shulkers).append(',')
                     .append(enderChests).append(',').append(furnaces).append(',').append(dispensersDroppers).append(',')
-                    . append(hoppers).append('\n');
+                    .append(hoppers).append('\n');
             writer.write(sb.toString());
         }
 

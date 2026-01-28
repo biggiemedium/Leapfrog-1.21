@@ -42,6 +42,7 @@ public class ModuleManager extends ArrayList<Module> {
         // Exploit
         register(new AntiGhostBlock());
         register(new AntiHunger());
+        register(new BaseFinder());
         register(new Disabler());
         register(new ExtendedFirework());
         register(new FastMine());
